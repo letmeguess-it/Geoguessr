@@ -384,7 +384,6 @@ const GEO = (() => {
 function mountGlobe(host) {
   host.innerHTML = `<div class="globewrap" id="gwrap"><canvas class="globe" id="globecv" role="img" aria-label="Globe. Drag to rotate and click a country to open its Key Card. The Find box in the header gives keyboard access."></canvas>
     <div class="gctl"><button class="ib" id="g-in" aria-label="Zoom in" title="Zoom in">+</button><button class="ib" id="g-out" aria-label="Zoom out" title="Zoom out">−</button><button class="ib" id="g-eu" aria-label="Reset the view to Europe" title="Reset the view">⟲</button></div>
-    <div class="glegend" id="glegend">Select a country &amp; zoom in to learn its states &amp; meta</div>
     <div class="gmsg hide" id="gmsg" role="status" aria-live="polite"></div></div>`;
   const FG = window.FastGlobe;
   const wrap = $('#gwrap'), cv = $('#globecv'), sel3 = d3.select(cv), msgEl = $('#gmsg'), ctx = cv.getContext('2d');
@@ -716,7 +715,7 @@ function mountGlobe(host) {
     const k = clamp((pts.length ? 1.15 : 0.76) / Math.sin(Math.min(th + pad, 1.45)), 1, pts.length ? (pl.regions.length ? 16 : 9) * Math.min(2, 380 / R0) : 4.4); // small screens can zoom further for the same picture
     fly(ctr[0], ctr[1], k, 800);
   }
-  return {update, focusOn, stat: STAT, destroy() { dead = true; GEO.onFull.splice(GEO.onFull.indexOf(onFull), 1); if (ro) ro.disconnect(); if (mq.removeEventListener) mq.removeEventListener('change', onScheme); sel3.interrupt(); sel3.interrupt('shift'); clearTimeout(msgT); clearTimeout(settleT); if (raf) cancelAnimationFrame(raf); hideTip(); }};
+  return {update, focusOn, home, stat: STAT, destroy() { dead = true; GEO.onFull.splice(GEO.onFull.indexOf(onFull), 1); if (ro) ro.disconnect(); if (mq.removeEventListener) mq.removeEventListener('change', onScheme); sel3.interrupt(); sel3.interrupt('shift'); clearTimeout(msgT); clearTimeout(settleT); if (raf) cancelAnimationFrame(raf); hideTip(); }};
 }
 
 /* ---------- TABLE ---------- */
@@ -1301,6 +1300,17 @@ document.addEventListener('click', (e) => {
   if (t.dataset.d) { S.drive = S.drive === t.dataset.d ? null : t.dataset.d; refresh(); return; }
   if (t.id === 'info') { about.hidden = !about.hidden; t.setAttribute('aria-expanded', String(!about.hidden)); }
 });
+// the title is the way home: the globe, turned back to its starting view, with no country open, no search and no filter
+function goHome() {
+  if (!about.hidden) { about.hidden = true; $('#info').setAttribute('aria-expanded', 'false'); }
+  hideTip();
+  S.drive = null; S.sel = null;
+  if (S.q && searchSet) searchSet('');
+  if (S.view !== 'globe') setView('globe');
+  else { renderCard(); refresh(); if (VIEW && VIEW.home) VIEW.home(); }
+  window.scrollTo(0, 0);
+}
+$('#home').addEventListener('click', (e) => { if (e.button || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); goHome(); });
 window.addEventListener('hashchange', () => { const v = location.hash.slice(1); if (v && v !== S.view) setView(v); });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { if (!about.hidden) { about.hidden = true; return; } if (S.sel) select(null); return; }
