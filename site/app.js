@@ -1037,21 +1037,34 @@ function drillScope(dr) { // [learnt, total] Practice cards for a drill
   }
   return [ok, n];
 }
+const LEVELS = [['Beginner', 'Read the signs'], ['Amateur', 'Read the roadside'], ['Pro', 'Split the hard pairs']];
 function mountStudy(host) {
   const st = sLoad(); st.done = st.done || {};
   const paint = () => {
     const nDone = STEPS.filter((x, i) => st.done[i]).length;
     const next = STEPS.findIndex((x, i) => !st.done[i]);
-    let lv = '';
+    // Stage sub-tab: the one picked last, else the stage holding the next step.
+    const lv = LEVELS.some(([k]) => k === st.stage) ? st.stage : (next < 0 ? 'Pro' : STEPS[next].lv);
+    const li = LEVELS.findIndex(([k]) => k === lv);
+    const arrow = '<span class="sd-arr" aria-hidden="true"><svg viewBox="0 0 40 16" width="40" height="16"><path d="M2 8h33M29 3l6 5-6 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+    const stages = LEVELS.map(([k, sub], j) => {
+      const ids = STEPS.map((x, i) => i).filter((i) => STEPS[i].lv === k);
+      const d = ids.filter((i) => st.done[i]).length, all = d === ids.length;
+      return (j ? arrow : '') + `<button class="sd-stage${k === lv ? ' on' : ''}${all ? ' full' : ''}" role="tab" aria-selected="${k === lv}" data-stage="${k}">
+        <span class="sd-sn">${all ? '&#10003;' : j + 1}</span><span class="sd-st"><b>${esc(k)}</b><span>${esc(sub)}</span></span><span class="sd-sc">${d}/${ids.length}</span></button>`;
+    }).join('');
+    const nxt = LEVELS[li + 1];
     host.innerHTML = `<div class="sd">
-      <header class="sd-head"><div><h2>Learn the meta in this order</h2><p>Ten steps from the first glance to the hardest pairs, following the Beginner, Amateur and Pro cheatsheets. Each step opens a drill; tick it off when it feels easy.</p></div>
+      <header class="sd-head"><div><h2>Learn the meta in this order</h2><p>Three stages, ten steps, from the first glance to the hardest pairs, following the Beginner, Amateur and Pro cheatsheets. Each step opens a drill; tick it off when it feels easy.</p></div>
         <div class="sd-prog"><b>${nDone}<span>/${STEPS.length}</span></b><span>steps done</span><div class="qz-track"><i style="width:${Math.round(100 * nDone / STEPS.length)}%"></i></div></div></header>
+      <nav class="sd-stages" role="tablist" aria-label="Learning stages">${stages}</nav>
       <ol class="sd-list">${STEPS.map((x, i) => {
-        const head = x.lv !== lv ? `<li class="sd-lv">${esc(lv = x.lv)}<span>${{Beginner: 'Read the signs', Amateur: 'Read the roadside', Pro: 'Split the hard pairs'}[x.lv]}</span></li>` : '';
+        if (x.lv !== lv) return '';
+        const n = STEPS.slice(0, i + 1).filter((y) => y.lv === lv).length; // numbered from 1 within each stage
         const m = x.drill ? drillScope(x.drill) : null;
         const ex = x.ex();
-        return head + `<li class="sd-step${st.done[i] ? ' done' : ''}${i === next ? ' next' : ''}">
-          <div class="sd-num" aria-hidden="true">${i + 1}</div>
+        return `<li class="sd-step${st.done[i] ? ' done' : ''}${i === next ? ' next' : ''}">
+          <div class="sd-num" aria-hidden="true">${n}</div>
           <div class="sd-body">
             <div class="sd-t"><h3>${esc(x.t)}</h3>${i === next ? '<span class="sd-tag">Next up</span>' : ''}</div>
             <p class="sd-why">${esc(x.why)}</p>
@@ -1063,7 +1076,9 @@ function mountStudy(host) {
               ${m && m[1] ? `<span class="sd-m" title="Answered right three times in a row in Practice">${m[0]} of ${m[1]} learnt<span class="qz-track"><i style="width:${Math.round(100 * m[0] / m[1])}%"></i></span></span>` : ''}
               <label class="sd-done"><input type="checkbox" data-done="${i}" ${st.done[i] ? 'checked' : ''}> Done</label>
             </div></div></li>`;
-      }).join('')}</ol></div>`;
+      }).join('')}</ol>
+      ${nxt ? `<div class="sd-nextlv"><button class="btn" data-stage="${nxt[0]}">Continue to ${esc(nxt[0])} &rarr;</button></div>` : ''}</div>`;
+    host.querySelectorAll('[data-stage]').forEach((b) => { b.onclick = () => { st.stage = b.dataset.stage; sSave(st); paint(); host.scrollTop = 0; }; });
     host.querySelectorAll('[data-drill]').forEach((b) => { b.onclick = () => startDrill(STEPS[+b.dataset.drill].drill); });
     host.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => setView(STEPS[+b.dataset.go].go.view); });
     host.querySelectorAll('.sd-ex .chip').forEach((b) => { b.onclick = () => select(b.dataset.n); });
