@@ -349,6 +349,81 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .rt-k{font-size:.62rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600}
 
 /* narrower screens: the title shrinks to a globe icon that still leads home */
+
+/* start screen: over the globe, which stays visible around it */
+.land{position:absolute;inset:0;z-index:25;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:clamp(14px,5vh,56px) 14px 24px;background:color-mix(in srgb,var(--surface) 62%,transparent);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:landIn .25s ease}
+.land[hidden]{display:none}
+@keyframes landIn{from{opacity:0}to{opacity:1}}
+.land-in{width:min(1000px,100%);background:color-mix(in srgb,var(--surface) 94%,transparent);border:1px solid var(--line-2);border-radius:20px;box-shadow:var(--shadow);padding:clamp(18px,3vw,32px)}
+.land-eye{margin:0 0 6px;font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--s1);font-weight:600}
+.land-hero h2{font-family:var(--serif);font-weight:600;font-size:clamp(1.6rem,3.4vw,2.4rem);line-height:1.08;margin:0 0 8px;text-wrap:balance}
+.land-sub{margin:0;color:var(--text-2);max-width:64ch;font-size:.95rem}
+.land-stats{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px;color:var(--muted);font-size:.82rem}
+.land-stats b{color:var(--text);font-size:1.15rem;font-variant-numeric:tabular-nums;margin-right:3px}
+.land-doors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+.door{position:relative;display:flex;flex-direction:column;gap:8px;background:var(--surface-2);border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px;transition:border-color .15s,transform .15s}
+.door:hover{border-color:var(--line-2);transform:translateY(-1px)}
+.door-n{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--text);color:var(--surface);font-weight:700;font-size:.8rem}
+.door h3{margin:0;font-size:1.08rem}
+.door p{margin:0;color:var(--text-2);font-size:.86rem;flex:1}
+.door .btn{align-self:flex-start;margin-top:4px}
+.door-try{display:flex;flex-wrap:wrap;gap:5px}
+.door-try .chip{cursor:pointer;font-size:.78rem;min-height:28px;padding:2px 10px}
+.door-try .chip:hover{border-color:var(--text-2)}
+.door-m{display:flex;flex-direction:column;gap:4px;font-size:.78rem;color:var(--text-2);font-variant-numeric:tabular-nums}
+.land-more{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.land-foot{margin:14px 0 0;font-size:.75rem;color:var(--muted)}
+@media (max-width:760px){.land{padding:10px 8px 16px}.land-doors{grid-template-columns:minmax(0,1fr)}.land-in{border-radius:16px}}
+
+/* compare: two countries side by side */
+.cmpv{position:absolute;inset:0;z-index:45;overflow:auto;padding:12px;background:color-mix(in srgb,var(--surface) 55%,transparent);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.cmpv[hidden]{display:none}
+.cmp-in{max-width:980px;margin:0 auto;background:var(--surface);border:1px solid var(--line-2);border-radius:16px;box-shadow:var(--shadow);padding:12px 14px 14px}
+.cmp-top{display:flex;align-items:center;gap:10px}
+.cmp-top h2{margin:0;font-family:var(--serif);font-weight:600;font-size:1.3rem}
+.cmp-top .chip{cursor:pointer;min-height:30px;padding:3px 11px;font-size:.78rem}
+.cmp-top .chip[aria-pressed="true"]{background:var(--text);color:var(--surface);border-color:var(--text)}
+.cmp-pair{margin-top:10px;padding:8px 11px;border-radius:10px;background:var(--surface-2);border-left:3px solid var(--s1);font-size:.85rem;color:var(--text-2);line-height:1.45}
+.cmp-pair .kind{display:block;font-size:.64rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px;font-weight:600}
+.cmp-grid{margin-top:10px}
+.cmp-row{display:grid;grid-template-columns:120px minmax(0,1fr) minmax(0,1fr);gap:10px;padding:9px 4px;border-top:1px solid var(--line);align-items:start}
+.cmp-row.diff{background:color-mix(in srgb,var(--s1) 6%,transparent)}
+.cmp-grid.only-diff .cmp-row.same{display:none}
+.cmp-hd{position:sticky;top:-12px;background:var(--surface);z-index:2;border-top:0;align-items:center}
+.cmp-k{font-size:.7rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.cmp-sum{text-transform:none;letter-spacing:0;font-size:.78rem;color:var(--text-2)}
+.cmp-tag{font-size:.62rem;letter-spacing:.04em;border:1px solid var(--line-2);border-radius:999px;padding:0 7px;color:var(--muted)}
+.cmp-tag.d{border-color:var(--s1);color:var(--s1)}
+.cmp-col{display:flex;align-items:center;gap:8px;min-width:0}
+.cmp-sel{font:inherit;font-weight:700;font-size:.95rem;min-width:0;flex:1;padding:5px 8px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface);color:var(--text);min-height:34px}
+.cmp-open{padding:4px 10px;min-height:32px;font-size:.78rem;flex:none}
+.cmp-cell{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:.82rem}
+.cmp-cell b{font-weight:600}
+.cmp-cell p{margin:0;color:var(--text-2);font-size:.78rem;line-height:1.42}
+.cmp-cell.na{color:var(--muted);font-size:.78rem;font-style:italic}
+.cmp-art{display:flex;align-items:center;min-height:30px}
+.cmp-art .draw-pole,.cmp-art .draw-bollard{height:120px}
+.cmp-art .draw-road{width:150px}
+.cmp-art .draw-plate{width:170px;max-width:100%}
+.cmp-car svg{width:34px;height:21px;display:block}
+.cmp-sample{font-size:1.05rem;font-weight:600;overflow-wrap:anywhere}
+.cmp-note{margin:10px 2px 0;font-size:.72rem;color:var(--muted)}
+.tw-item{position:relative}
+.tw-item .tw-row{padding-bottom:30px}
+.tw-cmp{position:absolute;right:9px;bottom:7px;border:1px solid var(--line-2);background:var(--surface);border-radius:999px;padding:1px 10px;font-size:.72rem;color:var(--text-2);cursor:pointer;min-height:24px}
+.tw-cmp:hover{border-color:var(--s1);color:var(--s1)}
+@media (max-width:760px){
+  .cmpv{position:fixed;top:auto;left:0;right:0;bottom:0;height:calc(100dvh - 90px);z-index:60;padding:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .cmp-in{border-radius:16px 16px 0 0;min-height:100%;padding:10px}
+  .cmp-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 8px}
+  .cmp-k{grid-column:1/-1;flex-direction:row;align-items:center;gap:8px}
+  .cmp-hd .cmp-k{display:none}
+  .cmp-hd{top:-10px}
+  .cmp-col{flex-wrap:wrap}.cmp-col .kc-flag{display:none}.cmp-open{display:none}
+  .cmp-art .draw-pole,.cmp-art .draw-bollard{height:90px}
+  .cmp-art .draw-road{width:120px}
+}
+
 @media (max-width: 1080px){ .hn{display:none} .hico{display:block} .home{width:32px;height:32px;justify-content:center;padding:0;margin:0;border:1px solid var(--line-2);border-radius:8px} }
 /* phones: search and About on the first row, driving side and views on the second; the search result line under the search box */
 @media (max-width: 760px){
@@ -390,6 +465,8 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
   <main class="stage" id="stage">
     <div id="view"></div>
     <aside class="card" id="card" aria-label="Country Key Card" aria-hidden="true"></aside>
+    <section class="land" id="land" aria-label="Start" hidden></section>
+    <div class="cmpv" id="cmp" hidden></div>
   </main>
 </div>
 <div class="tip" id="tip" hidden></div>
@@ -403,6 +480,6 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 <script src="clues_world.js?v=2026-11-24a"></script>
 <script src="search.js?v=2026-11-24a"></script>
 <script src="globe.js?v=2026-11-24a"></script>
-<script src="app.js?v=2026-11-30c"></script>
+<script src="app.js?v=2026-11-30d"></script>
 </body>
 </html>

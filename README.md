@@ -18,6 +18,10 @@ https://letmeguess-it.github.io/Geoguessr/
 - **Pole and bollard drawings:** poles for 98 countries and bollards for 86. Countries with no street poles or no standard bollard show a "none" tile, because the absence is a clue too.
 
 ## What's new (November 2026)
+- **Start screen:** the site opens on three ways in (Decode a sign, the study path, Practice) with your saved progress, plus a random country or look-alike pair. The title "World Meta Explorer" brings you back to it from anywhere; on narrow screens it is a globe icon.
+- **Compare:** two countries side by side, with every row (plate, language, poles, bollards, road lines, signs, street words, letters, houses, camera) marked Same or Differs, and a "Differences only" switch. Open it with ⇄ on a Key Card, Compare on a look-alike pair, after a wrong Practice answer, or by Shift-clicking a second country.
+- **Links and Back:** the address bar now holds the view, the open country, the comparison, the search and the driving-side filter (for example `#globe/jp?vs=jp,kr&side=l`), so any state can be shared, and the browser's Back and Forward buttons step through views, countries and comparisons.
+- The "Select a country & zoom in" note on the globe is gone.
 - **Poles and bollards:** drawings for the 50 most-played countries, then for every remaining country a source documents. Pole coverage went from 63 to 98 countries and bollard coverage from 64 to 86. The renderer gained new shapes: metal caps, hook insulators, harp frames, paired poles, lattice poles, concrete stubs, Irish and Manx posts, and Costa Rica's three-dot boards.
 - **Tabs:** new Practice and Study tabs, and the Look-alikes tab now covers every continent.
 - **"None" tiles:** countries without street poles or a standard bollard now say so, instead of "Not documented yet".
@@ -54,6 +58,7 @@ It first loads about 2.3 MB: country outlines only, without their finest detail 
 - The "50 most-played countries" come from a community log of about 43,000 country-streak rounds from 2022, so newer coverage is under-represented.
 
 ## Room for improvement
+1. **Colour the globe by any clue.** A switcher next to Right / Left that recolours the globe by plate, script, pole, bollard, road-line or sign group (the groupings already exist as `LENSES` in `app.js`).
 1. **Finish poles and bollards.** 45 countries still have no pole drawing and 57 no bollard drawing. None of GeoCoach, Geometas or Plonk It documents them yet. They are mostly small territories, plus e.g. Switzerland, Serbia and Slovenia poles and Kenya, Ghana and the Philippines bollards. Filling them needs our own Street View checks.
 2. **More Practice clue types.** Add house styles, Google car and camera, route shields, phone area codes and region (state or province) guessing. Add a two-option "look-alike duel" mode built from the pairs.
 3. **Progress that travels.** An optional sign-in or export/import, so Practice and Study progress moves between devices. Study steps could also tick themselves once a drill is, say, 80% learnt.
