@@ -135,7 +135,7 @@ const LENSES = [
     {id: 'woodStay', label: 'Wood, H-pole or stay wire', hue: 2, pat: 1},
     {id: 'sqholes', label: 'Square concrete with small holes', hue: 0, pat: 0},
     {id: 'striped', label: 'Concrete with hazard stripes', hue: 1, pat: 1},
-    {id: 'steel', label: 'Steel or Stobie pole', hue: 1, pat: 2},
+    {id: 'steel', label: 'Steel, lattice or Stobie pole', hue: 1, pat: 2},
     {id: 'concrete', label: 'Plain concrete', hue: 2, pat: 2},
     {id: 'painted', label: 'Painted base (red, black, yellow or white)', hue: 1, pat: 0},
     {id: 'none', label: 'No street poles (cables underground)', hue: 2, pat: 1}],
@@ -144,9 +144,9 @@ const LENSES = [
      if (p.none === 'yes') return 'none';
      if (p.holes === 'full' || p.holes === 'above-base' || p.holes === 'slits') return 'holey'; if (p.holes === 'slots' || p.holes === 'slots-low') return 'slots';
      if (p.holes === 'steps' || p.holes === 'ladder' || p.holes === 'waffle' || p.holes === 'steps-high') return 'ladder';
-     if (p.holes === 'square-holes' || p.holes === 'pin-upper') return 'sqholes'; if (p.stripes) return 'striped';
+     if (p.holes === 'square-holes' || p.holes === 'pin-upper' || p.holes === 'pin') return 'sqholes'; if (p.stripes) return 'striped';
      if (p.form === 'octagonal') return 'octo'; if (p.base) return 'painted';
-     if (p.mat === 'steel' || p.form === 'segments' || p.form === 'stobie') return 'steel';
+     if (p.mat === 'steel' || p.form === 'segments' || p.form === 'stobie' || p.form === 'lattice') return 'steel';
      if (p.mat === 'concrete' || p.mat === 'black') return 'concrete';
      return (p.form === 'H' || p.stay === 'yes') ? 'woodStay' : 'wood';
    },
@@ -178,7 +178,7 @@ const swHTML = (cat) => `<span class="sw ${cat ? `h${cat.hue} p${cat.pat}` : 'nd
 
 /* ---------- state ---------- */
 const S = {view: 'globe', sel: null, hover: null, drive: null, tsort: {col: 0, dir: 1}, q: '', hl: null, hw: null, hlq: '', why: null, hp: null}; // hp: the regions and towns a search points to // hl: countries a search points to, hw: weaker matches
-const VIEWS = [['globe', 'Globe'], ['look-alikes', 'Look-alikes'], ['table', 'Table']];
+const VIEWS = [['globe', 'Globe'], ['look-alikes', 'Look-alikes'], ['table', 'Table'], ['practice', 'Practice']];
 const sideOf = (c) => (c.side === 'L' ? 'L' : 'R');
 const matches = (c) => !S.drive || sideOf(c) === S.drive;
 const level = (c) => (!matches(c) ? 0 : !S.hl ? 2 : S.hl.has(c.n) ? 2 : (S.hw && S.hw.has(c.n)) ? 1 : 0); // 2 full, 1 half, 0 dimmed
@@ -196,6 +196,7 @@ function buildChrome() {
   $('#drive').innerHTML = `<button class="dchip" data-d="R" style="--c:var(--s1)" aria-pressed="false" title="Show only right-hand traffic"><i></i>Right <span class="n">${nR}</span></button><button class="dchip" data-d="L" style="--c:var(--s2)" aria-pressed="false" title="Show only left-hand traffic"><i></i>Left <span class="n">${nL}</span></button>`;
   $('#about').innerHTML = `<p><b>How to use</b>: drag the globe, zoom with + / − or Ctrl/⌘ + scroll, click a country to open its Key Card. Hover a drawing in the card for the details.</p>
     <p>Blue countries drive on the right, orange on the left. Grey land is not on the sheet. Click a country and, once it is big enough on screen, its regions appear: hover one to see its name, ISO code and phone area codes. Type something you read (a street word, letter, route, region, town, phone area code or .domain) in the search line and the countries it could be light up on the globe. A region gets its outline and a town gets a dot. Press / to jump to the search line.</p>
+    <p><b>Practice</b> quizzes you on the clues: a pole, bollard, plate, road-line drawing or a language sample, and four countries to choose from (keys 1 to 4, Enter for the next one). Wrong options are look-alikes and neighbours. Questions you miss come back sooner; progress is saved in this browser only.</p>
     <p>Data: your Geoguessr learning sheet (${C.length} countries, snapshot ${esc(D.snapshot)}) and the Beginner, Amateur and Pro cheatsheets. Script and plate groupings are derived from those sheets. Borders: Natural Earth (public domain). Regions: Natural Earth and geoBoundaries (CC BY 4.0), brought up to the current provinces and matched to the sheet's region list. Towns: GeoNames (CC BY 4.0). Flags: country-flag-icons (MIT). Flags and clue drawings are simplified.</p>`;
 }
 function syncChrome() {
@@ -222,7 +223,7 @@ function mountView() {
   if (VIEW && VIEW.destroy) VIEW.destroy();
   const host = $('#view'); host.innerHTML = ''; hideTip();
   host.classList.toggle('fill', S.view === 'globe'); host.scrollTop = 0;
-  VIEW = ({globe: mountGlobe, 'look-alikes': mountTwins, table: mountTable}[S.view])(host);
+  VIEW = ({globe: mountGlobe, 'look-alikes': mountTwins, table: mountTable, practice: mountPractice}[S.view])(host);
   renderCard();
   syncChrome();
   if (VIEW.update) VIEW.update();
@@ -874,6 +875,162 @@ function loadPlaces() {
   }).catch(() => {}).then(() => GEO.loadFull());
 }
 
+
+/* ---------- practice quiz ---------- */
+// One clue (a drawing or a language sample), four countries to choose from. Wrong options come from look-alike pairs,
+// the same continent and the same clue group, so the quiz trains the hard 50-50s. A light Leitner box per country and clue,
+// kept in this browser only, brings back the ones you miss. Respects the Right / Left chips.
+const REGIONS = {
+  Europe: 'ax al ad at by be ba bg hr cy cz dk ee fo fi fr de gi gr hu is ie im it je xk lv li lt lu mt mc me nl mk no pl pt ro ru sm rs sk si es sj se ch tr ua uk',
+  Asia: 'af am bd bt io kh cn ge hk in id iq il jp jo kz kg la lb mo my mv mn np om pk ps ph qa sg kr lk tw th ae vn',
+  Africa: 'bw eg sz gh ke ls mg ml na ng re rw st sn za tz tn ug',
+  Americas: 'ar aw bz bm bo br ca cl co cr cw do ec fk gl gt mq mx pa py pe pr pm gs us vi uy',
+  Oceania: 'as aq au cx cc gu nz mp pn vu'};
+const REGION_BY = new Map(); Object.entries(REGIONS).forEach(([r, l]) => l.split(' ').forEach((d) => REGION_BY.set(d, r)));
+const regionOf = (c) => (c.n === 'Midway Atoll' ? 'Oceania' : REGION_BY.get(c.dom.slice(1)) || 'Other');
+// the 50 most-played countries (community country-streak frequency log), for the "Top 50" filter
+const TOP50 = new Set('hu de au ca ar mx pl th bg ro sg no ru jp es fi za it us at br nl se nz uk lt cz fr pt dk ch my id lv be ie cl il hr kr is ee tr pe gr sk gh co rs bw'.split(' '));
+const isTop50 = (c) => c.n !== 'Midway Atoll' && TOP50.has(c.dom.slice(1));
+const QTYPES = [
+  {id: 'pole', label: 'Poles', ask: 'Which country has this utility pole?', has: (c) => c.po && c.pO.none !== 'yes', spec: (c) => c.po, show: (c) => draw('pole', c.po), why: (c) => strip(c, c.pot || c.pos)},
+  {id: 'boll', label: 'Bollards', ask: 'Which country uses this bollard?', has: (c) => c.bo && c.bO.none !== 'yes', spec: (c) => c.bo, show: (c) => draw('bollard', c.bo), why: (c) => strip(c, c.bot || c.bos)},
+  {id: 'plate', label: 'Plates', ask: 'Whose number plate is this?', has: (c) => !!c.ps, spec: (c) => c.ps, show: (c) => draw('plate', c.ps), why: (c) => (c.plate || '').replace(/^[^:]+:\s*/, '')},
+  {id: 'road', label: 'Road lines', ask: 'Which country has these road lines and signs?', has: (c) => !!c.ro, spec: (c) => c.ro, show: (c) => draw('road', c.ro), why: (c) => strip(c, c.ros)},
+  {id: 'lang', label: 'Language', ask: 'Which country writes like this?', has: (c) => !!c.script, spec: (c) => c.script, show: (c) => `<div class="qz-sample">${esc(c.script)}</div>`, why: (c) => [c.lang, strip(c, c.note)].filter(Boolean).join('. ')}];
+const QBY = Object.fromEntries(QTYPES.map((q) => [q.id, q]));
+const QKEY = 'geo.practice.v1';
+const qLoad = () => { try { return JSON.parse(localStorage.getItem(QKEY)) || {}; } catch (e) { return {}; } };
+const qSave = (m) => { try { localStorage.setItem(QKEY, JSON.stringify(m)); } catch (e) { /* storage off */ } };
+const QS = {types: new Set(QTYPES.map((q) => q.id)), region: 'all', top: false, mem: null, cur: null, done: false, n: 0, ok: 0, streak: 0, best: 0, byType: {}, recent: []};
+
+function mountPractice(host) {
+  if (!QS.mem) {
+    const m = qLoad();
+    QS.mem = m.cards || {};
+    if (m.prefs) { QS.types = new Set((m.prefs.types || []).filter((t) => QBY[t])); if (!QS.types.size) QS.types = new Set(QTYPES.map((q) => q.id)); QS.region = m.prefs.region || 'all'; QS.top = !!m.prefs.top; }
+  }
+  const save = () => qSave({cards: QS.mem, prefs: {types: [...QS.types], region: QS.region, top: QS.top}});
+  host.innerHTML = `<div class="qz">
+    <div class="qz-bar">
+      <div class="qz-chips" role="group" aria-label="Clue types">${QTYPES.map((q) => `<button class="chip qz-t" data-t="${q.id}" aria-pressed="false">${q.label}</button>`).join('')}</div>
+      <div class="qz-opts"><label class="qz-sel">Region <select id="qz-region"><option value="all">All</option>${Object.keys(REGIONS).map((r) => `<option>${r}</option>`).join('')}</select></label>
+      <button class="chip" id="qz-top" aria-pressed="false" title="Only the 50 most-played countries">Top 50</button></div>
+    </div>
+    <div class="qz-main"><div class="qz-q" id="qz-q"></div><aside class="qz-side" id="qz-side"></aside></div>
+  </div>`;
+  const qEl = $('#qz-q', host), side = $('#qz-side', host), regionSel = $('#qz-region', host);
+  regionSel.value = QS.region;
+  const syncOpts = () => {
+    host.querySelectorAll('.qz-t').forEach((b) => b.setAttribute('aria-pressed', String(QS.types.has(b.dataset.t))));
+    $('#qz-top', host).setAttribute('aria-pressed', String(QS.top));
+  };
+  const inPool = (c) => matches(c) && (QS.region === 'all' || regionOf(c) === QS.region) && (!QS.top || isTop50(c));
+  // every (country, clue) card the filters allow
+  const cards = () => { const out = []; for (const c of C) if (inPool(c)) for (const t of QS.types) if (QBY[t].has(c)) out.push([c, t]); return out; };
+  const W = (k, c) => { const m = QS.mem[k]; if (!m) return isTop50(c) ? 3 : 1.5; return [0, 5, 2.5, 1.2, 0.5, 0.2][m.box] || 0.2; }; // unseen 3 (1.5 outside the top 50), missed ones 5
+  function nextCard() {
+    const all = cards().filter(([c, t]) => !QS.recent.includes(c.n));
+    if (!all.length) return null;
+    let sum = 0; const w = all.map(([c, t]) => (sum += W(c.code + ':' + t, c)));
+    const r = Math.random() * sum; const i = w.findIndex((x) => x >= r);
+    return all[i < 0 ? 0 : i];
+  }
+  // wrong answers: look-alikes first, then the same clue group, the same continent and the same driving side; never a country whose clue is drawn exactly the same
+  function options(c, t) {
+    const q = QBY[t], spec = q.spec(c), lens = LBY[t], kc = lens ? catOf(lens, c) : null;
+    const twins = new Set(TW.filter((x) => x.a === c || x.b === c).map((x) => (x.a === c ? x.b : x.a).n));
+    const cand = C.filter((d) => d !== c && q.has(d) && q.spec(d) !== spec).map((d) => {
+      let sc = Math.random() * 2;
+      if (twins.has(d.n)) sc += 6;
+      if (kc && catOf(lens, d) === kc) sc += 3;
+      if (regionOf(d) === regionOf(c)) sc += 2.5;
+      if (sideOf(d) === sideOf(c)) sc += 1;
+      return [d, sc];
+    }).sort((a, b) => b[1] - a[1]);
+    const wrong = cand.slice(0, 3).map((x) => x[0]);
+    const opts = [c, ...wrong];
+    for (let i = opts.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [opts[i], opts[j]] = [opts[j], opts[i]]; }
+    return opts;
+  }
+  function ask() {
+    const nc = nextCard();
+    if (!nc) { QS.cur = null; qEl.innerHTML = `<div class="qz-empty"><b>No questions match these filters.</b><span>Turn on more clue types, pick another region or clear the Right / Left chip.</span></div>`; drawSide(); return; }
+    const [c, t] = nc;
+    QS.cur = {c, t, opts: options(c, t), pickN: null}; QS.done = false;
+    QS.recent.push(c.n); if (QS.recent.length > 6) QS.recent.shift();
+    drawQ();
+  }
+  function drawQ() {
+    const {c, t, opts, pickN} = QS.cur, q = QBY[t];
+    const ans = (d, i) => {
+      const st = !QS.done ? '' : d === c ? ' ok' : d.n === pickN ? ' bad' : ' dim';
+      return `<button class="qz-a${st}" data-n="${esc(d.n)}" ${QS.done ? 'aria-disabled="true"' : ''}><span class="qz-k">${i + 1}</span><span class="fl">${d.flag}</span><span class="qz-an">${esc(d.short)}</span></button>`;
+    };
+    const chosen = pickN ? find(pickN) : null;
+    const fb = !QS.done ? '' : `<div class="qz-fb ${chosen === c ? 'ok' : 'bad'}" role="status">
+        <b>${chosen === c ? 'Correct' : 'Not quite: it is ' + esc(c.short)}</b>
+        <p>${esc(q.why(c) || '')}</p>
+        ${chosen && chosen !== c ? `<div class="qz-cmp"><figure>${q.show(c)}<figcaption>${esc(c.short)}</figcaption></figure><figure>${q.show(chosen)}<figcaption>${esc(chosen.short)} (your answer)</figcaption></figure></div>` : ''}
+        <div class="qz-acts"><button class="btn" id="qz-card">Open ${esc(c.short)} Key Card</button><button class="btn pri" id="qz-next">Next <span class="muted">Enter</span></button></div></div>`;
+    qEl.innerHTML = `<div class="qz-kind">${esc(q.label)}</div><h2 class="qz-ask">${esc(q.ask)}</h2>
+      <div class="qz-art qz-art-${t}">${q.show(c)}</div>
+      <div class="qz-ans">${opts.map(ans).join('')}</div>${fb}`;
+    qEl.querySelectorAll('.qz-a').forEach((b) => { b.onclick = () => answer(b.dataset.n); });
+    if (QS.done) { $('#qz-next', qEl).onclick = ask; $('#qz-card', qEl).onclick = () => select(c.n); $('#qz-next', qEl).focus({preventScroll: true}); }
+    drawSide();
+  }
+  function answer(n) {
+    if (QS.done || !QS.cur) return;
+    const {c, t} = QS.cur, ok = n === c.n, k = c.code + ':' + t;
+    QS.cur.pickN = n; QS.done = true;
+    const m = QS.mem[k] || {box: 0, s: 0, r: 0};
+    m.s++; if (ok) { m.r++; m.box = Math.min(5, (m.box || 0) + 1); } else m.box = 1;
+    QS.mem[k] = m; save();
+    QS.n++; if (ok) { QS.ok++; QS.streak++; QS.best = Math.max(QS.best, QS.streak); } else QS.streak = 0;
+    const bt = QS.byType[t] || (QS.byType[t] = {n: 0, ok: 0}); bt.n++; if (ok) bt.ok++;
+    drawQ();
+  }
+  function drawSide() {
+    const all = cards(); const seen = all.filter(([c, t]) => QS.mem[c.code + ':' + t]);
+    const learnt = all.filter(([c, t]) => (QS.mem[c.code + ':' + t] || {}).box >= 3).length;
+    const weak = seen.filter(([c, t]) => QS.mem[c.code + ':' + t].box === 1).slice(0, 8);
+    const pct = (a, b) => (b ? Math.round(100 * a / b) : 0);
+    side.innerHTML = `<div class="qz-stats">
+        <div><b>${QS.ok}/${QS.n}</b><span>this session</span></div><div><b>${QS.streak}</b><span>streak (best ${QS.best})</span></div></div>
+      <div class="qz-prog"><div class="qz-pl"><span>Learnt</span><span>${learnt} of ${all.length}</span></div><div class="qz-track"><i style="width:${pct(learnt, all.length)}%"></i></div>
+        <div class="qz-pl"><span>Seen</span><span>${seen.length}</span></div><div class="qz-track"><i class="s" style="width:${pct(seen.length, all.length)}%"></i></div></div>
+      ${Object.keys(QS.byType).length ? `<div class="qz-h">By clue, this session</div>${QTYPES.filter((q) => QS.byType[q.id]).map((q) => { const b = QS.byType[q.id]; return `<div class="qz-pl"><span>${q.label}</span><span>${b.ok}/${b.n}</span></div><div class="qz-track"><i style="width:${pct(b.ok, b.n)}%"></i></div>`; }).join('')}` : ''}
+      ${weak.length ? `<div class="qz-h">To revisit</div><div class="qz-weak">${weak.map(([c, t]) => `<button class="chip" data-n="${esc(c.n)}" title="${esc(QBY[t].label)}"><span class="fl">${c.flag}</span>${esc(c.short)} · ${esc(QBY[t].label.toLowerCase())}</button>`).join('')}</div>` : ''}
+      <p class="qz-note">"Learnt" means answered right three times in a row. Progress stays in this browser only.</p>
+      <div id="qz-reset-box"><button class="btn" id="qz-reset">Reset progress</button></div>`;
+    side.querySelectorAll('.qz-weak .chip').forEach((b) => { b.onclick = () => select(b.dataset.n); });
+    $('#qz-reset', side).onclick = () => {
+      $('#qz-reset-box', side).innerHTML = `<span>Clear all saved progress?</span> <button class="btn" id="qz-rno">Cancel</button> <button class="btn pri" id="qz-ryes">Clear</button>`;
+      $('#qz-rno', side).onclick = drawSide;
+      $('#qz-ryes', side).onclick = () => { QS.mem = {}; QS.n = QS.ok = QS.streak = QS.best = 0; QS.byType = {}; save(); drawSide(); };
+    };
+  }
+  host.querySelectorAll('.qz-t').forEach((b) => { b.onclick = () => {
+    const t = b.dataset.t; if (QS.types.has(t)) { if (QS.types.size > 1) QS.types.delete(t); } else QS.types.add(t);
+    syncOpts(); save(); if (!QS.cur || !QS.types.has(QS.cur.t) || QS.done) ask(); else drawSide();
+  }; });
+  regionSel.onchange = () => { QS.region = regionSel.value; save(); ask(); };
+  $('#qz-top', host).onclick = () => { QS.top = !QS.top; syncOpts(); save(); ask(); };
+  const onKey = (e) => {
+    if (e.target.closest && e.target.closest('input,select,textarea')) return;
+    if (!QS.cur) return;
+    if (!QS.done && /^[1-4]$/.test(e.key)) { const o = QS.cur.opts[+e.key - 1]; if (o) { e.preventDefault(); answer(o.n); } }
+    else if (QS.done && (e.key === 'Enter' || e.key === 'ArrowRight') && !(e.target.closest && e.target.closest('#qz-card'))) { e.preventDefault(); ask(); }
+  };
+  document.addEventListener('keydown', onKey);
+  syncOpts();
+  if (QS.cur && inPool(QS.cur.c) && QS.types.has(QS.cur.t)) drawQ(); else ask();
+  let lastDrive = S.drive;
+  return {
+    update() { if (S.drive !== lastDrive) { lastDrive = S.drive; if (!QS.cur || !inPool(QS.cur.c) || QS.done) ask(); else drawSide(); } },
+    destroy() { document.removeEventListener('keydown', onKey); }
+  };
+}
 
 /* ---------- route numbering (Key Card "Routes" tab, Europe first) ---------- */
 // Draws one country's route schematic from window.ROUTES data (shared by app.js and the preview script).

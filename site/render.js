@@ -102,7 +102,7 @@
     if (!Object.keys(s).length) return '';
     if (s.none === 'yes') return noneSvg('No street poles');
     const W = 120, H = 200, G = 186;
-    const col = s.paint === 'green' ? '#4f7a4a' : ({wood: C.wood, darkwood: '#4e3826', concrete: C.concrete, steel: C.steel, black: C.black}[s.mat] || C.concrete);
+    const col = s.paint === 'green' ? '#4f7a4a' : s.paint === 'yellow' ? '#e9c228' : ({wood: C.wood, darkwood: '#4e3826', concrete: C.concrete, steel: C.steel, black: C.black}[s.mat] || C.concrete);
     let out = scene(W, H, G);
     const form = s.form || 'round';
     const pw = s.thin === 'yes' ? 9 : ({round: 14, rect: 18, square: 18, octagonal: 16, stobie: 18, segments: 16}[form] || 16);
@@ -119,6 +119,10 @@
     } else if (form === 'segments') {
       out += r(51, 120, 18, G - 120, col) + r(53, 70, 14, 50, col) + r(55, top, 10, 40, col);
       out += r(50, 118, 20, 4, '#5d6368') + r(52, 68, 16, 4, '#5d6368');
+    } else if (form === 'lattice') { // steel mesh / lattice pole (Lebanon, Tunisia)
+      const lc = s.paint === 'yellow' ? '#c9a313' : '#6c7378';
+      out += `<polygon points="56,${top} 64,${top} 70,${G} 50,${G}" fill="none" stroke="${lc}" stroke-width="2"/>`;
+      for (let y = top + 6, i = 0; y < G - 4; y += 12, i++) { const wl = 4 + (y - top) * 6 / (G - top); out += `<line x1="${60 - wl}" y1="${y}" x2="${60 + wl}" y2="${y + 12}" stroke="${lc}" stroke-width="1.1"/><line x1="${60 + wl}" y1="${y}" x2="${60 - wl}" y2="${y + 12}" stroke="${lc}" stroke-width="1.1"/>`; }
     } else if (form === 'stobie') {
       out += r(px, top, pw, G - top, '#b9b3a7') + r(px, top, 3, G - top, C.steel) + r(px + pw - 3, top, 3, G - top, C.steel);
     } else {
@@ -128,6 +132,7 @@
       if (s.pair === 'yes') out += `<polygon points="${px + pw + 1},${top + 6} ${px + 2 * pw - 1},${top + 6} ${px + 2 * pw + 1},${G} ${px + pw - 1},${G}" fill="${col}" stroke="${C.outline}" stroke-width="0.6"/>`; // twin pole beside it (Czechia, Slovakia)
       if (form === 'round' && s.mat !== 'black') out += `<line x1="${px + pw * 0.3}" y1="${top}" x2="${px + pw * 0.3}" y2="${G}" stroke="#ffffff" stroke-opacity="0.18" stroke-width="2"/>`;
     }
+    if (s.foot === 'concrete') out += r(px + pw - 2, 140, 9, G - 140, C.concrete, `stroke="${C.outline}" stroke-width="0.6"`) + r(px - 1, 150, pw + 10, 3, '#55595d') + r(px - 1, 172, pw + 10, 3, '#55595d'); // wooden pole bolted to a concrete stub (Mongolia)
     const hole = '#3d4246';
     const hx = 60;
     if (s.holes === 'full' || s.holes === 'above-base') {
@@ -223,7 +228,7 @@
   // band (black-diag|black-straight|black-2band|stripes-bw|stripes-by|stripes-rw|red-2ring|red-ring|red-wrap|red-stripe|orange-stripe|grey-2band),
   // foot=black, num=yes, f / b = front / back reflector "kind:colour" (rect|wide|thin|2dot|2h|2v|circle|square|tilt|side|none).
   // Legacy refl=... still draws the front when f is absent.
-  const BODY = () => ({white: C.white, black: C.black, grey: '#b5bac0', yellow: '#f2c230', navy: '#2b3f6b', stone: '#e8e4da', orange: C.orange, green: '#2f9a55', brown: '#6b4a32'});
+  const BODY = () => ({white: C.white, black: C.black, grey: '#b5bac0', yellow: '#f2c230', navy: '#2b3f6b', stone: '#e8e4da', orange: C.orange, green: '#2f9a55', brown: '#6b4a32', blue: '#2563c9'});
   const RC = () => ({white: '#f4f6f8', grey: '#b9c0c7', silver: '#c9ced4', red: C.red, darkred: '#9c1f26', orange: C.orange, yellow: '#f5c518', blue: C.blue, green: C.green, black: C.black});
   function post(s, cx, side) {
     const G = 186;
@@ -291,6 +296,7 @@
       if (kind === '2v') o += rr(cx - 4, cy - 22, 8, 14) + rr(cx - 4, cy + 4, 8, 14);
       if (kind === 'tilt') o += `<g transform="rotate(-14 ${cx} ${cy})">${rr(cx - 3.5, cy - 10, 7, 20)}</g>`;
       if (kind === 'side') o += rr(x + 3, cy - 11, 4, 22);
+      if (kind === 'dots3') o += cir(cx, cy - 12, 4) + cir(cx, cy, 4) + cir(cx, cy + 12, 4); // three dots on a board (Costa Rica)
     } else if (!back) o += legacyRefl(s, x, w, t, cx, cy, angled);
     if (s.num === 'yes' && !back) o += `<text x="${cx}" y="${cy + 40}" text-anchor="middle" font-size="12" font-family="Arial, sans-serif" font-weight="700" fill="${C.black}">${w < 20 ? '7' : '12'}</text>`;
     if (s.cyl === 'yes') o += R(x, t - 6, w * 0.22, G - t + 6, '#000', 'opacity="0.12"') + R(x + w * 0.78, t - 6, w * 0.22, G - t + 6, '#000', 'opacity="0.12"') + R(x + w * 0.3, t - 6, w * 0.1, G - t + 6, '#fff', 'opacity="0.3"');
