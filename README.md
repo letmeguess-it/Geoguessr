@@ -12,6 +12,16 @@ https://letmeguess-it.github.io/Geoguessr/
 - **Routes tab (every continent):** a simplified map of each European country's main numbered routes, with a legend showing how the numbers work: odd or even, north-south or east-west, numbered clockwise from the capital, or zones.
 - **Decode search:** type what you read on a sign (a street word, route code, region, town, script, domain or calling code) and the countries, regions and towns it could be light up on the globe.
 - **Regions and towns:** 2,132 region outlines matching the sheet's current provinces, and 71,000+ towns. Typing a name (or an old province name) outlines the region and drops a dot.
+- **Study:** the order to learn the meta in, as ten steps in three levels (Beginner, Amateur, Pro), from driving side and scripts to poles, bollards and look-alike pairs. Each step says why it comes now and what to look at, shows example countries, and opens the matching Practice drill with its filters set. A bar shows how much of that drill you have learnt, and a Done tick marks the step.
+- **Look-alikes:** 99 confusable pairs across every continent (Europe 50, Asia 22, Americas 15, Africa 11, Oceania 6), each saying what splits the two. Pick a continent to see its network graph and a list of its pairs; on phones only the list shows.
+- **Practice:** a quiz on the clues. You get one pole, bollard, plate or road-line drawing, or a language sample, and choose from four countries (keys 1 to 4, Enter for the next one). Wrong options come from look-alike pairs, the same continent and the same driving side. A wrong answer shows both clues side by side. You can filter by clue type, region and the 50 most-played countries. Missed questions come back sooner. Progress stays in your browser only.
+- **Pole and bollard drawings:** poles for 98 countries and bollards for 86. Countries with no street poles or no standard bollard show a "none" tile, because the absence is a clue too.
+
+## What's new (November 2026)
+- **Poles and bollards:** drawings for the 50 most-played countries, then for every remaining country a source documents. Pole coverage went from 63 to 98 countries and bollard coverage from 64 to 86. The renderer gained new shapes: metal caps, hook insulators, harp frames, paired poles, lattice poles, concrete stubs, Irish and Manx posts, and Costa Rica's three-dot boards.
+- **Tabs:** new Practice and Study tabs, and the Look-alikes tab now covers every continent.
+- **"None" tiles:** countries without street poles or a standard bollard now say so, instead of "Not documented yet".
+- **Deploys:** the GitHub Pages workflow now uploads and deploys in two jobs, which fixed failed deploys.
 
 ## Repository layout
 | Folder | What is in it |
@@ -19,7 +29,7 @@ https://letmeguess-it.github.io/Geoguessr/
 | `site/` | The explorer: a static website, no build step |
 | `data/csv/` | The source tables (countries, clues, languages, regions, route numbering) |
 | `scripts/routes/` | Builds `site/routes.js`, the route numbering maps |
-| `scripts/meta/` | Builds `site/data.js` from the sheet tables (`build_data.py`); `americas_2026_11.py` and `africa_2026_11.py` hold the Americas and Africa clue text written into the tables |
+| `scripts/meta/` | Builds `site/data.js` from the sheet tables (`build_data.py`). `americas_2026_11.py` and `africa_2026_11.py` hold the Americas and Africa clue text. The pole and bollard specs are in `geocoach_2026_11.py`, `top50_2026_11.py` and `all_gaps_2026_11.py`; run them in that order, then `build_data.py`. `meta_extra.json` holds the look-alike pairs and camera notes |
 | `scripts/borders/` | Builds the country and region outlines (`site/geo.js`, `world.js`, `regions.js`); after any change to `geo.js`, run `node scripts/borders/make_geo_lite.cjs site` to rebuild `site/geo_lite.js` |
 | `docs/cheatsheets/` | Beginner, Amateur and Pro cheatsheets (PDF) |
 | `.github/workflows/` | Publishes `site/` to GitHub Pages |
@@ -34,16 +44,23 @@ It first loads about 2.3 MB: country outlines only, without their finest detail 
 
 ## Known gaps
 - Osh (city), and Tuzi and Zeta in Montenegro, have no outline yet (no open border data). A few new provinces are approximated from older districts, see `scripts/borders/README.md`.
-- Language clues cover every continent. Look-alike pairs are Europe only.
+- Language clues and look-alike pairs cover every continent. Africa and Oceania have fewer pairs (11 and 6), because several countries there have Trekker-only coverage.
 - Number plates are drawn samples, not photos.
 - Pole and bollard drawings: no drawing yet where none of GeoCoach, Geometas or Plonk It documents one (45 countries without a pole drawing, 57 without a bollard drawing as of 2026-11-30, mostly small territories plus e.g. Switzerland, Serbia and Slovenia poles and Kenya, Ghana and the Philippines bollards). These keep their text description. Countries with no street poles or no standard bollard show a "none" tile, because the absence is itself a clue.
 - No street-level search: street names repeat, so the answer is a spread of places.
 - Route numbering maps cover every continent and show main routes as simplified straight lines.
 - The script that generates the town list (`site/places.js`) is not in this repository yet.
+- Practice and Study progress is kept in the browser (localStorage), so it does not follow you to another device and is lost if site data is cleared.
+- The "50 most-played countries" come from a community log of about 43,000 country-streak rounds from 2022, so newer coverage is under-represented.
 
 ## Room for improvement
-1. **Complete the meta for every country.** Populate the visual clues, such as utility poles, bollards, road lines and signs, for all covered countries. Many countries still show "Not documented yet" for one or more of these.
-2. **Add route numbering with directions.** Version 1 done for every continent: the Key Card's Routes tab (`data/csv/Route Numbering.csv` has the European rules). Next: the rules table for the other continents, and exact route lines from OpenStreetMap.
+1. **Finish poles and bollards.** 45 countries still have no pole drawing and 57 no bollard drawing. None of GeoCoach, Geometas or Plonk It documents them yet. They are mostly small territories, plus e.g. Switzerland, Serbia and Slovenia poles and Kenya, Ghana and the Philippines bollards. Filling them needs our own Street View checks.
+2. **More Practice clue types.** Add house styles, Google car and camera, route shields, phone area codes and region (state or province) guessing. Add a two-option "look-alike duel" mode built from the pairs.
+3. **Progress that travels.** An optional sign-in or export/import, so Practice and Study progress moves between devices. Study steps could also tick themselves once a drill is, say, 80% learnt.
+4. **Fresher play statistics.** Replace the 2022 frequency log with current figures, so "Top 50" and the Study order match today's coverage.
+5. **More look-alike pairs.** Grow Africa and Oceania as coverage grows, and add regional pairs inside big countries (e.g. US states, Brazilian regions).
+6. **Route numbering with directions.** Version 1 is done for every continent (the Key Card's Routes tab; `data/csv/Route Numbering.csv` has the European rules). Next: the rules table for the other continents, and exact route lines from OpenStreetMap.
+7. **Lighter and offline.** Split the 3.9 MB town file per country, and make the site installable and usable offline on phones.
 
 ## Credits
 This project stands on the work of the GeoGuessr learning community. We are grateful to the following resources, whose guides informed the meta data in this explorer:
@@ -51,6 +68,7 @@ This project stands on the work of the GeoGuessr learning community. We are grat
 - **[Plonk It](https://www.plonkit.net)** — step-by-step country guides, used as a reference for clue details and for cross-checking.
 - **[Geometas](https://www.geometas.com)** — country and category meta pages, used as a reference for clue content and for cross-checking.
 - **[GeoCoach](https://www.geocoach.me)** — the bollard and utility pole meta guides, the main reference for the front-and-back bollard drawings and pole drawings.
+- **[geoguessr-statistics](https://github.com/Crrrrrrr/geoguessr-statistics)** — the community country-streak frequency log, used to pick the 50 most-played countries.
 
 All clue text in this repository is written in our own words, and the drawings are original illustrations; no text or images were copied from these sites. Please visit them for their full guides and photographs. They are independent projects and are not affiliated with this one.
 
