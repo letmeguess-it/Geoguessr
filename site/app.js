@@ -227,6 +227,7 @@ function syncChrome() {
   syncLanding();
   document.querySelectorAll('.tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === S.view)));
   document.querySelectorAll('.dchip').forEach((b) => b.setAttribute('aria-pressed', String(S.drive === b.dataset.d)));
+  $('#fgrp').classList.toggle('on', !!S.drive); $('#fclr').hidden = !S.drive;
 }
 
 /* ---------- selection and views ---------- */
@@ -727,7 +728,7 @@ function mountGlobe(host) {
   cv.addEventListener('pointerleave', () => { lastHit = null; setHover(null); setRegion(null); hideTip(); });
   cv.addEventListener('click', (e) => {
     const [x, y] = local(e), h = hitAt(x, y);
-    if (!h) return;
+    if (!h) { if (S.sel) { hideTip(); select(null); } return; } // a click off the globe or on the open sea closes the Key Card
     if (h.k === 'mk' || h.k === 'set') pick(h.d.c.n, e);
     else if (h.k === 'pl') { const c = BYC.get(h.d.code); if (c) pick(c.n, e); }
     else { hideTip(); msg(`${h.d.n} isn't one of the ${C.length} countries on the sheet.`); }
@@ -1288,16 +1289,18 @@ function renderCard() {
   const K = CLUES.forCountry(c.code), cap1 = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : '');
   const where = (codes) => codes.filter((x) => x !== c.code).map((x) => BYC.get(x)).filter(Boolean).map((x) => x.short);
   const also = (codes) => { const o = where(codes); return o.length ? 'Also seen in ' + o.join(', ') + '.' : 'Only seen in ' + c.short + '.'; };
-  const wd = (w, cls) => `<span class="wd${cls || ''}" tabindex="0" data-ti="${ti(tp(w.k, [cap1(w.m), also(w.cs)].filter(Boolean).join(' ')))}">${esc(w.k)}</span>`;
-  const rr = (label, inner) => (inner ? `<div class="rr"><span class="rk">${label}</span><div class="chs">${inner}</div></div>` : '');
-  const moreChip = (label, items) => (items.length ? `<span class="wd more" tabindex="0" data-ti="${ti(tp(label, items.length > 14 ? items.slice(0, 14).join('; ') + `; and ${items.length - 14} more. Search any of them to find it on the globe.` : items.join('; ')))}">+${items.length}</span>` : '');
-  const lw = (w) => `${w.k} (${w.m})`;
-  const letters = K.letters.slice(0, 9).map((ch) => { const cs = CLUES.CH.get(ch) || []; return `<span class="wd lt${cs.length <= 3 ? ' gv' : ''}" tabindex="0" data-ti="${ti(tp(ch, cs.length <= 3 ? `Giveaway letter: only ${cs.length === 1 ? c.short : 'in ' + where(cs.concat(c.code)).concat(c.short).filter((v, i, a) => a.indexOf(v) === i).join(', ')}.` : also(cs)))}">${esc(ch)}</span>`; }).join('') + moreChip('More letters', K.letters.slice(9));
-  const regs = K.regions.slice(0, 3).map((r) => { const [a, b] = r.split(' / '); return b ? `<span class="wd rg" tabindex="0" data-q="${esc(a)}" data-ti="${ti(tp(a, b + '. Click to find it on the globe.'))}">${esc(a)}</span>` : `<span class="wd rg" tabindex="0" data-q="${esc(a)}" data-ti="${ti(tp(a, 'Click to find it on the globe.'))}">${esc(a)}</span>`; }).join('') + moreChip(`More regions of ${c.short}`, K.regions.slice(3).map((r) => r.split(' / ').join(' = ')));
-  const pf = (w) => `<span class="wd pf" tabindex="0" data-ti="${ti(tp(w.k, [cap1(w.m), also(w.cs)].join(' ')))}">${esc(w.k)}</span>`;
-  const roads = K.route.slice(0, 1).map((w) => wd(w)).join('') + K.prefix.slice(0, 3).map(pf).join('') + moreChip('More route names and codes', K.route.slice(1).concat(K.prefix.slice(3)).map(lw));
-  const streets = K.street.slice(0, 4).map((w) => wd(w)).join('') + moreChip('More street words', K.street.slice(4).map(lw));
-  const reads = [rr('Streets', streets), rr('Roads', roads), rr('Letters', letters), rr('Regions', regs)].join('');
+  // every word, code, letter and region is listed in full, and each one is a button: clicking it searches it on the globe
+  const CLICK = ' Click to search it on the globe.';
+  const q = (t) => ` role="button" data-q="${esc(t)}"`;
+  const wd = (w, cls) => `<span class="wd${cls || ''}" tabindex="0"${q(w.k)} data-ti="${ti(tp(w.k, [cap1(w.m), also(w.cs)].filter(Boolean).join(' ') + CLICK))}">${esc(w.k)}</span>`;
+  const rr = (label, inner, n) => (inner ? `<div class="rr"><span class="rk">${label}${n > 6 ? `<span class="rn">${n}</span>` : ''}</span><div class="chs">${inner}</div></div>` : '');
+  const letters = K.letters.map((ch) => { const cs = CLUES.CH.get(ch) || []; return `<span class="wd lt${cs.length <= 3 ? ' gv' : ''}" tabindex="0"${q(ch)} data-ti="${ti(tp(ch, (cs.length <= 3 ? `Giveaway letter: only ${cs.length === 1 ? c.short : 'in ' + where(cs.concat(c.code)).concat(c.short).filter((v, i, a) => a.indexOf(v) === i).join(', ')}.` : also(cs)) + CLICK))}">${esc(ch)}</span>`; }).join('');
+  const regs = K.regions.map((r) => { const [a, b] = r.split(' / '); return `<span class="wd rg" tabindex="0"${q(a)} data-ti="${ti(tp(a, (b ? b + '.' : '') + ' Click to find it on the globe.'))}">${esc(a)}</span>`; }).join('');
+  const pf = (w) => `<span class="wd pf" tabindex="0"${q(w.k)} data-ti="${ti(tp(w.k, [cap1(w.m), also(w.cs)].join(' ') + CLICK))}">${esc(w.k)}</span>`;
+  const roads = K.route.map((w) => wd(w)).join('') + K.prefix.map(pf).join('');
+  const streets = K.street.map((w) => wd(w)).join('');
+  const signs = K.sign.map((w) => wd(w)).join('');
+  const reads = [rr('Streets', streets, K.street.length), rr('Roads', roads, K.route.length + K.prefix.length), rr('Letters', letters, K.letters.length), rr('Regions', regs, K.regions.length), rr('Signs', signs, K.sign.length)].join('');
 
   el.innerHTML = `<div class="kc-h"><div class="kc-flag" role="img" aria-label="Flag of ${esc(c.short)}">${c.flag}</div><span class="kc-name">${esc(c.short)}</span><span class="kc-dom">${esc(c.dom)}</span>
       <span class="pill" tabindex="0" data-ti="${ti(tp(dl, 'Calling code ' + c.call))}">${carSvg(c.side === 'L')}${c.side === 'L' ? 'Left' : 'Right'}</span><span class="sp"></span>
@@ -1308,15 +1311,6 @@ function renderCard() {
       ${reads ? `<div class="rd">${reads}</div>` : ''}
       <div class="meta"><span class="chip" tabindex="0" data-ti="${ti(tp('Calling code', 'Phone numbers from abroad start with ' + c.call + '.'))}">☎ ${esc(c.call)}</span>${camChip}</div>${houses}${twins}</div>`;
   el.scrollTop = 0;
-  { // spare room? add a row of sign words (station, exit, diversion) only if it fits without scrolling
-    const body = el.querySelector('.kc-b'), rd = el.querySelector('.rd'), sg = K.sign.slice(0, 4);
-    if (rd && sg.length && !isMobile()) {
-      const row = document.createElement('div'); row.className = 'rr';
-      row.innerHTML = `<span class="rk">Signs</span><div class="chs">${sg.map((w) => wd(w)).join('')}</div>`;
-      rd.appendChild(row);
-      if (body.scrollHeight > body.clientHeight + 1) row.remove();
-    } else if (rd && sg.length) rd.insertAdjacentHTML('beforeend', rr('Signs', sg.map((w) => wd(w)).join('')));
-  }
   const setTab = (t) => {
     CARD_TAB = t;
     el.querySelectorAll('.kc-tab').forEach((b) => { const on = b.dataset.tab === t; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
@@ -1328,7 +1322,10 @@ function renderCard() {
   });
   setTab(CARD_TAB);
   el.querySelectorAll('[data-go]').forEach((b) => { b.onclick = (e) => { hideTip(); if (e.shiftKey) openCompare(S.sel, b.dataset.go); else select(b.dataset.go); }; });
-  el.querySelectorAll('[data-q]').forEach((b) => { b.onclick = () => { hideTip(); if (searchSet) searchSet(b.dataset.q); }; });
+  el.querySelectorAll('[data-q]').forEach((b) => {
+    b.onclick = () => { hideTip(); if (searchSet) searchSet(b.dataset.q); };
+    b.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); b.click(); } };
+  });
   el.querySelectorAll('[data-a]').forEach((b) => {
     b.onclick = () => {
       const a = b.dataset.a; hideTip();
@@ -1502,6 +1499,7 @@ document.addEventListener('click', (e) => {
   if (!t) return;
   if (t.classList.contains('tab')) { setView(t.dataset.v); return; }
   if (t.dataset.d) { S.drive = S.drive === t.dataset.d ? null : t.dataset.d; refresh(); return; }
+  if (t.id === 'fclr') { S.drive = null; refresh(); return; }
   if (t.id === 'info') { about.hidden = !about.hidden; t.setAttribute('aria-expanded', String(!about.hidden)); }
 });
 // the title is the way home: the start screen over the globe, turned back to its starting view, with no country open,
