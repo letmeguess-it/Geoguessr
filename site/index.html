@@ -12,6 +12,7 @@
   --s1:#2a78d6; --s2:#eb6834;
   --sea:#eef3f7; --ctx:#e3e1da; --focus:#0b0b0b;
   --pop:#ffffff; --shadow:0 8px 28px rgb(0 0 0 / .16);
+  --brand:#e8323b; /* the red of the GeoGuessr pin, for the link to the official game */
   --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
   --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
@@ -45,7 +46,7 @@ h1{font-family:var(--serif);font-weight:400;font-size:1.35rem;margin:0;letter-sp
 .body{flex:1;min-height:0;display:flex}
 .side{flex:none;width:264px;display:flex;flex-direction:column;gap:14px;padding:12px 10px;border-right:1px solid var(--line);background:var(--surface);position:relative;z-index:50;overflow:visible}
 .slab{display:block;font-size:.64rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px 4px}
-.abt{margin-top:auto;display:flex;align-items:center;gap:8px;border:0;background:transparent;padding:6px 6px;border-radius:9px;cursor:pointer;color:var(--text-2);font-size:.85rem;text-align:left}
+.abt{display:flex;align-items:center;gap:8px;border:0;background:transparent;padding:6px 6px;border-radius:9px;cursor:pointer;color:var(--text-2);font-size:.85rem;text-align:left}
 .abt:hover{background:var(--surface-2);color:var(--text)}
 .abt[aria-expanded="true"]{background:var(--surface-2);color:var(--text)}
 .home{color:inherit;text-decoration:none;border-radius:6px;padding:2px 4px;margin:0 -4px}
@@ -70,6 +71,24 @@ h1{font-family:var(--serif);font-weight:400;font-size:1.35rem;margin:0;letter-sp
 .tab-link .ext{margin-left:auto;font-size:.8rem;color:var(--muted)}
 .ib{width:28px;height:28px;border:1px solid var(--line-2);background:var(--surface);border-radius:8px;cursor:pointer;display:inline-grid;place-items:center;line-height:1;padding:0;flex:none}
 .ib:hover{background:var(--surface-3)}
+/* Filter: a highlighted box just above the GeoGuessr link */
+.fgrp{margin-top:auto;border:1px solid var(--line-2);background:var(--surface-2);border-radius:12px;padding:9px 10px 10px}
+.fgrp.on{border-color:var(--s1);box-shadow:0 0 0 1px var(--s1)}
+.fhd{display:flex;align-items:center;gap:7px;margin-bottom:7px}
+.fhd svg{width:16px;height:16px;color:var(--s1);flex:none}
+.fhd b{font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:.04em;font-size:.82rem}
+.fhd span{font-size:.72rem;color:var(--muted)}
+.fclr{margin-left:auto;border:0;background:transparent;color:var(--s1);font-size:.72rem;font-weight:700;cursor:pointer;padding:0 2px}
+.fclr[hidden]{display:none}
+/* link to the official game, in its red */
+.gg{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff;background:linear-gradient(135deg,#3a2d93,#2a1f70);border:1px solid var(--brand);border-radius:12px;padding:8px 10px}
+.gg:hover{background:linear-gradient(135deg,#4637a8,#33278a)}
+.gg:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.gg svg{width:24px;height:24px;flex:none}
+.gg .tl2{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.gg b{font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:.02em;font-size:.92rem}
+.gg small{font-size:.72rem;color:rgb(255 255 255 / .8)}
+.gg .ext{margin-left:auto;color:rgb(255 255 255 / .8)}
 .about{position:absolute;left:calc(100% + 8px);bottom:10px;width:min(330px,92vw);background:var(--pop);border:1px solid var(--line-2);border-radius:12px;padding:10px 12px;box-shadow:var(--shadow);font-size:.8rem;color:var(--text-2);line-height:1.45;z-index:50}
 .about[hidden]{display:none}
 .about p{margin:0 0 6px}.about p:last-child{margin:0}
@@ -160,7 +179,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .tip .draw-plate{width:180px;max-width:none}
 
 /* Key Card */
-.card{position:absolute;top:8px;right:8px;width:372px;height:545px;max-height:calc(100% - 16px);overflow:hidden;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line-2);border-radius:14px;box-shadow:var(--shadow);z-index:20;transform:translateX(calc(100% + 24px));opacity:0;pointer-events:none;transition:transform .22s ease,opacity .18s ease}
+.card{position:absolute;top:8px;right:8px;width:372px;bottom:8px;height:auto;overflow:hidden;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line-2);border-radius:14px;box-shadow:var(--shadow);z-index:20;transform:translateX(calc(100% + 24px));opacity:0;pointer-events:none;transition:transform .22s ease,opacity .18s ease}
 .card.open{transform:none;opacity:1;pointer-events:auto}
 .kc-h{display:flex;align-items:center;gap:7px;padding:8px 10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:2}
 .kc-flag{width:30px;height:20px;border-radius:3px;overflow:hidden;box-shadow:0 0 0 1px var(--line-2);flex:none}
@@ -221,7 +240,9 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .preg{fill:rgba(255,255,255,.5);stroke:var(--text);stroke-width:1.7;stroke-linejoin:round;vector-effect:non-scaling-stroke;cursor:pointer}
 .ptown{fill:#fff;stroke:var(--text);stroke-width:2;cursor:pointer}
 .plab{fill:var(--text);font-weight:700;pointer-events:none;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--surface);stroke-width:3.5px;stroke-linejoin:round}
-.wd.rg[data-q]{cursor:pointer}
+.wd[data-q]{cursor:pointer;transition:border-color .12s,background .12s}
+.wd[data-q]:hover,.wd[data-q]:focus-visible{border-color:var(--s1);background:color-mix(in srgb,var(--s1) 10%,var(--surface))}
+.rk .rn{display:block;font-weight:500;letter-spacing:0;color:var(--muted);opacity:.8;margin-top:1px}
 .lab.wk{opacity:.6}
 /* suggestions open beside the sidebar, over the map, so the views and filters under the search line stay visible */
 .sug{position:absolute;left:calc(100% + 20px);right:auto;width:min(460px,calc(100vw - 310px));top:-1px;margin:0;padding:4px;list-style:none;background:var(--pop);border:1px solid var(--line-2);border-radius:12px;box-shadow:var(--shadow);z-index:30;max-height:min(560px,calc(100dvh - 140px));overflow:auto}
@@ -459,8 +480,9 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
   .tab-link{flex:0 0 auto;padding:4px 8px}.tab-link span{display:none}.tab-link svg{display:block;width:16px;height:16px}
   .tab[aria-selected="true"]{background:var(--surface);box-shadow:0 1px 2px rgb(0 0 0/.14)}
   .tab[aria-selected="true"]::before{display:none}
-  .sgrp{display:flex;align-items:center;gap:8px}
-  .slab{margin:0}
+  .fgrp{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:999px;margin-top:0}
+  .fhd{margin:0}.fhd span{display:none}
+  .gg{padding:4px 8px;border-radius:999px;gap:6px}.gg small,.gg .ext{display:none}.gg svg{width:18px;height:18px}.gg b{font-size:.78rem}
   .dchips{gap:4px}
   .dchip{padding:3px 8px 3px 7px;gap:5px}
   .abt{margin:0 0 0 auto;padding:2px}
@@ -490,7 +512,8 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
     <div class="sres" id="sres" aria-live="polite" hidden></div>
     </div>
     <nav class="tabs" role="tablist" aria-label="Views" aria-orientation="vertical" id="tabs"></nav>
-    <div class="sgrp"><span class="slab" id="drive-l">Driving side</span><div class="dchips" id="drive" role="group" aria-labelledby="drive-l"></div></div>
+    <div class="fgrp" id="fgrp"><div class="fhd"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h14l-5.5 6.5V16l-3 1.5v-7z"/></svg><b id="drive-l">Filter</b><span>driving side</span><button class="fclr" id="fclr" type="button" hidden>Clear</button></div><div class="dchips" id="drive" role="group" aria-labelledby="drive-l"></div></div>
+    <a class="gg" href="https://www.geoguessr.com" target="_blank" rel="noopener noreferrer" aria-label="GeoGuessr, the official game (opens in a new tab)" title="Play GeoGuessr (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-4 0-7 3-7 6.9 0 4.9 7 12.1 7 12.1s7-7.2 7-12.1c0-3.9-3-6.9-7-6.9z" fill="var(--brand)" stroke="#fff" stroke-width="1.4"/><circle cx="12" cy="9.4" r="2.6" fill="#fff"/></svg><span class="tl2"><b>GeoGuessr</b><small>Play the official game</small></span><span class="ext" aria-hidden="true">↗</span></a>
     <button class="abt" id="info" aria-expanded="false" title="About and how to use"><span class="ib" aria-hidden="true">i</span><span class="abt-t">About &amp; help</span></button>
     <div class="about" id="about" hidden></div>
   </aside>
@@ -513,6 +536,6 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 <script src="clues_world.js?v=2026-11-24a"></script>
 <script src="search.js?v=2026-11-24a"></script>
 <script src="globe.js?v=2026-11-24a"></script>
-<script src="app.js?v=2026-11-30i"></script>
+<script src="app.js?v=2026-11-30k"></script>
 </body>
 </html>
