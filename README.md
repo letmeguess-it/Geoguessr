@@ -7,17 +7,24 @@ https://letmeguess-it.github.io/Geoguessr/
 > Unofficial fan project. Not affiliated with GeoGuessr. Much of the data was drafted with AI from public information and then curated, so double-check anything important.
 
 ## What it does
+- **Start screen:** three ways in (Decode a sign, the study path, Practice), each with your saved progress, plus a random country or a random look-alike pair. Click the title "World Meta Explorer" (a globe icon on narrow screens) to come back to it from anywhere.
 - **Globe:** every covered country, coloured by driving side. Open a country and zoom in to see its region borders (states, provinces) and hover them for names and codes; the search line sits in the header.
 - **Key Card:** click a country for plate, language, pole, bollard and road-line drawings, plus street words, route names, letters and regions to look for.
 - **Routes tab (every continent):** a simplified map of each European country's main numbered routes, with a legend showing how the numbers work: odd or even, north-south or east-west, numbered clockwise from the capital, or zones.
 - **Decode search:** type what you read on a sign (a street word, route code, region, town, script, domain or calling code) and the countries, regions and towns it could be light up on the globe.
 - **Regions and towns:** 2,132 region outlines matching the sheet's current provinces, and 71,000+ towns. Typing a name (or an old province name) outlines the region and drops a dot.
 - **Study:** the order to learn the meta in, as ten steps in three levels (Beginner, Amateur, Pro), from driving side and scripts to poles, bollards and look-alike pairs. Each step says why it comes now and what to look at, shows example countries, and opens the matching Practice drill with its filters set. A bar shows how much of that drill you have learnt, and a Done tick marks the step.
+- **Compare:** two countries side by side: plate, language, poles, bollards, road lines, warning signs, street words, letters, domain and phone code, houses and camera. Rows are marked Same or Differs, and "Differences only" hides the rest. Open it with ⇄ on a Key Card, Compare on a look-alike pair, after a wrong Practice answer, or by Shift-clicking a second country.
+- **Shareable links:** the address bar holds the view, the open country, the comparison, the search and the driving-side filter, e.g. `#globe/jp?vs=jp,kr&side=l` (no `#` part = the start screen). Back and Forward step through views, countries and comparisons.
 - **Look-alikes:** 99 confusable pairs across every continent (Europe 50, Asia 22, Americas 15, Africa 11, Oceania 6), each saying what splits the two. Pick a continent to see its network graph and a list of its pairs; on phones only the list shows.
 - **Practice:** a quiz on the clues. You get one pole, bollard, plate or road-line drawing, or a language sample, and choose from four countries (keys 1 to 4, Enter for the next one). Wrong options come from look-alike pairs, the same continent and the same driving side. A wrong answer shows both clues side by side. You can filter by clue type, region and the 50 most-played countries. Missed questions come back sooner. Progress stays in your browser only.
 - **Pole and bollard drawings:** poles for 98 countries and bollards for 86. Countries with no street poles or no standard bollard show a "none" tile, because the absence is a clue too.
 
 ## What's new (November 2026)
+- **Start screen:** the site opens on three ways in (Decode a sign, the study path, Practice) with your saved progress, plus a random country or look-alike pair. The title "World Meta Explorer" brings you back to it from anywhere; on narrow screens it is a globe icon.
+- **Compare:** two countries side by side, with every row (plate, language, poles, bollards, road lines, signs, street words, letters, houses, camera) marked Same or Differs, and a "Differences only" switch. Open it with ⇄ on a Key Card, Compare on a look-alike pair, after a wrong Practice answer, or by Shift-clicking a second country.
+- **Links and Back:** the address bar now holds the view, the open country, the comparison, the search and the driving-side filter (for example `#globe/jp?vs=jp,kr&side=l`), so any state can be shared, and the browser's Back and Forward buttons step through views, countries and comparisons.
+- The "Select a country & zoom in" note on the globe is gone.
 - **Poles and bollards:** drawings for the 50 most-played countries, then for every remaining country a source documents. Pole coverage went from 63 to 98 countries and bollard coverage from 64 to 86. The renderer gained new shapes: metal caps, hook insulators, harp frames, paired poles, lattice poles, concrete stubs, Irish and Manx posts, and Costa Rica's three-dot boards.
 - **Tabs:** new Practice and Study tabs, and the Look-alikes tab now covers every continent.
 - **"None" tiles:** countries without street poles or a standard bollard now say so, instead of "Not documented yet".
@@ -54,13 +61,15 @@ It first loads about 2.3 MB: country outlines only, without their finest detail 
 - The "50 most-played countries" come from a community log of about 43,000 country-streak rounds from 2022, so newer coverage is under-represented.
 
 ## Room for improvement
-1. **Finish poles and bollards.** 45 countries still have no pole drawing and 57 no bollard drawing. None of GeoCoach, Geometas or Plonk It documents them yet. They are mostly small territories, plus e.g. Switzerland, Serbia and Slovenia poles and Kenya, Ghana and the Philippines bollards. Filling them needs our own Street View checks.
-2. **More Practice clue types.** Add house styles, Google car and camera, route shields, phone area codes and region (state or province) guessing. Add a two-option "look-alike duel" mode built from the pairs.
-3. **Progress that travels.** An optional sign-in or export/import, so Practice and Study progress moves between devices. Study steps could also tick themselves once a drill is, say, 80% learnt.
-4. **Fresher play statistics.** Replace the 2022 frequency log with current figures, so "Top 50" and the Study order match today's coverage.
-5. **More look-alike pairs.** Grow Africa and Oceania as coverage grows, and add regional pairs inside big countries (e.g. US states, Brazilian regions).
-6. **Route numbering with directions.** Version 1 is done for every continent (the Key Card's Routes tab; `data/csv/Route Numbering.csv` has the European rules). Next: the rules table for the other continents, and exact route lines from OpenStreetMap.
-7. **Lighter and offline.** Split the 3.9 MB town file per country, and make the site installable and usable offline on phones.
+1. **Colour the globe by any clue.** A switcher next to Right / Left that recolours the globe by plate, script, pole, bollard, road-line or sign group (the groupings already exist as `LENSES` in `app.js`).
+2. **Finish poles and bollards.** 45 countries still have no pole drawing and 57 no bollard drawing. None of GeoCoach, Geometas or Plonk It documents them yet. They are mostly small territories, plus e.g. Switzerland, Serbia and Slovenia poles and Kenya, Ghana and the Philippines bollards. Filling them needs our own Street View checks.
+3. **More Practice clue types.** Add house styles, Google car and camera, route shields, phone area codes and region (state or province) guessing. Add a two-option "look-alike duel" mode built from the pairs.
+4. **Progress that travels.** An optional sign-in or export/import, so Practice and Study progress moves between devices. Study steps could also tick themselves once a drill is, say, 80% learnt.
+5. **Fresher play statistics.** Replace the 2022 frequency log with current figures, so "Top 50" and the Study order match today's coverage.
+6. **More look-alike pairs.** Grow Africa and Oceania as coverage grows, and add regional pairs inside big countries (e.g. US states, Brazilian regions).
+7. **Route numbering with directions.** Version 1 is done for every continent (the Key Card's Routes tab; `data/csv/Route Numbering.csv` has the European rules). Next: the rules table for the other continents, and exact route lines from OpenStreetMap.
+8. **Lighter and offline.** Split the 3.9 MB town file per country, and make the site installable and usable offline on phones.
+9. **Link previews.** Now that every view and comparison has its own link, add an Open Graph image and description so shared links show a preview.
 
 ## Credits
 This project stands on the work of the GeoGuessr learning community. We are grateful to the following resources, whose guides informed the meta data in this explorer:

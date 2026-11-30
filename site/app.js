@@ -189,7 +189,7 @@ const catOf = (lens, c) => { const k = lens.cls(c); return k ? lens.catById[k] :
 const swHTML = (cat) => `<span class="sw ${cat ? `h${cat.hue} p${cat.pat}` : 'nd'}"></span>`;
 
 /* ---------- state ---------- */
-const S = {view: 'globe', sel: null, hover: null, drive: null, tsort: {col: 0, dir: 1}, q: '', hl: null, hw: null, hlq: '', why: null, hp: null}; // hp: the regions and towns a search points to // hl: countries a search points to, hw: weaker matches
+const S = {view: 'globe', sel: null, hover: null, drive: null, tsort: {col: 0, dir: 1}, q: '', hl: null, hw: null, hlq: '', why: null, hp: null, cmp: null, landing: false}; // cmp: two country names side by side; landing: the start screen is showing // hp: the regions and towns a search points to // hl: countries a search points to, hw: weaker matches
 const VIEWS = [['globe', 'Globe'], ['study', 'Study'], ['look-alikes', 'Look-alikes'], ['table', 'Table'], ['practice', 'Practice']];
 const sideOf = (c) => (c.side === 'L' ? 'L' : 'R');
 const matches = (c) => !S.drive || sideOf(c) === S.drive;
@@ -208,11 +208,13 @@ function buildChrome() {
   $('#drive').innerHTML = `<button class="dchip" data-d="R" style="--c:var(--s1)" aria-pressed="false" title="Show only right-hand traffic"><i></i>Right <span class="n">${nR}</span></button><button class="dchip" data-d="L" style="--c:var(--s2)" aria-pressed="false" title="Show only left-hand traffic"><i></i>Left <span class="n">${nL}</span></button>`;
   $('#about').innerHTML = `<p><b>How to use</b>: drag the globe, zoom with + / − or Ctrl/⌘ + scroll, click a country to open its Key Card. Hover a drawing in the card for the details.</p>
     <p>Blue countries drive on the right, orange on the left. Grey land is not on the sheet. Click a country and, once it is big enough on screen, its regions appear: hover one to see its name, ISO code and phone area codes. Type something you read (a street word, letter, route, region, town, phone area code or .domain) in the search line and the countries it could be light up on the globe. A region gets its outline and a town gets a dot. Press / to jump to the search line.</p>
+    <p><b>Compare</b> puts two countries side by side and marks the rows where they differ: press ⇄ on a Key Card, Compare on a look-alike pair or after a wrong Practice answer, or Shift-click a second country. Every view, country and comparison has its own link, so you can share it, and the browser's Back button steps back through them. The title brings you back to the start screen.</p>
     <p><b>Study</b> is a learning path in ten steps, from driving side and scripts to poles, bollards and look-alike pairs; each step opens the matching drill. <b>Look-alikes</b> lists the confusable pairs for every continent.</p>
     <p><b>Practice</b> quizzes you on the clues: a pole, bollard, plate, road-line drawing or a language sample, and four countries to choose from (keys 1 to 4, Enter for the next one). Wrong options are look-alikes and neighbours. Questions you miss come back sooner; progress is saved in this browser only.</p>
     <p>Data: your Geoguessr learning sheet (${C.length} countries, snapshot ${esc(D.snapshot)}) and the Beginner, Amateur and Pro cheatsheets. Script and plate groupings are derived from those sheets. Borders: Natural Earth (public domain). Regions: Natural Earth and geoBoundaries (CC BY 4.0), brought up to the current provinces and matched to the sheet's region list. Towns: GeoNames (CC BY 4.0). Flags: country-flag-icons (MIT). Flags and clue drawings are simplified.</p>`;
 }
 function syncChrome() {
+  syncLanding();
   document.querySelectorAll('.tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === S.view)));
   document.querySelectorAll('.dchip').forEach((b) => b.setAttribute('aria-pressed', String(S.drive === b.dataset.d)));
 }
@@ -221,15 +223,18 @@ function syncChrome() {
 function select(name, opts = {}) {
   if (opts.toggle && name && S.sel === name) name = null; // clicking the open country again closes its card
   S.sel = name;
-  if (name) openCountryData();
+  if (name) { openCountryData(); S.landing = false; }
+  syncURL(true);
   renderCard();
   refresh();
 }
-const pick = (name) => select(name, {toggle: true});
-function refresh() { syncChrome(); if (VIEW && VIEW.update) VIEW.update(); }
+// a click opens a country; Shift-click with a country already open compares the two side by side
+const pick = (name, ev) => { if (ev && ev.shiftKey && S.sel && name && S.sel !== name) { openCompare(S.sel, name); return; } select(name, {toggle: true}); };
+function refresh() { syncChrome(); if (VIEW && VIEW.update) VIEW.update(); syncURL(false); }
 function setView(v) {
   if (!VIEWS.some((x) => x[0] === v)) v = 'globe';
-  S.view = v;
+  S.view = v; S.landing = false;
+  syncURL(true);
   mountView();
 }
 function mountView() {
@@ -240,7 +245,51 @@ function mountView() {
   renderCard();
   syncChrome();
   if (VIEW.update) VIEW.update();
-  if (location.hash.slice(1) !== S.view) { try { history.replaceState(null, '', '#' + S.view); } catch (e) { /* sandboxed frame */ } }
+  syncURL(false);
+}
+
+/* ---------- address bar: every view, country, comparison, search and filter has its own link ---------- */
+// #globe/jp?vs=jp,kr&q=Kerala&side=l  (no hash at all = the start screen). Opening a view, a country or a comparison adds a
+// history step, so the browser's Back button walks back through them; typing in the search line or the driving-side chips
+// only rewrite the current step.
+let urlMute = 0;
+const codeOf = (n) => { const c = BY.get(n); return c ? c.code.toLowerCase() : ''; };
+const byCode = (k) => { const c = k && BYC.get(String(k).toUpperCase()); return c ? c.n : null; };
+function stateHash() {
+  if (S.landing) return '';
+  let h = '#' + S.view + (S.sel ? '/' + codeOf(S.sel) : '');
+  const p = [];
+  if (S.cmp) p.push('vs=' + S.cmp.map(codeOf).join(','));
+  if (S.view === 'globe' && S.q && S.q.trim()) p.push('q=' + encodeURIComponent(S.q.trim()));
+  if (S.drive) p.push('side=' + S.drive.toLowerCase());
+  return p.length ? h + '?' + p.join('&') : h;
+}
+function syncURL(push) {
+  if (urlMute) return;
+  const h = stateHash(); if (location.hash === h || (!h && !location.hash)) return;
+  try { history[push ? 'pushState' : 'replaceState'](null, '', h || location.pathname + location.search); } catch (e) { /* sandboxed frame */ }
+}
+function readURL() {
+  const raw = location.hash.slice(1), qi = raw.indexOf('?');
+  const path = qi < 0 ? raw : raw.slice(0, qi), P = new URLSearchParams(qi < 0 ? '' : raw.slice(qi + 1));
+  const [v, k] = path.split('/');
+  const vs = (P.get('vs') || '').split(',').map(byCode).filter(Boolean);
+  return {landing: !v || v === 'home', view: VIEWS.some((x) => x[0] === v) ? v : 'globe', sel: byCode(k), q: P.get('q') || '',
+    drive: {l: 'L', r: 'R'}[(P.get('side') || '').toLowerCase()] || null, cmp: vs.length === 2 && vs[0] !== vs[1] ? vs : null};
+}
+function applyURL() { // put the page in the state the address bar describes (first load, Back, Forward, a pasted link)
+  const u = readURL();
+  urlMute++;
+  try {
+    S.drive = u.drive;
+    if (u.view !== S.view || !VIEW) { S.view = u.view; mountView(); }
+    if (searchSet && (u.q || '') !== ($('#sq').value || '').trim()) searchSet(u.q);
+    if (u.sel !== S.sel) { S.sel = u.sel; if (u.sel) openCountryData(); renderCard(); }
+    S.cmp = u.cmp; renderCompare();
+    S.landing = u.landing && !u.sel && !u.cmp && !u.q;
+    if (S.landing && VIEW && VIEW.home) VIEW.home();
+    refresh();
+  } finally { urlMute--; }
 }
 
 /* ---------- tooltip ---------- */
@@ -384,7 +433,6 @@ const GEO = (() => {
 function mountGlobe(host) {
   host.innerHTML = `<div class="globewrap" id="gwrap"><canvas class="globe" id="globecv" role="img" aria-label="Globe. Drag to rotate and click a country to open its Key Card. The Find box in the header gives keyboard access."></canvas>
     <div class="gctl"><button class="ib" id="g-in" aria-label="Zoom in" title="Zoom in">+</button><button class="ib" id="g-out" aria-label="Zoom out" title="Zoom out">−</button><button class="ib" id="g-eu" aria-label="Reset the view to Europe" title="Reset the view">⟲</button></div>
-    <div class="glegend" id="glegend">Select a country &amp; zoom in to learn its states &amp; meta</div>
     <div class="gmsg hide" id="gmsg" role="status" aria-live="polite"></div></div>`;
   const FG = window.FastGlobe;
   const wrap = $('#gwrap'), cv = $('#globecv'), sel3 = d3.select(cv), msgEl = $('#gmsg'), ctx = cv.getContext('2d');
@@ -670,8 +718,8 @@ function mountGlobe(host) {
   cv.addEventListener('click', (e) => {
     const [x, y] = local(e), h = hitAt(x, y);
     if (!h) return;
-    if (h.k === 'mk' || h.k === 'set') pick(h.d.c.n);
-    else if (h.k === 'pl') { const c = BYC.get(h.d.code); if (c) pick(c.n); }
+    if (h.k === 'mk' || h.k === 'set') pick(h.d.c.n, e);
+    else if (h.k === 'pl') { const c = BYC.get(h.d.code); if (c) pick(c.n, e); }
     else { hideTip(); msg(`${h.d.n} isn't one of the ${C.length} countries on the sheet.`); }
   });
 
@@ -716,7 +764,7 @@ function mountGlobe(host) {
     const k = clamp((pts.length ? 1.15 : 0.76) / Math.sin(Math.min(th + pad, 1.45)), 1, pts.length ? (pl.regions.length ? 16 : 9) * Math.min(2, 380 / R0) : 4.4); // small screens can zoom further for the same picture
     fly(ctr[0], ctr[1], k, 800);
   }
-  return {update, focusOn, stat: STAT, destroy() { dead = true; GEO.onFull.splice(GEO.onFull.indexOf(onFull), 1); if (ro) ro.disconnect(); if (mq.removeEventListener) mq.removeEventListener('change', onScheme); sel3.interrupt(); sel3.interrupt('shift'); clearTimeout(msgT); clearTimeout(settleT); if (raf) cancelAnimationFrame(raf); hideTip(); }};
+  return {update, focusOn, home, stat: STAT, destroy() { dead = true; GEO.onFull.splice(GEO.onFull.indexOf(onFull), 1); if (ro) ro.disconnect(); if (mq.removeEventListener) mq.removeEventListener('change', onScheme); sel3.interrupt(); sel3.interrupt('shift'); clearTimeout(msgT); clearTimeout(settleT); if (raf) cancelAnimationFrame(raf); hideTip(); }};
 }
 
 /* ---------- TABLE ---------- */
@@ -732,7 +780,7 @@ function mountTable(host) {
     const col = cols[S.tsort.col], dir = S.tsort.dir;
     const rows = C.filter(matches).sort((a, b) => dir * col.v(a).localeCompare(col.v(b), 'en') || a.short.localeCompare(b.short));
     tb.innerHTML = rows.map((c) => `<tr data-n="${esc(c.n)}" class="${S.sel === c.n ? 'sel' : ''}"><td><div class="cn-name"><span class="fl">${c.flag}</span>${esc(c.short)} <span class="dom">${esc(c.dom)}</span></div></td><td>${sideOf(c) === 'L' ? 'Left' : 'Right'}</td>${cols.slice(2).map((cl) => { const k = catOf(cl.lens, c); return `<td class="${k ? '' : 'muted'}">${esc(k ? k.label : '–')}</td>`; }).join('')}</tr>`).join('');
-    tb.querySelectorAll('tr').forEach((r) => { r.onclick = () => pick(r.dataset.n); });
+    tb.querySelectorAll('tr').forEach((r) => { r.onclick = (e) => pick(r.dataset.n, e); });
     host.querySelectorAll('[data-a]').forEach((a) => { a.textContent = Number(a.dataset.a) === S.tsort.col ? (dir > 0 ? '▲' : '▼') : ''; });
   }
   host.querySelectorAll('th').forEach((th) => { th.onclick = () => { const i = Number(th.dataset.c); S.tsort = {col: i, dir: S.tsort.col === i ? -S.tsort.dir : 1}; fill(); }; });
@@ -757,7 +805,8 @@ function mountTwins(host) {
   function build() {
     host.querySelectorAll('.tw-r').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.r === TW_REGION)));
     const pairs = TW.filter((t) => inR(t, TW_REGION));
-    list.innerHTML = pairs.map((t, i) => `<button class="tw-row" data-i="${i}"><span class="tw-pr">${flagBox(t.a)}<b>${esc(t.a.short)}</b><span class="muted">↔</span>${flagBox(t.b)}<b>${esc(t.b.short)}</b><span class="kind">${esc(KIND_LABEL[t.k] || t.k)}</span></span><span class="tw-tx">${esc(t.t)}</span></button>`).join('');
+    list.innerHTML = pairs.map((t, i) => `<div class="tw-item"><button class="tw-row" data-i="${i}"><span class="tw-pr">${flagBox(t.a)}<b>${esc(t.a.short)}</b><span class="muted">↔</span>${flagBox(t.b)}<b>${esc(t.b.short)}</b><span class="kind">${esc(KIND_LABEL[t.k] || t.k)}</span></span><span class="tw-tx">${esc(t.t)}</span></button><button class="tw-cmp" data-i="${i}" aria-label="Compare ${esc(t.a.short)} and ${esc(t.b.short)} side by side">Compare ⇄</button></div>`).join('');
+    list.querySelectorAll('.tw-cmp').forEach((b) => { b.onclick = () => { const t = pairs[+b.dataset.i]; openCompare(t.a.n, t.b.n); }; });
     const box = svgEl.getBoundingClientRect();
     const GW = Math.max(320, box.width || 900), GH = Math.max(300, box.height || 600);
     svgEl.setAttribute('viewBox', `0 0 ${GW} ${GH}`);
@@ -789,7 +838,7 @@ function mountTwins(host) {
       g.append('text').attr('y', 32).text(labelName(d.c.n));
     });
     place();
-    const rows = [...list.children];
+    const rows = [...list.querySelectorAll('.tw-row')];
     const hi = (d) => {
       line.classed('on', (x) => x === d);
       ng.classed('pair', (n) => !!d && (n.c === d.t.a || n.c === d.t.b));
@@ -801,7 +850,7 @@ function mountTwins(host) {
       const d = links[+r.dataset.i];
       r.onpointerenter = () => hi(d); r.onpointerleave = () => hi(pinned); r.onclick = () => sel(d);
     });
-    ng.on('click', (e, d) => pick(d.c.n)).on('keydown', (e, d) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(d.c.n); } });
+    ng.on('click', (e, d) => pick(d.c.n, e)).on('keydown', (e, d) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(d.c.n); } });
     ng.call(d3.drag().on('start', (e, d) => { d.fx = d.x; d.fy = d.y; }).on('drag', (e, d) => { d.x = d.fx = Math.max(24, Math.min(GW - 24, e.x)); d.y = d.fy = Math.max(24, Math.min(GH - 30, e.y)); place(); }).on('end', (e, d) => { d.fx = d.fy = null; }));
     pinned = null;
     update();
@@ -862,6 +911,7 @@ function mountSearch() {
       res.hidden = false; res.innerHTML = `${fl}<span class="nt">${esc(txt)}</span>`;
       if (r.mode !== 'script') focus = [...S.hl];
     }
+    if (inp.value.trim()) S.landing = false;
     if (S.view !== 'globe') setView('globe'); else refresh();
     clearTimeout(ft); ft = setTimeout(() => { if (VIEW && VIEW.focusOn) VIEW.focusOn(focus, pl); }, 350);
   }
@@ -1088,12 +1138,12 @@ function mountPractice(host) {
         <b>${chosen === c ? 'Correct' : 'Not quite: it is ' + esc(c.short)}</b>
         <p>${esc(q.why(c) || '')}</p>
         ${chosen && chosen !== c ? `<div class="qz-cmp"><figure>${q.show(c)}<figcaption>${esc(c.short)}</figcaption></figure><figure>${q.show(chosen)}<figcaption>${esc(chosen.short)} (your answer)</figcaption></figure></div>` : ''}
-        <div class="qz-acts"><button class="btn" id="qz-card">Open ${esc(c.short)} Key Card</button><button class="btn pri" id="qz-next">Next <span class="muted">Enter</span></button></div></div>`;
+        <div class="qz-acts">${chosen && chosen !== c ? `<button class="btn" id="qz-vs">Compare ${esc(c.short)} and ${esc(chosen.short)}</button>` : ''}<button class="btn" id="qz-card">Open ${esc(c.short)} Key Card</button><button class="btn pri" id="qz-next">Next <span class="muted">Enter</span></button></div></div>`;
     qEl.innerHTML = `<div class="qz-kind">${esc(q.label)}</div><h2 class="qz-ask">${esc(q.ask)}</h2>
       <div class="qz-art qz-art-${t}">${q.show(c)}</div>
       <div class="qz-ans">${opts.map(ans).join('')}</div>${fb}`;
     qEl.querySelectorAll('.qz-a').forEach((b) => { b.onclick = () => answer(b.dataset.n); });
-    if (QS.done) { $('#qz-next', qEl).onclick = ask; $('#qz-card', qEl).onclick = () => select(c.n); $('#qz-next', qEl).focus({preventScroll: true}); }
+    if (QS.done) { $('#qz-next', qEl).onclick = ask; $('#qz-card', qEl).onclick = () => select(c.n); if ($('#qz-vs', qEl)) $('#qz-vs', qEl).onclick = () => openCompare(c.n, chosen.n); $('#qz-next', qEl).focus({preventScroll: true}); }
     drawSide();
   }
   function answer(n) {
@@ -1136,8 +1186,9 @@ function mountPractice(host) {
   const onKey = (e) => {
     if (e.target.closest && e.target.closest('input,select,textarea')) return;
     if (!QS.cur) return;
+    if (S.cmp) return;
     if (!QS.done && /^[1-4]$/.test(e.key)) { const o = QS.cur.opts[+e.key - 1]; if (o) { e.preventDefault(); answer(o.n); } }
-    else if (QS.done && (e.key === 'Enter' || e.key === 'ArrowRight') && !(e.target.closest && e.target.closest('#qz-card'))) { e.preventDefault(); ask(); }
+    else if (QS.done && !S.cmp && (e.key === 'Enter' || e.key === 'ArrowRight') && !(e.target.closest && e.target.closest('#qz-card,#qz-vs'))) { e.preventDefault(); ask(); }
   };
   document.addEventListener('keydown', onKey);
   syncOpts();
@@ -1232,7 +1283,7 @@ function renderCard() {
 
   el.innerHTML = `<div class="kc-h"><div class="kc-flag" role="img" aria-label="Flag of ${esc(c.short)}">${c.flag}</div><span class="kc-name">${esc(c.short)}</span><span class="kc-dom">${esc(c.dom)}</span>
       <span class="pill" tabindex="0" data-ti="${ti(tp(dl, 'Calling code ' + c.call))}">${carSvg(c.side === 'L')}${c.side === 'L' ? 'Left' : 'Right'}</span><span class="sp"></span>
-      <button class="ib" data-a="prev" aria-label="Previous country" title="Previous">‹</button><button class="ib" data-a="next" aria-label="Next country" title="Next">›</button><button class="ib" data-a="close" aria-label="Close Key Card" title="Close (Esc)">✕</button></div>
+      <button class="ib" data-a="cmp" aria-label="Compare ${esc(c.short)} side by side with a look-alike" title="Compare side by side (Shift-click another country)">⇄</button><button class="ib" data-a="prev" aria-label="Previous country" title="Previous">‹</button><button class="ib" data-a="next" aria-label="Next country" title="Next">›</button><button class="ib" data-a="close" aria-label="Close Key Card" title="Close (Esc)">✕</button></div>
     <div class="kc-tabs" role="tablist" aria-label="Key Card sections"><button class="kc-tab" role="tab" data-tab="clues" id="kct-c" aria-controls="kcp-c">Clues</button><button class="kc-tab" role="tab" data-tab="routes" id="kct-r" aria-controls="kcp-r">Routes</button></div>
     <div class="kc-r" id="kcp-r" role="tabpanel" aria-labelledby="kct-r" hidden>${routePane(c)}</div>
     <div class="kc-b" id="kcp-c" role="tabpanel" aria-labelledby="kct-c"><div class="g2">${plate}${lang}</div><div class="g3">${pole}${boll}${road}</div>
@@ -1258,12 +1309,13 @@ function renderCard() {
     b.onkeydown = (ev) => { if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') { ev.preventDefault(); const t = CARD_TAB === 'clues' ? 'routes' : 'clues'; setTab(t); el.querySelector(`.kc-tab[data-tab="${t}"]`).focus(); } };
   });
   setTab(CARD_TAB);
-  el.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => { hideTip(); select(b.dataset.go); }; });
+  el.querySelectorAll('[data-go]').forEach((b) => { b.onclick = (e) => { hideTip(); if (e.shiftKey) openCompare(S.sel, b.dataset.go); else select(b.dataset.go); }; });
   el.querySelectorAll('[data-q]').forEach((b) => { b.onclick = () => { hideTip(); if (searchSet) searchSet(b.dataset.q); }; });
   el.querySelectorAll('[data-a]').forEach((b) => {
     b.onclick = () => {
       const a = b.dataset.a; hideTip();
       if (a === 'close') { select(null); return; }
+      if (a === 'cmp') { openCompare(S.sel); return; }
       const i = C.indexOf(BY.get(S.sel));
       select(C[(i + (a === 'next' ? 1 : -1) + C.length) % C.length].n);
     };
@@ -1284,6 +1336,139 @@ function renderCard() {
   });
 })();
 
+
+/* ---------- COMPARE: two countries side by side, the rows where they differ are the tells ---------- */
+let CMP_DIFF = false; // "Differences only"
+const cap = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : '');
+const CMP_ROWS = [
+  {k: 'Driving side', key: (c) => sideOf(c), art: (c) => `<span class="cmp-car">${carSvg(c.side === 'L')}</span>`, lab: (c) => (c.side === 'L' ? 'Left' : 'Right')},
+  {k: 'Plate', key: (c) => (catOf(LBY.plate, c) || {}).id, art: (c) => (c.ps ? draw('plate', c.ps) : ''), lab: (c) => (catOf(LBY.plate, c) || {}).label, txt: (c) => (c.plate || '').replace(/^[^:]+:\s*/, '')},
+  {k: 'Language', key: (c) => c.lang || null, art: (c) => (c.script ? `<div class="cmp-sample">${esc(c.script)}</div>` : ''), lab: (c) => c.lang, txt: (c) => strip(c, c.note)},
+  {k: 'Poles', key: (c) => (catOf(LBY.pole, c) || {}).id, art: (c) => (c.po ? draw('pole', c.po) : ''), lab: (c) => (catOf(LBY.pole, c) || {}).label, txt: (c) => strip(c, c.pot || c.pos)},
+  {k: 'Bollards', key: (c) => (catOf(LBY.boll, c) || {}).id, art: (c) => (c.bo ? draw('bollard', c.bo) : ''), lab: (c) => (catOf(LBY.boll, c) || {}).label, txt: (c) => strip(c, c.bot || c.bos)},
+  {k: 'Road lines', key: (c) => (catOf(LBY.road, c) || {}).id, art: (c) => (c.ro ? draw('road', c.ro) : ''), lab: (c) => (catOf(LBY.road, c) || {}).label, txt: (c) => [strip(c, c.ros), roadDesc(c)].filter(Boolean).join(' ')},
+  {k: 'Warning signs', key: (c) => (catOf(LBY.warn, c) || {}).id, lab: (c) => (catOf(LBY.warn, c) || {}).label},
+  {k: 'Street words', lab: (c) => CLUES.forCountry(c.code).street.slice(0, 5).map((w) => w.k).join(', ')},
+  {k: 'Letters', lab: (c) => CLUES.forCountry(c.code).letters.slice(0, 10).join(' ')},
+  {k: 'Domain · phone', lab: (c) => `${c.dom} · ${c.call}`},
+  {k: 'Houses', txt: (c) => cap(c.arch ? strip(c, c.arch) : '')},
+  {k: 'Car and camera', txt: (c) => D.cam[c.n] || ''}];
+function cmpPartner(n) { // a sensible second country: its first look-alike, else a neighbour on the same continent
+  const c = BY.get(n), tw = twinsOf(c);
+  if (tw.length) return tw[0].o.n;
+  const d = C.find((x) => x !== c && regionOf(x) === regionOf(c) && sideOf(x) === sideOf(c)) || C.find((x) => x !== c);
+  return d.n;
+}
+function openCompare(a, b) {
+  if (!a || !BY.get(a)) return;
+  if (!b || b === a || !BY.get(b)) b = cmpPartner(a);
+  S.cmp = [a, b]; S.landing = false; hideTip();
+  syncURL(true); renderCompare(); syncChrome();
+  const x = $('#cmp-x'); if (x) x.focus({preventScroll: true});
+}
+function closeCompare() { if (!S.cmp) return; S.cmp = null; hideTip(); syncURL(true); renderCompare(); }
+function renderCompare() {
+  const el = $('#cmp'), on = !!S.cmp;
+  el.hidden = !on; $('#stage').classList.toggle('comparing', on);
+  if (!on) { el.innerHTML = ''; return; }
+  const [a, b] = S.cmp.map((n) => BY.get(n));
+  const pair = TW.find((t) => (t.a === a && t.b === b) || (t.a === b && t.b === a));
+  const opts = (sel) => Object.keys(REGIONS).concat('Other').map((r) => { const cs = C.filter((c) => regionOf(c) === r); return cs.length ? `<optgroup label="${r}">${cs.map((c) => `<option value="${esc(c.n)}"${c === sel ? ' selected' : ''}>${esc(c.short)}</option>`).join('')}</optgroup>` : ''; }).join('');
+  const head = (c, i) => `<div class="cmp-col"><span class="kc-flag">${c.flag}</span><select class="cmp-sel" data-i="${i}" aria-label="${i ? 'Second' : 'First'} country">${opts(c)}</select><button class="btn cmp-open" data-n="${esc(c.n)}">Key Card</button></div>`;
+  let nDiff = 0, nRows = 0;
+  const rows = CMP_ROWS.map((r) => {
+    const cell = (c) => {
+      const art = r.art ? r.art(c) : '', lab = r.lab ? r.lab(c) : '', txt = r.txt ? r.txt(c) : '';
+      if (!art && !lab && !txt) return `<div class="cmp-cell na">Not documented</div>`;
+      return `<div class="cmp-cell">${art ? `<div class="cmp-art">${art}</div>` : ''}${lab ? `<b>${esc(lab)}</b>` : ''}${txt ? `<p>${esc(txt)}</p>` : ''}</div>`;
+    };
+    const ka = r.key ? r.key(a) : undefined, kb = r.key ? r.key(b) : undefined;
+    const has = (c) => (r.art && r.art(c)) || (r.lab && r.lab(c)) || (r.txt && r.txt(c));
+    if (!has(a) && !has(b)) return '';
+    nRows++;
+    const known = r.key && ka != null && kb != null;
+    const diff = known && ka !== kb; if (diff) nDiff++;
+    const tag = !known ? '' : diff ? '<span class="cmp-tag d">Differs</span>' : '<span class="cmp-tag">Same</span>';
+    return `<div class="cmp-row${diff ? ' diff' : ''}${known && !diff ? ' same' : ''}${!known ? ' free' : ''}"><div class="cmp-k">${esc(r.k)}${tag}</div>${cell(a)}${cell(b)}</div>`;
+  }).join('');
+  el.innerHTML = `<div class="cmp-in" role="dialog" aria-modal="false" aria-labelledby="cmp-h">
+    <div class="cmp-top"><h2 id="cmp-h">Compare</h2>
+      <button class="chip cmp-diff" aria-pressed="${CMP_DIFF}" title="Hide the rows where both countries are the same">Differences only</button>
+      <span class="sp"></span><button class="ib" id="cmp-sw" aria-label="Swap the two countries" title="Swap">⇄</button><button class="ib" id="cmp-x" aria-label="Close the comparison" title="Close (Esc)">✕</button></div>
+    ${pair ? `<div class="cmp-pair"><span class="kind">Look-alike · ${esc(KIND_LABEL[pair.k] || pair.k)}</span>${esc(pair.t)}</div>` : ''}
+    <div class="cmp-grid${CMP_DIFF ? ' only-diff' : ''}"><div class="cmp-row cmp-hd"><div class="cmp-k cmp-sum">${nDiff} of ${nRows} rows differ</div>${head(a, 0)}${head(b, 1)}</div>${rows}</div>
+    <p class="cmp-note">“Same” and “Differs” compare the groups the drawings belong to (plate colours, pole and bollard families, line colours); look at the drawings for the finer details.</p></div>`;
+  el.querySelectorAll('.cmp-sel').forEach((sl) => { sl.onchange = () => { const v = S.cmp.slice(); v[+sl.dataset.i] = sl.value; if (v[0] === v[1]) v[1 - sl.dataset.i] = cmpPartner(sl.value); S.cmp = v; syncURL(true); renderCompare(); el.querySelectorAll('.cmp-sel')[+sl.dataset.i].focus(); }; });
+  el.querySelectorAll('.cmp-open').forEach((bt) => { bt.onclick = () => { const n = bt.dataset.n; S.cmp = null; renderCompare(); select(n); }; });
+  $('#cmp-sw', el).onclick = () => { S.cmp = [S.cmp[1], S.cmp[0]]; syncURL(false); renderCompare(); $('#cmp-sw').focus(); };
+  $('#cmp-x', el).onclick = closeCompare;
+  $('.cmp-diff', el).onclick = () => { CMP_DIFF = !CMP_DIFF; renderCompare(); $('.cmp-diff').focus(); };
+}
+
+
+/* ---------- START SCREEN: three ways in, with the progress kept in this browser ---------- */
+let landShown = false;
+function syncLanding() {
+  const el = $('#land'), on = !!S.landing;
+  if (on && !landShown) paintLanding();
+  landShown = on; el.hidden = !on; el.inert = !on;
+  $('#stage').classList.toggle('landing', on);
+}
+function leaveLanding(push) { if (!S.landing) return; S.landing = false; syncChrome(); if (push) syncURL(true); }
+function paintLanding() {
+  const st = sLoad(), done = (st.done || {}), nDone = STEPS.filter((x, i) => done[i]).length, next = STEPS.findIndex((x, i) => !done[i]);
+  const all = {types: QTYPES.map((q) => q.id), region: 'all', top: false}, [learnt, total] = drillScope(all);
+  const seen = Object.keys(QS.mem || qLoad().cards || {}).length;
+  const nPole = C.filter((c) => c.po).length, nBoll = C.filter((c) => c.bo).length;
+  const tries = [['Kungsgatan', 'street'], ['ß', 'letter'], ['.pl', 'domain'], ['Jalan', 'street'], ['ถนน', 'Thai'], ['0361', 'area code']];
+  const pct = (a, b) => (b ? Math.round(100 * a / b) : 0);
+  const fresh = !nDone && !seen;
+  $('#land').innerHTML = `<div class="land-in">
+    <header class="land-hero">
+      <p class="land-eye">GeoGuessr meta, on one globe</p>
+      <h2>${fresh ? 'Learn to tell every country apart' : 'Welcome back'}</h2>
+      <p class="land-sub">${fresh ? 'Driving side, plates, scripts, poles, bollards, road lines, regions and the look-alike pairs that cost the most points. Pick a way in:' : 'Pick up where you left off, or try something new:'}</p>
+      <div class="land-stats"><span><b>${C.length}</b> countries</span><span><b>${TW.length}</b> look-alike pairs</span><span><b>${nPole}</b> pole drawings</span><span><b>${nBoll}</b> bollard drawings</span></div>
+    </header>
+    <div class="land-doors">
+      <section class="door">
+        <span class="door-n">1</span><h3>Decode a sign</h3>
+        <p>Type anything you read in a round: a street word, letter, route, town or .domain. The countries it could be light up.</p>
+        <div class="door-try">${tries.map(([k, m]) => `<button class="chip" data-try="${esc(k)}" title="${esc(m)}">${esc(k)}</button>`).join('')}</div>
+        <button class="btn pri" data-l="search">Start typing <span class="muted">/</span></button>
+      </section>
+      <section class="door">
+        <span class="door-n">2</span><h3>Follow the study path</h3>
+        <p>${next < 0 ? 'All ten steps are done. Revisit any of them, or keep practising.' : `Ten steps from Beginner to Pro. ${nDone ? 'Next up' : 'First step'}: <b>${esc(STEPS[next].t)}</b>.`}</p>
+        <div class="door-m"><span>${nDone} of ${STEPS.length} steps done</span><span class="qz-track"><i style="width:${pct(nDone, STEPS.length)}%"></i></span></div>
+        <button class="btn pri" data-l="study">${nDone ? 'Continue' : 'Start the path'}</button>
+      </section>
+      <section class="door">
+        <span class="door-n">3</span><h3>Practise</h3>
+        <p>A drawing or a sample of writing, four countries to pick from. The wrong options are look-alikes, and missed ones come back sooner.</p>
+        <div class="door-m"><span>${learnt} of ${total} clue cards learnt</span><span class="qz-track"><i style="width:${pct(learnt, total)}%"></i></span></div>
+        <button class="btn pri" data-l="practice">${seen ? 'Keep practising' : 'Start a quiz'}</button>
+      </section>
+    </div>
+    <div class="land-more">
+      <button class="btn" data-l="globe">Explore the globe</button>
+      <button class="btn" data-l="random">Random country</button>
+      <button class="btn" data-l="pair">Random look-alike pair ⇄</button>
+    </div>
+    <p class="land-foot">Progress stays in this browser. The title “World Meta Explorer” always brings you back here.</p>
+  </div>`;
+}
+$('#land').addEventListener('click', (e) => {
+  const t = e.target.closest('button'); if (!t) { if (e.target === $('#land')) leaveLanding(true); return; }
+  if (t.dataset.try) { if (searchSet) searchSet(t.dataset.try); return; }
+  const a = t.dataset.l;
+  if (a === 'search') { leaveLanding(true); $('#sq').focus(); }
+  else if (a === 'study' || a === 'practice') setView(a);
+  else if (a === 'globe') leaveLanding(true);
+  else if (a === 'random') { const pool = C.filter((c) => !S.drive || sideOf(c) === S.drive); select(pool[Math.floor(Math.random() * pool.length)].n); }
+  else if (a === 'pair') { const t2 = TW[Math.floor(Math.random() * TW.length)]; openCompare(t2.a.n, t2.b.n); }
+});
+
 /* ---------- wiring ---------- */
 buildChrome();
 mountSearch();
@@ -1301,17 +1486,40 @@ document.addEventListener('click', (e) => {
   if (t.dataset.d) { S.drive = S.drive === t.dataset.d ? null : t.dataset.d; refresh(); return; }
   if (t.id === 'info') { about.hidden = !about.hidden; t.setAttribute('aria-expanded', String(!about.hidden)); }
 });
-window.addEventListener('hashchange', () => { const v = location.hash.slice(1); if (v && v !== S.view) setView(v); });
+// the title is the way home: the start screen over the globe, turned back to its starting view, with no country open,
+// no comparison, no search and no filter
+function goHome() {
+  if (!about.hidden) { about.hidden = true; $('#info').setAttribute('aria-expanded', 'false'); }
+  hideTip();
+  urlMute++;
+  try {
+    S.drive = null; S.sel = null; S.cmp = null;
+    if (S.q && searchSet) searchSet('');
+    if (S.view !== 'globe') { S.view = 'globe'; mountView(); } else { renderCard(); if (VIEW && VIEW.home) VIEW.home(); }
+    renderCompare();
+    S.landing = true;
+    refresh();
+  } finally { urlMute--; }
+  syncURL(true);
+  window.scrollTo(0, 0);
+}
+$('#home').addEventListener('click', (e) => { if (e.button || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); goHome(); });
+const onNav = () => { if (location.hash !== stateHash() && !(!location.hash && S.landing)) applyURL(); }; // Back and Forward fire both events
+window.addEventListener('popstate', onNav);
+window.addEventListener('hashchange', onNav);
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { if (!about.hidden) { about.hidden = true; return; } if (S.sel) select(null); return; }
+  if (e.key === 'Escape') {
+    if (!about.hidden) { about.hidden = true; return; }
+    if (S.cmp) { closeCompare(); return; }
+    if (S.landing) { S.landing = false; syncChrome(); syncURL(true); return; }
+    if (S.sel) select(null); return;
+  }
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target.tagName || ''))) return;
   if (e.key === '/' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); $('#sq').focus(); return; }
-  if (S.sel && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.target.closest('svg')) {
+  if (S.sel && !S.cmp && !S.landing && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.target.closest('svg')) {
     const i = C.indexOf(BY.get(S.sel)); select(C[(i + (e.key === 'ArrowRight' ? 1 : -1) + C.length) % C.length].n);
   }
 });
-const initial = location.hash.slice(1);
-if (VIEWS.some((v) => v[0] === initial)) S.view = initial;
-mountView();
+applyURL();
 window.__app = {S, C, select, setView, GEO, get view() { return VIEW; }}; // handy for debugging (view.stat: recent globe frame times)
 })();
