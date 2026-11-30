@@ -7,8 +7,8 @@ https://letmeguess-it.github.io/Geoguessr/
 > Unofficial fan project. Not affiliated with GeoGuessr. Much of the data was drafted with AI from public information and then curated, so double-check anything important.
 
 ## What it does
-- **Start screen:** three ways in (Decode a sign, the study path, Practice), each with your saved progress, plus a random country or a random look-alike pair. Click the title "World Meta Explorer" (a globe icon on narrow screens) to come back to it from anywhere.
-- **Globe:** every covered country, coloured by driving side. Open a country and zoom in to see its region borders (states, provinces) and hover them for names and codes; the search line sits in the header.
+- **Start screen:** three ways in (Decode a sign, the study path, Practice), each with your saved progress, plus a random country or a random look-alike pair. Click the title "World Meta Explorer" at the top to come back to it from anywhere.
+- **Globe:** every covered country, coloured by driving side. Open a country and zoom in to see its region borders (states, provinces) and hover them for names and codes.
 - **Key Card:** click a country for plate, language, pole, bollard and road-line drawings, plus street words, route names, letters and regions to look for.
 - **Routes tab (every continent):** a simplified map of each European country's main numbered routes, with a legend showing how the numbers work: odd or even, north-south or east-west, numbered clockwise from the capital, or zones.
 - **Decode search:** type what you read on a sign (a street word, route code, region, town, script, domain or calling code) and the countries, regions and towns it could be light up on the globe.
@@ -21,7 +21,8 @@ https://letmeguess-it.github.io/Geoguessr/
 - **Pole and bollard drawings:** poles for 98 countries and bollards for 86. Countries with no street poles or no standard bollard show a "none" tile, because the absence is a clue too.
 
 ## What's new (November 2026)
-- **Start screen:** the site opens on three ways in (Decode a sign, the study path, Practice) with your saved progress, plus a random country or look-alike pair. The title "World Meta Explorer" brings you back to it from anywhere; on narrow screens it is a globe icon.
+- **New layout:** the header holds only the title, centred. A sidebar on the left holds the search line (Decode), the views (Globe, Study, Look-alikes, Table, Practice), the Right / Left driving-side filter and About & help. Search suggestions open wider than the sidebar, over the map. On phones the sidebar turns into rows under the title.
+- **Start screen:** the site opens on three ways in (Decode a sign, the study path, Practice) with your saved progress, plus a random country or look-alike pair. The title "World Meta Explorer" brings you back to it from anywhere.
 - **Compare:** two countries side by side, with every row (plate, language, poles, bollards, road lines, signs, street words, letters, houses, camera) marked Same or Differs, and a "Differences only" switch. Open it with ⇄ on a Key Card, Compare on a look-alike pair, after a wrong Practice answer, or by Shift-clicking a second country.
 - **Links and Back:** the address bar now holds the view, the open country, the comparison, the search and the driving-side filter (for example `#globe/jp?vs=jp,kr&side=l`), so any state can be shared, and the browser's Back and Forward buttons step through views, countries and comparisons.
 - The "Select a country & zoom in" note on the globe is gone.
