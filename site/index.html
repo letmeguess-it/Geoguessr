@@ -40,8 +40,7 @@ button,input{font:inherit;color:inherit}
 button:focus-visible,input:focus-visible,.t:focus-visible,.chip:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .app{height:100vh;height:100dvh;display:flex;flex-direction:column}
 
-/* header: only the title, centred. On the left a sidebar with the search line, the views, the driving-side filter and About */
-.bar{display:flex;align-items:center;justify-content:center;padding:6px 10px;border-bottom:1px solid var(--line);flex:none;min-height:50px;background:var(--surface);position:relative;z-index:31}
+/* no top bar: a sidebar on the left (search, driving-side filter, views, then sign-in, GeoGuessr and About at the bottom); the title sits above the globe */
 h1{font-family:var(--serif);font-weight:400;font-size:1.35rem;margin:0;letter-spacing:-.01em;white-space:nowrap}
 .body{flex:1;min-height:0;display:flex}
 .side{flex:none;width:264px;display:flex;flex-direction:column;gap:14px;padding:12px 10px;border-right:1px solid var(--line);background:var(--surface);position:relative;z-index:50;overflow:visible}
@@ -72,7 +71,7 @@ h1{font-family:var(--serif);font-weight:400;font-size:1.35rem;margin:0;letter-sp
 .ib{width:28px;height:28px;border:1px solid var(--line-2);background:var(--surface);border-radius:8px;cursor:pointer;display:inline-grid;place-items:center;line-height:1;padding:0;flex:none}
 .ib:hover{background:var(--surface-3)}
 /* Filter: a highlighted box just above the GeoGuessr link */
-.fgrp{margin-top:auto;border:1px solid var(--line-2);background:var(--surface-2);border-radius:12px;padding:9px 10px 10px}
+.fgrp{border:1px solid var(--line-2);background:var(--surface-2);border-radius:12px;padding:9px 10px 10px}
 .fgrp.on{border-color:var(--s1);box-shadow:0 0 0 1px var(--s1)}
 .fhd{display:flex;align-items:center;gap:7px;margin-bottom:7px}
 .fhd svg{width:16px;height:16px;color:var(--s1);flex:none}
@@ -89,12 +88,27 @@ h1{font-family:var(--serif);font-weight:400;font-size:1.35rem;margin:0;letter-sp
 .gg b{font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:.02em;font-size:.92rem}
 .gg small{font-size:.72rem;color:rgb(255 255 255 / .8)}
 .gg .ext{margin-left:auto;color:rgb(255 255 255 / .8)}
+.sgn{margin-top:auto;position:relative}
+.sgn-b{display:flex;width:100%;justify-content:center;align-items:center;gap:10px;height:40px;padding:0 14px 0 10px;border-radius:12px;border:1px solid #747775;background:#fff;color:#1f1f1f;font:500 .86rem/1 Roboto,Arial,sans-serif;cursor:pointer;white-space:nowrap}
+.sgn-b:hover{background:#f2f2f2}
+.sgn-b:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.sgn-b svg{width:18px;height:18px;flex:none}
+.sgn-pop{position:absolute;left:calc(100% + 8px);bottom:0;width:min(280px,90vw);background:var(--pop);border:1px solid var(--line-2);border-radius:12px;padding:10px 12px;box-shadow:var(--shadow);font-size:.8rem;color:var(--text-2);line-height:1.45;z-index:60}
+.sgn-pop b{color:var(--text)}
+.sgn-pop p{margin:4px 0 0}
 .about{position:absolute;left:calc(100% + 8px);bottom:10px;width:min(330px,92vw);background:var(--pop);border:1px solid var(--line-2);border-radius:12px;padding:10px 12px;box-shadow:var(--shadow);font-size:.8rem;color:var(--text-2);line-height:1.45;z-index:50}
 .about[hidden]{display:none}
 .about p{margin:0 0 6px}.about p:last-child{margin:0}
 
 /* stage: the view fills it, the Key Card floats on top */
 .stage{position:relative;flex:1;min-height:0;overflow:hidden}
+/* the title, centred above the globe (and over the view when the Key Card is open) */
+.ttl{display:none;position:absolute;left:0;right:0;top:0;height:56px;margin:0;align-items:center;justify-content:center;font-size:1.6rem;line-height:1;transition:right .22s ease;z-index:2;pointer-events:none}
+.ttl .home{pointer-events:auto;gap:9px;padding:3px 6px 1px}
+.ttl .hico{width:24px;height:24px}
+.stage.on-globe .ttl{display:flex}
+.stage.on-globe #view{top:56px}
+.stage.shrink .ttl{right:388px}
 #view{position:absolute;inset:0;overflow:auto;transition:right .22s ease}
 #view.fill{overflow:hidden}
 .stage.shrink #view{right:388px}
@@ -483,7 +497,6 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 /* phones: no room for a sidebar, so the views, the driving-side chips and About become rows under the search line */
 @media (max-width: 760px){
   h1{font-size:1.15rem}
-  .bar{min-height:44px;padding:4px 8px}
   .sbar{flex:1 1 100%}
   .sug{position:static;width:100%;margin-top:6px;max-height:38dvh;box-shadow:none} /* phones: in the flow, so it pushes the views down instead of covering them */
   .body{flex-direction:column}
@@ -497,6 +510,10 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
   .fgrp{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:999px;margin-top:0}
   .fhd{margin:0}.fhd span{display:none}
   .gg{padding:4px 8px;border-radius:999px;gap:6px}.gg small,.gg .ext{display:none}.gg svg{width:18px;height:18px}.gg b{font-size:.78rem}
+  .sbar{order:0}.tabs{order:1}.fgrp{order:2}.sgn{order:3;margin-top:0;position:static}.gg{order:4}.abt{order:5}
+  .sgn-b{width:auto;height:30px;padding:0 8px;border-radius:999px}.sgn-t{display:none}.sgn-b svg{width:16px;height:16px}
+  .sgn-pop{left:8px;right:8px;top:calc(100% + 6px);bottom:auto;width:auto}
+  .ttl{height:44px;font-size:1.2rem}.ttl .hico{width:20px;height:20px}.stage.on-globe #view{top:44px}.stage.shrink .ttl{right:0}
   .dchips{gap:4px}
   .dchip{padding:3px 8px 3px 7px;gap:5px}
   .abt{margin:0 0 0 auto;padding:2px}
@@ -507,15 +524,13 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
   .card.open{transform:none}
   .stage.shrink #view{right:0}
 }
+@media (max-width: 520px){ .gg{padding:6px;border-radius:50%} .gg .tl2{display:none} }
 @media (max-width: 430px){ .dchip .n{display:none} .dchip{padding:3px 7px 3px 6px} .slab{display:none} }
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <div class="app">
-  <header class="bar">
-    <h1><a class="home" id="home" href="#globe" title="Back to the start" aria-label="World Meta Explorer: back to the start"><svg class="hico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><ellipse cx="10" cy="10" rx="3.6" ry="8" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2.4 7.3h15.2M2.4 12.7h15.2" stroke="currentColor" stroke-width="1.3"/></svg><span class="hn">World Meta Explorer</span></a></h1>
-  </header>
   <div class="body">
   <aside class="side" aria-label="Search, views and filters">
     <div class="sbar" id="sbar" role="search">
@@ -525,13 +540,18 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
       <ul class="sug" id="ssug" role="listbox" hidden></ul></div>
     <div class="sres" id="sres" aria-live="polite" hidden></div>
     </div>
-    <nav class="tabs" role="tablist" aria-label="Views" aria-orientation="vertical" id="tabs"></nav>
     <div class="fgrp" id="fgrp"><div class="fhd"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h14l-5.5 6.5V16l-3 1.5v-7z"/></svg><b id="drive-l">Filter</b><span>driving side</span><button class="fclr" id="fclr" type="button" hidden>Clear</button></div><div class="dchips" id="drive" role="group" aria-labelledby="drive-l"></div></div>
+    <nav class="tabs" role="tablist" aria-label="Views" aria-orientation="vertical" id="tabs"></nav>
+    <div class="sgn">
+      <button class="sgn-b" id="sgn" type="button" aria-expanded="false" aria-controls="sgn-pop" title="Sign in to keep your Study and Practice progress"><svg viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.97 10.72A5.4 5.4 0 0 1 3.68 9c0-.6.1-1.18.29-1.72V4.95H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.05l3.01-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg><span class="sgn-t">Sign in with Google</span></button>
+      <div class="sgn-pop" id="sgn-pop" role="status" hidden><b>Sign-in is coming soon</b><p>It will keep your Study and Practice progress across devices. For now, progress is saved in this browser only.</p></div>
+    </div>
     <a class="gg" href="https://www.geoguessr.com" target="_blank" rel="noopener noreferrer" aria-label="GeoGuessr, the official game (opens in a new tab)" title="Play GeoGuessr (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-4 0-7 3-7 6.9 0 4.9 7 12.1 7 12.1s7-7.2 7-12.1c0-3.9-3-6.9-7-6.9z" fill="var(--brand)" stroke="#fff" stroke-width="1.4"/><circle cx="12" cy="9.4" r="2.6" fill="#fff"/></svg><span class="tl2"><b>GeoGuessr</b><small>Play the official game</small></span><span class="ext" aria-hidden="true">↗</span></a>
     <button class="abt" id="info" aria-expanded="false" title="About and how to use"><span class="ib" aria-hidden="true">i</span><span class="abt-t">About &amp; help</span></button>
     <div class="about" id="about" hidden></div>
   </aside>
   <main class="stage" id="stage">
+    <h1 class="ttl" id="ttl"><a class="home" id="home" href="#globe" title="Back to the start" aria-label="World Meta Explorer: back to the start"><svg class="hico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><ellipse cx="10" cy="10" rx="3.6" ry="8" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2.4 7.3h15.2M2.4 12.7h15.2" stroke="currentColor" stroke-width="1.3"/></svg><span class="hn">World Meta Explorer</span></a></h1>
     <div id="view"></div>
     <aside class="card" id="card" aria-label="Country Key Card" aria-hidden="true"></aside>
     <section class="land" id="land" aria-label="Start" hidden></section>

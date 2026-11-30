@@ -52,7 +52,7 @@ Detail moved out of the README to keep it short. The README has the overview.
 - No street-level search: street names repeat, so the answer is a spread of places.
 - Route numbering maps cover every continent and show main routes as simplified straight lines.
 - The script that generates the town list (`site/places.js`) is not in this repository yet.
-- Practice and Study progress is kept in the browser (localStorage), so it does not follow you to another device and is lost if site data is cleared.
+- Practice and Study progress is kept in the browser (localStorage), so it does not follow you to another device and is lost if site data is cleared. The "Sign in with Google" button in the sidebar is a placeholder for tracking that progress: it only explains what sign-in will do, with no real sign-in yet.
 - The "50 most-played countries" come from a community log of about 43,000 country-streak rounds from 2022, so newer coverage is under-represented.
 
 ## Room for improvement
@@ -65,4 +65,7 @@ Detail moved out of the README to keep it short. The README has the overview.
 7. **Route numbering with directions.** Version 1 is done for every continent (the Key Card's Routes tab; `data/csv/Route Numbering.csv` has the European rules). Next: the rules table for the other continents, and exact route lines from OpenStreetMap.
 8. **Lighter and offline.** Split the 3.9 MB town file per country, and make the site installable and usable offline on phones.
 9. **Link previews.** Now that every view and comparison has its own link, add an Open Graph image and description so shared links show a preview.
+10. **Google car and camera.** Per-country car and camera clues on the Key Card (camera generation, car colour, roof racks, snorkels, antennas, tape and blur) and as a Practice clue type, for no-move rounds.
+11. **Houses and roofs.** Typical house styles, wall materials and roof colours and shapes per country, with simple drawings on the Key Card and a Practice type.
+12. **Chevrons.** Curve chevron signs per country (background and arrow colour, shape and posts) on the Key Card, in the Practice quiz and as a globe colouring.
 

@@ -16,6 +16,10 @@ An interactive globe for learning GeoGuessr metas across all 143 countries with 
 - **Study, Practice, Look-alikes:** a 10-step learning path, a clue quiz, and 99 confusable pairs.
 - **Compare and share:** two countries side by side; every view has its own link.
 
+## Known gaps
+- **Google sign-in is a placeholder.** The "Sign in with Google" button (bottom of the sidebar, above GeoGuessr) is there so you can later track your Practice and Study progress across devices, but there is no real sign-in yet. Until then, progress is saved in your browser only and is lost if site data is cleared.
+- More gaps and ideas, including the Room for improvement list, are in the [project notes](docs/notes.md).
+
 ## Run locally
 ```
 cd site && python3 -m http.server 8000
