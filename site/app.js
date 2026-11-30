@@ -217,6 +217,7 @@ function buildChrome() {
     + (id === 'table' ? `<a class="tab tab-link" href="${REPO_URL}" target="_blank" rel="noopener noreferrer" title="Source code on GitHub (opens in a new tab)" aria-label="GitHub (opens in a new tab)">${TAB_ICON.code}<span>GitHub</span><span class="ext" aria-hidden="true">↗</span></a>` : '')).join('');
   $('#drive').innerHTML = `<button class="dchip" data-d="R" style="--c:var(--s1)" aria-pressed="false" title="Show only right-hand traffic"><i></i>Right <span class="n">${nR}</span></button><button class="dchip" data-d="L" style="--c:var(--s2)" aria-pressed="false" title="Show only left-hand traffic"><i></i>Left <span class="n">${nL}</span></button>`;
   $('#about').innerHTML = `<p><b>How to use</b>: drag the globe, zoom with + / − or Ctrl/⌘ + scroll, click a country to open its Key Card. Hover a drawing in the card for the details.</p>
+    <p><b>Real photos</b>: our tiles are drawings made from descriptions. Open a country and the sidebar lists links that go straight to the real photos of its plates, bollards, poles, Google car, houses, road lines and chevrons on Plonk It, Geometas and GeoCoach (each opens in a new tab), plus each site's full country guide.</p>
     <p>Blue countries drive on the right, orange on the left. Grey land is not on the sheet. Click a country and, once it is big enough on screen, its regions appear: hover one to see its name, ISO code and phone area codes. Type something you read (a street word, letter, route, region, town, phone area code or .domain) in the search line and the countries it could be light up on the globe. A region gets its outline and a town gets a dot. Press / to jump to the search line.</p>
     <p><b>Compare</b> puts two countries side by side and marks the rows where they differ: press ⇄ on a Key Card, Compare on a look-alike pair or after a wrong Practice answer, or Shift-click a second country. Every view, country and comparison has its own link, so you can share it, and the browser's Back button steps back through them. The title brings you back to the start screen.</p>
     <p><b>Study</b> is a learning path in ten steps, from driving side and scripts to poles, bollards and look-alike pairs; each step opens the matching drill. <b>Look-alikes</b> lists the confusable pairs for every continent.</p>
@@ -1280,6 +1281,7 @@ function routePane(c) {
 }
 
 function renderCard() {
+  renderRefs();
   const el = $('#card'), c = S.sel ? BY.get(S.sel) : null;
   el.classList.toggle('open', !!c); el.inert = !c; el.setAttribute('aria-hidden', String(!c));
   $('#stage').classList.toggle('shrink', !!c && S.view !== 'globe');
@@ -1510,6 +1512,44 @@ $('#land').addEventListener('click', (e) => {
   else if (a === 'random') { const pool = C.filter((c) => !S.drive || sideOf(c) === S.drive); select(pool[Math.floor(Math.random() * pool.length)].n); }
   else if (a === 'pair') { const t2 = TW[Math.floor(Math.random() * TW.length)]; openCompare(t2.a.n, t2.b.n); }
 });
+
+/* ---------- REAL PHOTOS: links straight to the photos on Plonk It, Geometas and GeoCoach for the open country ---------- */
+// refs.js holds, per country, the anchors of each source's photo for a clue: Plonk It tip anchors (#xxxx on the country guide),
+// Geometas detail pages (one photo per page) and GeoCoach feature anchors (#feature-N on the country page or a meta page).
+const REF_CATS = [['p', 'Number plates', '<rect x="2.5" y="6" width="15" height="8" rx="1.5"/><path d="M5.5 10h4M11.5 10h3"/>'], ['b', 'Bollards', '<path d="M8 17V5.5L10 3l2 2.5V17z"/><path d="M8 8h4"/>'],
+  ['o', 'Utility poles', '<path d="M10 3v14M5 6h10M6.5 9h7"/>'], ['c', 'Google car & camera', '<path d="M3 12.5l1.5-4h11l1.5 4v3H3z"/><circle cx="6.5" cy="15.5" r="1.3"/><circle cx="13.5" cy="15.5" r="1.3"/><path d="M10 8.5V4.5"/><circle cx="10" cy="3.5" r="1"/>'],
+  ['h', 'Houses & roofs', '<path d="M3 9.5 10 4l7 5.5"/><path d="M5 8.5V16h10V8.5"/>'], ['r', 'Road lines', '<path d="M6 17 8 3M14 17 12 3M10 5v2M10 10v2M10 15v2"/>'], ['v', 'Chevrons', '<path d="M5 4l6 6-6 6M10 4l6 6-6 6"/>']];
+const REF_SRC = {pk: 'Plonk It', gm: 'Geometas', gc: 'GeoCoach'};
+const GC_PAGES = ['bollards', 'poles', 'license-plate', 'chevron'];
+function refLinks(code) {
+  const R = window.REFS || {}, by = {}, guides = [];
+  const add = (cat, src, url) => { (by[cat] || (by[cat] = [])).push([src, url]); };
+  const parse = (v) => { if (!v) return null; const i = v.indexOf(':'); return [v.slice(0, i), v.slice(i + 1).split(',').filter(Boolean)]; };
+  const pk = parse((R.pk || {})[code]), gm = parse((R.gm || {})[code]), gc = parse((R.gc || {})[code]);
+  if (pk) { pk[1].forEach((x) => add(x[0], 'pk', `https://www.plonkit.net/${pk[0]}#${x.slice(1)}`)); guides.push(['pk', `https://www.plonkit.net/${pk[0]}`]); }
+  if (gm) { gm[1].forEach((x) => add(x[0], 'gm', `https://www.geometas.com/metas/detail/${x.slice(1)}/`)); guides.push(['gm', `https://www.geometas.com/metas/countries/${gm[0]}/`]); }
+  if (gc) {
+    gc[1].forEach((x) => { const [id, pg] = x.slice(1).split('@'); add(x[0], 'gc', pg != null ? `https://www.geocoach.me/theory/meta/${GC_PAGES[+pg]}#feature-${id}` : `https://www.geocoach.me/theory/${gc[0]}/identify#feature-${id}`); });
+    if (gc[0]) guides.push(['gc', `https://www.geocoach.me/theory/${gc[0]}/identify`]);
+  }
+  return {by, guides};
+}
+function renderRefs() {
+  const el = $('#refs'), c = S.sel ? BY.get(S.sel) : null;
+  if (!c) { el.hidden = true; el.innerHTML = ''; return; }
+  const {by, guides} = refLinks(c.code);
+  const ext = ' target="_blank" rel="noopener noreferrer"';
+  const chip = (src, url, n, cat) => `<a class="rch ${src}" href="${esc(url)}"${ext} title="${esc(`${cat} in ${REF_SRC[src]} (opens the photo in a new tab)`)}"><i aria-hidden="true"></i>${REF_SRC[src]}${n > 1 ? ` <span class="n">${n}</span>` : ''}</a>`;
+  const rows = REF_CATS.filter(([k]) => by[k]).map(([k, label, icon]) => {
+    const cnt = {}; const chips = by[k].map(([src, url]) => { cnt[src] = (cnt[src] || 0) + 1; return chip(src, url, cnt[src], label); }).join('');
+    return `<div class="rrow"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg><span class="rk2">${label}</span><div class="rchips">${chips}</div></div>`;
+  }).join('');
+  el.innerHTML = `<div class="refs-h"><span class="fl">${c.flag}</span><b>Real photos</b></div>
+    <p class="refs-sub">Our tiles are drawings. These open the real photos for ${esc(c.short)} on each guide, in a new tab.</p>
+    ${rows || `<p class="refs-none">No photo links for ${esc(c.short)} yet${guides.length ? '; the full guides below may still help' : ''}.</p>`}
+    ${guides.length ? `<div class="refs-g"><span class="rk3">Full country guides</span>${guides.map(([src, url]) => `<a class="rch ${src}" href="${esc(url)}"${ext}><i aria-hidden="true"></i>${REF_SRC[src]} ↗</a>`).join('')}</div>` : ''}`;
+  el.hidden = false; el.scrollTop = 0;
+}
 
 /* ---------- wiring ---------- */
 buildChrome();

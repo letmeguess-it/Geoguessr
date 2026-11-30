@@ -6,6 +6,7 @@ Detail moved out of the README to keep it short. The README has the overview.
 - **Start screen:** three ways in (Decode a sign, the study path, Practice), each with your saved progress, plus a random country or a random look-alike pair. Click the title "World Meta Explorer" at the top to come back to it from anywhere.
 - **Globe:** every covered country, coloured by driving side. Open a country and zoom in to see its region borders (states, provinces) and hover them for names and codes.
 - **Key Card:** click a country for plate, language, pole, bollard and road-line drawings, plus street words, route names, letters and regions to look for.
+- **Real photos:** per clue (number plates, bollards, utility poles, Google car and camera, houses and roofs, road lines, chevrons) links that open the photo itself on Plonk It, Geometas and GeoCoach in a new tab, plus their full country guides. 133 of 143 countries have at least one link. Data in `site/refs.js`, method in `scripts/refs/README.md`.
 - **Routes tab (every continent):** a simplified map of each European country's main numbered routes, with a legend showing how the numbers work: odd or even, north-south or east-west, numbered clockwise from the capital, or zones.
 - **Decode search:** type what you read on a sign (a street word, route code, region, town, script, domain or calling code) and the countries, regions and towns it could be light up on the globe.
 - **Regions and towns:** 2,132 region outlines matching the sheet's current provinces, and 71,000+ towns. Typing a name (or an old province name) outlines the region and drops a dot.
@@ -35,8 +36,9 @@ Detail moved out of the README to keep it short. The README has the overview.
 ## Repository layout
 | Folder | What is in it |
 |---|---|
-| `site/` | The original explorer: a static website, no build step |
+| `site/` | The original explorer: a static website, no build step, plus `refs.js` for the real-photo links |
 | `data/csv/` | The source tables (countries, clues, languages, regions, route numbering) |
+| `scripts/refs/` | How the real-photo links in `site/refs.js` were gathered and how to rebuild them |
 | `scripts/routes/` | Builds `site/routes.js`, the route numbering maps |
 | `scripts/meta/` | Builds `site/data.js` from the sheet tables (`build_data.py`). `americas_2026_11.py` and `africa_2026_11.py` hold the Americas and Africa clue text. The pole and bollard specs are in `geocoach_2026_11.py`, `top50_2026_11.py` and `all_gaps_2026_11.py`; run them in that order, then `build_data.py`. `meta_extra.json` holds the look-alike pairs and camera notes |
 | `scripts/borders/` | Builds the country and region outlines (`site/geo.js`, `world.js`, `regions.js`); after any change to `geo.js`, run `node scripts/borders/make_geo_lite.cjs site` to rebuild `site/geo_lite.js` |

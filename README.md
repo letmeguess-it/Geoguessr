@@ -12,6 +12,7 @@ An interactive globe for learning GeoGuessr metas across all 143 countries with 
 ## Features
 - **Globe:** countries coloured by driving side; zoom in for regions and towns.
 - **Key Card:** plates, language, poles, bollards, road lines, street words, regions and route numbering for each country.
+- **Real photos:** open a country and the sidebar links straight to the real photos of its plates, bollards, poles, Google car, houses, road lines and chevrons on Plonk It, Geometas and GeoCoach (133 countries).
 - **Decode search:** type what you read on a sign and the matching countries, regions and towns light up.
 - **Study, Practice, Look-alikes:** a 10-step learning path, a clue quiz, and 99 confusable pairs.
 - **Compare and share:** two countries side by side; every view has its own link.
@@ -27,9 +28,10 @@ cd site && python3 -m http.server 8000
 
 ## More
 - [Project notes](docs/notes.md): feature details, what's new, repository layout, known gaps and ideas.
+- Real-photo links: `site/refs.js`; how they were gathered: [scripts/refs/README.md](scripts/refs/README.md).
 - Publishing: `.github/workflows/pages.yml` builds `main`'s `site/` at the root and `new-version-dashboard`'s `site/` under `/new/`.
 
 ## Credits and licences
-Meta references: [Plonk It](https://www.plonkit.net), [Geometas](https://www.geometas.com), [GeoCoach](https://www.geocoach.me) and [geoguessr-statistics](https://github.com/Crrrrrrr/geoguessr-statistics). Clue text is our own and the drawings are original; no text or images were copied. Details in [CREDITS.md](CREDITS.md).
+Meta references: [Plonk It](https://www.plonkit.net), [Geometas](https://www.geometas.com), [GeoCoach](https://www.geocoach.me) and [geoguessr-statistics](https://github.com/Crrrrrrr/geoguessr-statistics). Clue text is our own and the drawings are original; the Real photos panel only links to the photos on those sites. Details in [CREDITS.md](CREDITS.md).
 
 Code: MIT ([LICENSE](LICENSE)) · Content: CC BY 4.0 ([LICENSE-DATA](LICENSE-DATA)) · Map data, towns and flags keep their own licences.
