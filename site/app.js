@@ -203,7 +203,9 @@ let VIEW = null; // mounted view {update, destroy?}
 
 /* ---------- header ---------- */
 const ic = (d) => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const REPO_URL = 'https://github.com/letmeguess-it/Geoguessr';
 const TAB_ICON = { // small line icons for the sidebar
+  code: ic('<path d="M7 6 3 10l4 4M13 6l4 4-4 4"/>'),
   globe: ic('<circle cx="10" cy="10" r="7.5"/><ellipse cx="10" cy="10" rx="3.3" ry="7.5"/><path d="M2.8 7.5h14.4M2.8 12.5h14.4"/>'),
   study: ic('<path d="M3 5.5 10 3l7 2.5-7 2.5z"/><path d="M6 7v4.5c0 1.3 1.8 2.5 4 2.5s4-1.2 4-2.5V7"/><path d="M17 5.5v5"/>'),
   'look-alikes': ic('<circle cx="6.5" cy="10" r="3.5"/><circle cx="13.5" cy="10" r="3.5"/>'),
@@ -211,7 +213,8 @@ const TAB_ICON = { // small line icons for the sidebar
   practice: ic('<path d="M10 3v2M10 15v2M3 10h2M15 10h2"/><circle cx="10" cy="10" r="4.5"/><circle cx="10" cy="10" r="1.3"/>')};
 function buildChrome() {
   const nR = C.filter((c) => sideOf(c) === 'R').length, nL = C.length - nR;
-  $('#tabs').innerHTML = VIEWS.map(([id, l]) => `<button class="tab" role="tab" data-v="${id}" aria-selected="false">${TAB_ICON[id] || ''}<span>${l}</span></button>`).join('');
+  $('#tabs').innerHTML = VIEWS.map(([id, l]) => `<button class="tab" role="tab" data-v="${id}" aria-selected="false">${TAB_ICON[id] || ''}<span>${l}</span></button>`
+    + (id === 'table' ? `<a class="tab tab-link" href="${REPO_URL}" target="_blank" rel="noopener noreferrer" title="Source code on GitHub (opens in a new tab)" aria-label="GitHub (opens in a new tab)">${TAB_ICON.code}<span>GitHub</span><span class="ext" aria-hidden="true">↗</span></a>` : '')).join('');
   $('#drive').innerHTML = `<button class="dchip" data-d="R" style="--c:var(--s1)" aria-pressed="false" title="Show only right-hand traffic"><i></i>Right <span class="n">${nR}</span></button><button class="dchip" data-d="L" style="--c:var(--s2)" aria-pressed="false" title="Show only left-hand traffic"><i></i>Left <span class="n">${nL}</span></button>`;
   $('#about').innerHTML = `<p><b>How to use</b>: drag the globe, zoom with + / − or Ctrl/⌘ + scroll, click a country to open its Key Card. Hover a drawing in the card for the details.</p>
     <p>Blue countries drive on the right, orange on the left. Grey land is not on the sheet. Click a country and, once it is big enough on screen, its regions appear: hover one to see its name, ISO code and phone area codes. Type something you read (a street word, letter, route, region, town, phone area code or .domain) in the search line and the countries it could be light up on the globe. A region gets its outline and a town gets a dot. Press / to jump to the search line.</p>
@@ -324,7 +327,7 @@ const MICRO = {'Andorra': [1.58, 42.55], 'Monaco': [7.42, 43.74], 'San Marino': 
 const LABEL_AT = {'Russia': [45, 60], 'Croatia': [16.3, 45.3], 'Norway': [9.2, 61.6], 'Türkiye (Turkey)': [34.5, 39.0], 'Greece': [22.2, 39.4], 'Italy': [12.4, 42.7], 'France': [2.4, 46.7], 'United Kingdom': [-2.3, 53.3], 'Sweden': [15.5, 61.5], 'Finland': [26.5, 63.5], 'Kosovo': [20.9, 42.6],
   'United States': [-98.5, 39.5], 'Canada': [-101, 58], 'Chile': [-71.2, -35.5], 'Indonesia': [113.5, -1.2], 'Japan': [138.5, 36.5], 'Philippines': [121.0, 15.6], 'New Zealand': [172.5, -41.5], 'Malaysia': [102.2, 4.2], 'Denmark': [9.4, 56], 'Antarctica': [60, -78],
   'Vietnam': [108.0, 14.0], 'Israel': [34.85, 30.9], 'Hong Kong': [114.17, 22.40], 'Macau': [113.55, 22.17]}; // label points that must sit inside the country (Vietnam's biggest-piece centre fell in Laos, Israel's in the West Bank)
-const GLOBE_HOME = [-14, -49]; // the rotation that faces Europe
+const GLOBE_HOME = [-68, -38]; // the rotation that faces Europe and Asia together (centre near the Caspian, 68°E 38°N)
 const MICRO_AREA = 2e-4; // steradians, about 8,000 km²: smaller countries also get a dot so they can be found and clicked
 const REGION_PX = 40; // a country shows its region lines (and answers region hovers) once its shape is about this many pixels in radius
 let GLOBE_SEEN = false; // the spin-in plays on the first visit only
@@ -439,7 +442,7 @@ const GEO = (() => {
 
 function mountGlobe(host) {
   host.innerHTML = `<div class="globewrap" id="gwrap"><canvas class="globe" id="globecv" role="img" aria-label="Globe. Drag to rotate and click a country to open its Key Card. The search line above the map gives keyboard access."></canvas>
-    <div class="gctl"><button class="ib" id="g-in" aria-label="Zoom in" title="Zoom in">+</button><button class="ib" id="g-out" aria-label="Zoom out" title="Zoom out">−</button><button class="ib" id="g-eu" aria-label="Reset the view to Europe" title="Reset the view">⟲</button></div>
+    <div class="gctl"><button class="ib" id="g-in" aria-label="Zoom in" title="Zoom in">+</button><button class="ib" id="g-out" aria-label="Zoom out" title="Zoom out">−</button><button class="ib" id="g-eu" aria-label="Reset the view to Europe and Asia" title="Reset the view">⟲</button></div>
     <div class="gmsg hide" id="gmsg" role="status" aria-live="polite"></div></div>`;
   const FG = window.FastGlobe;
   const wrap = $('#gwrap'), cv = $('#globecv'), sel3 = d3.select(cv), msgEl = $('#gmsg'), ctx = cv.getContext('2d');
@@ -877,17 +880,17 @@ function twinsOf(c) { return TW.filter((t) => t.a === c || t.b === c).map((t) =>
 /* ---------- SEARCH LINE (Decode): type what you read, the globe lights up the countries it could be ---------- */
 let searchSet = null, searchReapply = null;
 function mountSearch() {
-  const inp = $('#sq'), xb = $('#sx'), ul = $('#ssug'), res = $('#sres');
+  const inp = $('#sq'), xb = $('#sx'), ul = $('#ssug'), res = $('#sres'), cl = $('#scl');
   const EX = [['Kungsgatan', 'Swedish street word'], ['ß', 'German letter'], ['M25', 'route code'], ['.pl', 'country domain'], ['Tyrol', 'region'], ['Innsbruck', 'town'], ['Neustadt', 'a town name found in many places'], ['Rruga', 'Albanian street'],
     ['Jalan', 'Indonesian street word'], ['ถนน', 'Thai for street'], ['0361', 'phone area code'], ['Kerala', 'Indian state'], ['Mombasa', 'town in Kenya'], ['Рио', 'Cyrillic letters']];
   const tryList = () => EX.map(([k, m]) => { const r = CLUES.decode(k); return {type: 'try', k, m, cs: r ? r.items.filter((x) => x.strong || r.mode === 'script').map((x) => x.code) : []}; });
   let sug = [], act = -1, cur = null, ft = 0;
   const flag = (c) => `<span class="fl">${c.flag}</span>`;
-  function closeSug() { sug = []; act = -1; ul.hidden = true; inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); }
+  function closeSug() { sug = []; act = -1; ul.hidden = true; cl.hidden = true; inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); }
   function drawSug() {
     if (document.activeElement !== inp) { closeSug(); return; }
     sug = inp.value.trim() ? CLUES.suggest(inp.value) : tryList(); act = -1; inp.removeAttribute('aria-activedescendant');
-    ul.hidden = !sug.length; inp.setAttribute('aria-expanded', String(!!sug.length));
+    ul.hidden = !sug.length; cl.hidden = !sug.length; inp.setAttribute('aria-expanded', String(!!sug.length));
     ul.innerHTML = sug.map((e, i) => { const cs = e.cs.map((x) => BYC.get(x)).filter(Boolean); return `<li role="option" id="so${i}" data-i="${i}" aria-selected="false"><span class="ty">${esc(e.type === 'try' ? 'Try' : (CLUES.TYPE_LABEL[e.type] || e.type))}</span><b class="k">${esc(e.k)}</b><span class="m">${esc(e.m || '')}</span><span class="fls">${cs.slice(0, 4).map(flag).join('')}${cs.length > 4 ? `<span class="more">+${cs.length - 4}</span>` : ''}</span></li>`; }).join('');
   }
   function mark(i) { act = i; [...ul.children].forEach((li, k) => li.setAttribute('aria-selected', String(k === i))); if (i >= 0) { inp.setAttribute('aria-activedescendant', 'so' + i); ul.children[i].scrollIntoView({block: 'nearest'}); } else inp.removeAttribute('aria-activedescendant'); }
@@ -899,7 +902,7 @@ function mountSearch() {
     if (ts.length > 1) { const n = new Set(ts.map((t) => t.code)).size; return `${ts[0].name}: ${ts.length} places` + (n > 1 ? ` in ${n} countries` : ` in ${ts[0].sub.split(', ').pop()}`); }
     return rs.length === 1 ? `${rs[0].name} · region of ${rs[0].sub}` : `${rs[0].name} and ${rs.length - 1} more regions`;
   }
-  function apply() {
+  function apply(quiet) { // quiet: a background refresh (the town index arrived), which must not switch the view
     xb.hidden = !inp.value; S.q = inp.value;
     const r = CLUES.decode(inp.value); cur = null;
     let focus = [], pl = null;
@@ -919,13 +922,14 @@ function mountSearch() {
       if (r.mode !== 'script') focus = [...S.hl];
     }
     if (inp.value.trim()) S.landing = false;
-    if (S.view !== 'globe') setView('globe'); else refresh();
+    if (S.view !== 'globe' && !quiet) setView('globe'); else refresh();
+    if (quiet && S.view !== 'globe') return;
     clearTimeout(ft); ft = setTimeout(() => { if (VIEW && VIEW.focusOn) VIEW.focusOn(focus, pl); }, 350);
   }
   function choose(i) { const e = sug[i]; if (!e) return; inp.value = e.type === 'try' ? e.k : CLUES.complete(inp.value, e); closeSug(); apply(); }
   function setText(t) { if (t) loadPlaces(); inp.value = t; closeSug(); apply(); }
   searchSet = setText;
-  searchReapply = () => { if (inp.value) apply(); else drawSug(); }; // runs once the region and town files have arrived
+  searchReapply = () => { if (inp.value) apply(true); else drawSug(); }; // runs once the region and town files have arrived
   inp.addEventListener('input', () => { drawSug(); apply(); });
   inp.addEventListener('focus', drawSug);
   inp.addEventListener('blur', closeSug);
@@ -944,6 +948,13 @@ function mountSearch() {
   ul.addEventListener('mousedown', (e) => e.preventDefault()); // keep the caret in the box
   ul.addEventListener('click', (e) => { const li = e.target.closest('li'); if (li) { choose(+li.dataset.i); inp.focus(); } });
   xb.onclick = () => { setText(''); inp.focus(); };
+  // Close: hides the suggestions but keeps what was typed; clicking the box again brings them back
+  cl.addEventListener('mousedown', (e) => e.preventDefault());
+  cl.onclick = () => closeSug();
+  inp.addEventListener('click', () => { if (ul.hidden) drawSug(); });
+  // a press anywhere outside the search box (the globe, the map, the sidebar, the page) closes the suggestions. The globe's
+  // drag handler stops the input from losing focus, so blur alone is not enough; listen early, before it can.
+  document.addEventListener('pointerdown', (e) => { if (!ul.hidden && !e.target.closest('#sbox')) closeSug(); }, true);
   res.addEventListener('click', (e) => { const b = e.target.closest('[data-n]'); if (b) pick(b.dataset.n); });
 }
 // Region names (regions.js, 1 MB) and towns (places.js, 4 MB) are only fetched when needed: region names when a country is

@@ -43,7 +43,7 @@ button:focus-visible,input:focus-visible,.t:focus-visible,.chip:focus-visible{ou
 .bar{display:flex;align-items:center;justify-content:center;padding:6px 10px;border-bottom:1px solid var(--line);flex:none;min-height:50px;background:var(--surface);position:relative;z-index:31}
 h1{font-family:var(--serif);font-weight:400;font-size:1.35rem;margin:0;letter-spacing:-.01em;white-space:nowrap}
 .body{flex:1;min-height:0;display:flex}
-.side{flex:none;width:264px;display:flex;flex-direction:column;gap:14px;padding:12px 10px;border-right:1px solid var(--line);background:var(--surface);position:relative;z-index:29;overflow:visible}
+.side{flex:none;width:264px;display:flex;flex-direction:column;gap:14px;padding:12px 10px;border-right:1px solid var(--line);background:var(--surface);position:relative;z-index:50;overflow:visible}
 .slab{display:block;font-size:.64rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px 4px}
 .abt{margin-top:auto;display:flex;align-items:center;gap:8px;border:0;background:transparent;padding:6px 6px;border-radius:9px;cursor:pointer;color:var(--text-2);font-size:.85rem;text-align:left}
 .abt:hover{background:var(--surface-2);color:var(--text)}
@@ -66,6 +66,8 @@ h1{font-family:var(--serif);font-weight:400;font-size:1.35rem;margin:0;letter-sp
 .tab[aria-selected="true"]{background:var(--surface-2);color:var(--text);font-weight:600}
 .tab[aria-selected="true"]::before{content:"";position:absolute;left:-10px;top:7px;bottom:7px;width:3px;border-radius:0 3px 3px 0;background:var(--s1)}
 .tab[aria-selected="true"] svg{opacity:1;color:var(--s1)}
+.tab-link{text-decoration:none}
+.tab-link .ext{margin-left:auto;font-size:.8rem;color:var(--muted)}
 .ib{width:28px;height:28px;border:1px solid var(--line-2);background:var(--surface);border-radius:8px;cursor:pointer;display:inline-grid;place-items:center;line-height:1;padding:0;flex:none}
 .ib:hover{background:var(--surface-3)}
 .about{position:absolute;left:calc(100% + 8px);bottom:10px;width:min(330px,92vw);background:var(--pop);border:1px solid var(--line-2);border-radius:12px;padding:10px 12px;box-shadow:var(--shadow);font-size:.8rem;color:var(--text-2);line-height:1.45;z-index:50}
@@ -198,9 +200,15 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .wd.more{color:var(--muted);border-style:dashed}
 .sbar{display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:0}
 .sbox{position:relative;min-width:0}
-.sico{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--muted);pointer-events:none}
+.sico{position:absolute;left:10px;top:16px;transform:translateY(-50%);width:15px;height:15px;color:var(--muted);pointer-events:none}
 .sin{width:100%;height:32px;border:1px solid var(--line-2);border-radius:9px;background:var(--surface);color:var(--text);padding:0 34px 0 32px;font:inherit}
-.sx{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:26px;height:26px;border:0;background:transparent}
+.sacts{position:absolute;right:4px;top:16px;transform:translateY(-50%);display:flex;align-items:center;gap:2px}
+.sx{width:26px;height:26px;border:0;background:transparent}
+.scl{border:1px solid var(--line-2);background:var(--surface-2);color:var(--text-2);border-radius:7px;padding:0 8px;height:24px;font-size:.74rem;font-weight:600;cursor:pointer}
+.scl:hover{color:var(--text);border-color:var(--text-2)}
+.scl[hidden]{display:none}
+.sbox:has(.scl:not([hidden])) .sin{padding-right:62px}
+.sbox:has(.scl:not([hidden])):has(.sx:not([hidden])) .sin{padding-right:88px}
 .sx[hidden]{display:none}
 .sres{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:.78rem;color:var(--text-2);min-width:0;padding:0 2px}
 .sres[hidden]{display:none}
@@ -215,7 +223,8 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .plab{fill:var(--text);font-weight:700;pointer-events:none;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--surface);stroke-width:3.5px;stroke-linejoin:round}
 .wd.rg[data-q]{cursor:pointer}
 .lab.wk{opacity:.6}
-.sug{position:absolute;left:0;right:auto;width:max(100%,min(460px,calc(100vw - 24px)));top:calc(100% + 4px);margin:0;padding:4px;list-style:none;background:var(--pop);border:1px solid var(--line-2);border-radius:12px;box-shadow:var(--shadow);z-index:30;max-height:340px;overflow:auto}
+/* suggestions open beside the sidebar, over the map, so the views and filters under the search line stay visible */
+.sug{position:absolute;left:calc(100% + 20px);right:auto;width:min(460px,calc(100vw - 310px));top:-1px;margin:0;padding:4px;list-style:none;background:var(--pop);border:1px solid var(--line-2);border-radius:12px;box-shadow:var(--shadow);z-index:30;max-height:min(560px,calc(100dvh - 140px));overflow:auto}
 .sug[hidden]{display:none}
 .sug li{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:.86rem}
 .sug li[aria-selected="true"],.sug li:hover{background:var(--surface-2)}
@@ -441,12 +450,13 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
   h1{font-size:1.15rem}
   .bar{min-height:44px;padding:4px 8px}
   .sbar{flex:1 1 100%}
-  .sug{width:100%}
+  .sug{position:static;width:100%;margin-top:6px;max-height:38dvh;box-shadow:none} /* phones: in the flow, so it pushes the views down instead of covering them */
   .body{flex-direction:column}
   .side{width:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px 8px;border-right:0;border-bottom:1px solid var(--line)}
   .tabs{flex-direction:row;flex:1 1 100%;background:var(--surface-2);padding:3px;border-radius:9px;border:1px solid var(--line)}
   .tab{flex:1 1 auto;justify-content:center;padding:4px 4px;font-size:.8rem;min-width:0;gap:0}
   .tab svg{display:none}
+  .tab-link{flex:0 0 auto;padding:4px 8px}.tab-link span{display:none}.tab-link svg{display:block;width:16px;height:16px}
   .tab[aria-selected="true"]{background:var(--surface);box-shadow:0 1px 2px rgb(0 0 0/.14)}
   .tab[aria-selected="true"]::before{display:none}
   .sgrp{display:flex;align-items:center;gap:8px}
@@ -475,7 +485,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
     <div class="sbar" id="sbar" role="search">
     <div class="sbox" id="sbox"><svg class="sico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 10l4.2 4.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
       <input class="sin" id="sq" type="text" role="combobox" aria-expanded="false" aria-controls="ssug" aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search a sign or country" aria-label="Decode text from a sign: a street, route, region, town, letters, script, domain or country name. Matching countries, regions and towns light up on the globe.">
-      <button class="ib sx" id="sx" aria-label="Clear" title="Clear (Esc)" hidden>✕</button>
+      <span class="sacts"><button class="ib sx" id="sx" aria-label="Clear the search" title="Clear the search" hidden>✕</button><button class="scl" id="scl" type="button" aria-label="Close suggestions" title="Close suggestions (Esc)" hidden>Close</button></span>
       <ul class="sug" id="ssug" role="listbox" hidden></ul></div>
     <div class="sres" id="sres" aria-live="polite" hidden></div>
     </div>
@@ -503,6 +513,6 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 <script src="clues_world.js?v=2026-11-24a"></script>
 <script src="search.js?v=2026-11-24a"></script>
 <script src="globe.js?v=2026-11-24a"></script>
-<script src="app.js?v=2026-11-30f"></script>
+<script src="app.js?v=2026-11-30i"></script>
 </body>
 </html>
