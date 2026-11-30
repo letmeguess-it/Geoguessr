@@ -54,11 +54,12 @@ h1{font-family:var(--serif);font-weight:400;font-size:1.35rem;margin:0;letter-sp
 .hico{width:20px;height:20px;flex:none;display:block;color:var(--s1)}
 .home:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .sp{flex:1}
-.dchips{display:flex;gap:6px}
-.dchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-2);background:var(--surface);border-radius:999px;padding:3px 10px 3px 8px;cursor:pointer;font-size:.8rem;color:var(--text-2)}
+.dchips{flex:1;display:flex;gap:2px;min-width:0;border:1px solid var(--line-2);background:var(--surface-2);border-radius:999px;padding:2px}
+.dchip{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;background:transparent;border-radius:999px;padding:4px 8px;cursor:pointer;font-size:.8rem;color:var(--text-2)}
+.dchip:hover{color:var(--text)}
 .dchip i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
 .dchip .n{color:var(--muted);font-variant-numeric:tabular-nums}
-.dchip[aria-pressed="true"]{border-color:var(--text);color:var(--text);box-shadow:inset 0 0 0 1px var(--text)}
+.dchip[aria-pressed="true"]{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 0 0 1px var(--c)}
 .tabs{display:flex;flex-direction:column;gap:2px}
 .tab{display:flex;align-items:center;gap:10px;border:0;background:transparent;padding:8px 10px;border-radius:9px;cursor:pointer;color:var(--text-2);font-weight:500;white-space:nowrap;text-align:left;font-size:.92rem;position:relative}
 .tab svg{width:18px;height:18px;flex:none;opacity:.8}
@@ -71,13 +72,13 @@ h1{font-family:var(--serif);font-weight:400;font-size:1.35rem;margin:0;letter-sp
 .ib{width:28px;height:28px;border:1px solid var(--line-2);background:var(--surface);border-radius:8px;cursor:pointer;display:inline-grid;place-items:center;line-height:1;padding:0;flex:none}
 .ib:hover{background:var(--surface-3)}
 /* Filter: a highlighted box just above the GeoGuessr link */
-.fgrp{border:1px solid var(--line-2);background:var(--surface-2);border-radius:12px;padding:9px 10px 10px}
-.fgrp.on{border-color:var(--s1);box-shadow:0 0 0 1px var(--s1)}
-.fhd{display:flex;align-items:center;gap:7px;margin-bottom:7px}
-.fhd svg{width:16px;height:16px;color:var(--s1);flex:none}
-.fhd b{font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:.04em;font-size:.82rem}
-.fhd span{font-size:.72rem;color:var(--muted)}
-.fclr{margin-left:auto;border:0;background:transparent;color:var(--s1);font-size:.72rem;font-weight:700;cursor:pointer;padding:0 2px}
+/* driving-side filter: one slim row, a funnel and a two-way switch */
+.fgrp{display:flex;align-items:center;gap:8px;padding:0 0 0 4px}
+.fgrp>svg{width:15px;height:15px;color:var(--muted);flex:none}
+.fgrp.on>svg{color:var(--s1)}
+.fsr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.fclr{flex:none;width:24px;height:24px;border-radius:50%;border:1px solid var(--line-2);background:var(--surface);color:var(--text-2);font-size:.7rem;line-height:1;cursor:pointer;padding:0;display:grid;place-items:center}
+.fclr:hover{color:var(--text);border-color:var(--text-2)}
 .fclr[hidden]{display:none}
 /* link to the official game, in its red */
 .gg{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff;background:linear-gradient(135deg,#3a2d93,#2a1f70);border:1px solid var(--brand);border-radius:12px;padding:8px 10px}
@@ -507,15 +508,14 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
   .tab-link{flex:0 0 auto;padding:4px 8px}.tab-link span{display:none}.tab-link svg{display:block;width:16px;height:16px}
   .tab[aria-selected="true"]{background:var(--surface);box-shadow:0 1px 2px rgb(0 0 0/.14)}
   .tab[aria-selected="true"]::before{display:none}
-  .fgrp{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:999px;margin-top:0}
-  .fhd{margin:0}.fhd span{display:none}
+  .fgrp{gap:6px;padding:0}
   .gg{padding:4px 8px;border-radius:999px;gap:6px}.gg small,.gg .ext{display:none}.gg svg{width:18px;height:18px}.gg b{font-size:.78rem}
   .sbar{order:0}.tabs{order:1}.fgrp{order:2}.sgn{order:3;margin-top:0;position:static}.gg{order:4}.abt{order:5}
   .sgn-b{width:auto;height:30px;padding:0 8px;border-radius:999px}.sgn-t{display:none}.sgn-b svg{width:16px;height:16px}
   .sgn-pop{left:8px;right:8px;top:calc(100% + 6px);bottom:auto;width:auto}
   .ttl{height:44px;font-size:1.2rem}.ttl .hico{width:20px;height:20px}.stage.on-globe #view{top:44px}.stage.shrink .ttl{right:0}
-  .dchips{gap:4px}
-  .dchip{padding:3px 8px 3px 7px;gap:5px}
+  .dchips{flex:none}
+  .dchip{padding:3px 9px;gap:5px}
   .abt{margin:0 0 0 auto;padding:2px}
   .abt-t{display:none}
   .about{position:absolute;left:8px;right:8px;top:calc(100% + 6px);bottom:auto;width:auto;max-height:65dvh;overflow:auto;z-index:70}
@@ -540,7 +540,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
       <ul class="sug" id="ssug" role="listbox" hidden></ul></div>
     <div class="sres" id="sres" aria-live="polite" hidden></div>
     </div>
-    <div class="fgrp" id="fgrp"><div class="fhd"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h14l-5.5 6.5V16l-3 1.5v-7z"/></svg><b id="drive-l">Filter</b><span>driving side</span><button class="fclr" id="fclr" type="button" hidden>Clear</button></div><div class="dchips" id="drive" role="group" aria-labelledby="drive-l"></div></div>
+    <div class="fgrp" id="fgrp" title="Filter the globe and lists by driving side"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h14l-5.5 6.5V16l-3 1.5v-7z"/></svg><b id="drive-l" class="fsr">Filter by driving side</b><div class="dchips" id="drive" role="group" aria-labelledby="drive-l"></div><button class="fclr" id="fclr" type="button" aria-label="Clear the driving-side filter" title="Clear the filter" hidden>✕</button></div>
     <nav class="tabs" role="tablist" aria-label="Views" aria-orientation="vertical" id="tabs"></nav>
     <div class="sgn">
       <button class="sgn-b" id="sgn" type="button" aria-expanded="false" aria-controls="sgn-pop" title="Sign in to keep your Study and Practice progress"><svg viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.97 10.72A5.4 5.4 0 0 1 3.68 9c0-.6.1-1.18.29-1.72V4.95H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.05l3.01-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg><span class="sgn-t">Sign in with Google</span></button>
