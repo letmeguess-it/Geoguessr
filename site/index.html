@@ -39,13 +39,20 @@ button,input{font:inherit;color:inherit}
 button:focus-visible,input:focus-visible,.t:focus-visible,.chip:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .app{height:100vh;height:100dvh;display:flex;flex-direction:column}
 
-/* header: one slim row (title, driving side, search, views, about) */
-.bar{display:flex;align-items:center;gap:10px;padding:6px 10px;border-bottom:1px solid var(--line);flex:none;min-height:48px;background:var(--surface);position:relative;z-index:30}
-h1{font-family:var(--serif);font-weight:400;font-size:1.1rem;margin:0;letter-spacing:-.01em;white-space:nowrap}
+/* header: only the title, centred. Below it the search strip; on the left a sidebar with the views, the driving-side filter and About */
+.bar{display:flex;align-items:center;justify-content:center;padding:6px 10px;border-bottom:1px solid var(--line);flex:none;min-height:50px;background:var(--surface);position:relative;z-index:31}
+h1{font-family:var(--serif);font-weight:400;font-size:1.35rem;margin:0;letter-spacing:-.01em;white-space:nowrap}
+.tool{display:flex;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line);flex:none;background:var(--surface);position:relative;z-index:30}
+.body{flex:1;min-height:0;display:flex}
+.side{flex:none;width:196px;display:flex;flex-direction:column;gap:14px;padding:12px 10px;border-right:1px solid var(--line);background:var(--surface);position:relative;z-index:29;overflow:visible}
+.slab{display:block;font-size:.64rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px 4px}
+.abt{margin-top:auto;display:flex;align-items:center;gap:8px;border:0;background:transparent;padding:6px 6px;border-radius:9px;cursor:pointer;color:var(--text-2);font-size:.85rem;text-align:left}
+.abt:hover{background:var(--surface-2);color:var(--text)}
+.abt[aria-expanded="true"]{background:var(--surface-2);color:var(--text)}
 .home{color:inherit;text-decoration:none;border-radius:6px;padding:2px 4px;margin:0 -4px}
 .home{display:inline-flex;align-items:center;gap:6px}
 .home:hover{background:var(--surface-2)}
-.hico{width:18px;height:18px;flex:none;display:none}
+.hico{width:20px;height:20px;flex:none;display:block;color:var(--s1)}
 .home:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .sp{flex:1}
 .dchips{display:flex;gap:6px}
@@ -53,12 +60,16 @@ h1{font-family:var(--serif);font-weight:400;font-size:1.1rem;margin:0;letter-spa
 .dchip i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
 .dchip .n{color:var(--muted);font-variant-numeric:tabular-nums}
 .dchip[aria-pressed="true"]{border-color:var(--text);color:var(--text);box-shadow:inset 0 0 0 1px var(--text)}
-.tabs{display:flex;gap:2px;background:var(--surface-2);padding:3px;border-radius:9px;border:1px solid var(--line)}
-.tab{border:0;background:transparent;padding:3px 11px;border-radius:7px;cursor:pointer;color:var(--text-2);font-weight:500;white-space:nowrap}
-.tab[aria-selected="true"]{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgb(0 0 0/.14)}
+.tabs{display:flex;flex-direction:column;gap:2px}
+.tab{display:flex;align-items:center;gap:10px;border:0;background:transparent;padding:8px 10px;border-radius:9px;cursor:pointer;color:var(--text-2);font-weight:500;white-space:nowrap;text-align:left;font-size:.92rem;position:relative}
+.tab svg{width:18px;height:18px;flex:none;opacity:.8}
+.tab:hover{background:var(--surface-2);color:var(--text)}
+.tab[aria-selected="true"]{background:var(--surface-2);color:var(--text);font-weight:600}
+.tab[aria-selected="true"]::before{content:"";position:absolute;left:-10px;top:7px;bottom:7px;width:3px;border-radius:0 3px 3px 0;background:var(--s1)}
+.tab[aria-selected="true"] svg{opacity:1;color:var(--s1)}
 .ib{width:28px;height:28px;border:1px solid var(--line-2);background:var(--surface);border-radius:8px;cursor:pointer;display:inline-grid;place-items:center;line-height:1;padding:0;flex:none}
 .ib:hover{background:var(--surface-3)}
-.about{position:absolute;right:10px;top:calc(100% + 6px);width:min(330px,92vw);background:var(--pop);border:1px solid var(--line-2);border-radius:12px;padding:10px 12px;box-shadow:var(--shadow);font-size:.8rem;color:var(--text-2);line-height:1.45;z-index:50}
+.about{position:absolute;left:calc(100% + 8px);bottom:10px;width:min(330px,92vw);background:var(--pop);border:1px solid var(--line-2);border-radius:12px;padding:10px 12px;box-shadow:var(--shadow);font-size:.8rem;color:var(--text-2);line-height:1.45;z-index:50}
 .about[hidden]{display:none}
 .about p{margin:0 0 6px}.about p:last-child{margin:0}
 
@@ -186,13 +197,13 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .wd.pf{font-weight:600;font-variant-numeric:tabular-nums}
 .wd.rg{cursor:default;color:var(--text-2)}
 .wd.more{color:var(--muted);border-style:dashed}
-.sbar{display:flex;align-items:center;gap:6px 10px;flex:1 1 auto;min-width:0;margin:0 6px}
-.sbox{position:relative;flex:1 1 300px;min-width:170px;max-width:640px}
+.sbar{display:flex;align-items:center;gap:6px 12px;flex:1 1 auto;min-width:0}
+.sbox{position:relative;flex:0 1 560px;min-width:170px}
 .sico{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--muted);pointer-events:none}
 .sin{width:100%;height:32px;border:1px solid var(--line-2);border-radius:9px;background:var(--surface);color:var(--text);padding:0 34px 0 32px;font:inherit}
 .sx{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:26px;height:26px;border:0;background:transparent}
 .sx[hidden]{display:none}
-.sres{display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--text-2);min-width:0;flex:0 1 auto;max-width:42%}
+.sres{display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--text-2);min-width:0;flex:0 1 auto}
 .sres[hidden]{display:none}
 .sres .fls{display:flex;gap:4px;align-items:center}
 .sres .fls button{border:0;background:transparent;padding:0;cursor:pointer;line-height:0;border-radius:3px}
@@ -424,25 +435,36 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
   .cmp-art .draw-road{width:120px}
 }
 
-@media (max-width: 1080px){ .hn{display:none} .hico{display:block} .home{width:32px;height:32px;justify-content:center;padding:0;margin:0;border:1px solid var(--line-2);border-radius:8px} }
-/* phones: search and About on the first row, driving side and views on the second; the search result line under the search box */
+/* tablets: a narrower sidebar */
+@media (max-width: 1080px){ .side{width:168px} }
+/* phones: no room for a sidebar, so the views, the driving-side chips and About become rows under the search line */
 @media (max-width: 760px){
-  .bar{flex-wrap:wrap;gap:6px;padding:6px 8px}
-  h1{order:0;align-self:flex-start}
-  .sbar{order:1;flex:1 1 calc(100% - 84px);flex-wrap:wrap;margin:0}
-  .sbox{flex:1 1 100%;max-width:none;min-width:0}
-  .sres{flex:1 1 100%;max-width:none}
-  #info{order:2;width:32px;height:32px;align-self:flex-start}
-  .dchips{order:3;gap:4px}
+  h1{font-size:1.15rem}
+  .bar{min-height:44px;padding:4px 8px}
+  .tool{padding:6px 8px}
+  .sbar{flex-wrap:wrap}
+  .sbox{flex:1 1 100%;min-width:0}
+  .sres{flex:1 1 100%}
+  .body{flex-direction:column}
+  .side{width:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px 8px;border-right:0;border-bottom:1px solid var(--line)}
+  .tabs{flex-direction:row;flex:1 1 100%;background:var(--surface-2);padding:3px;border-radius:9px;border:1px solid var(--line)}
+  .tab{flex:1 1 auto;justify-content:center;padding:4px 4px;font-size:.8rem;min-width:0;gap:0}
+  .tab svg{display:none}
+  .tab[aria-selected="true"]{background:var(--surface);box-shadow:0 1px 2px rgb(0 0 0/.14)}
+  .tab[aria-selected="true"]::before{display:none}
+  .sgrp{display:flex;align-items:center;gap:8px}
+  .slab{margin:0}
+  .dchips{gap:4px}
   .dchip{padding:3px 8px 3px 7px;gap:5px}
-  .tabs{order:4;flex:1 1 0;min-width:0}
-  .tab{flex:1 1 auto;text-align:center;padding:3px 4px;font-size:.8rem;min-width:0}
+  .abt{margin:0 0 0 auto;padding:2px}
+  .abt-t{display:none}
+  .about{position:absolute;left:8px;right:8px;top:calc(100% + 6px);bottom:auto;width:auto;max-height:65dvh;overflow:auto;z-index:70}
   /* the Key Card never takes more than about half the screen, so the selected country stays in view above it; longer cards scroll inside */
   .card{position:fixed;left:0;right:0;top:auto;bottom:0;width:auto;height:auto;max-height:55vh;max-height:55dvh;border-radius:16px 16px 0 0;transform:translateY(105%);z-index:40}
   .card.open{transform:none}
   .stage.shrink #view{right:0}
 }
-@media (max-width: 430px){ .dchip .n{display:none} .dchip{padding:3px 7px 3px 6px} }
+@media (max-width: 430px){ .dchip .n{display:none} .dchip{padding:3px 7px 3px 6px} .slab{display:none} }
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
 </head>
@@ -450,7 +472,8 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 <div class="app">
   <header class="bar">
     <h1><a class="home" id="home" href="#globe" title="Back to the start" aria-label="World Meta Explorer: back to the start"><svg class="hico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><ellipse cx="10" cy="10" rx="3.6" ry="8" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2.4 7.3h15.2M2.4 12.7h15.2" stroke="currentColor" stroke-width="1.3"/></svg><span class="hn">World Meta Explorer</span></a></h1>
-    <div class="dchips" id="drive" role="group" aria-label="Driving side"></div>
+  </header>
+  <div class="tool">
     <div class="sbar" id="sbar" role="search">
     <div class="sbox" id="sbox"><svg class="sico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 10l4.2 4.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
       <input class="sin" id="sq" type="text" role="combobox" aria-expanded="false" aria-controls="ssug" aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Decode a sign: street, route, region, town, letters, .domain, or a country" aria-label="Decode text from a sign: a street, route, region, town, letters, script, domain or country name. Matching countries, regions and towns light up on the globe.">
@@ -458,16 +481,21 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
       <ul class="sug" id="ssug" role="listbox" hidden></ul></div>
     <div class="sres" id="sres" aria-live="polite" hidden></div>
     </div>
-    <nav class="tabs" role="tablist" aria-label="Views" id="tabs"></nav>
-    <button class="ib" id="info" aria-label="About" aria-expanded="false" title="About">i</button>
+  </div>
+  <div class="body">
+  <aside class="side" aria-label="Views and filters">
+    <nav class="tabs" role="tablist" aria-label="Views" aria-orientation="vertical" id="tabs"></nav>
+    <div class="sgrp"><span class="slab" id="drive-l">Driving side</span><div class="dchips" id="drive" role="group" aria-labelledby="drive-l"></div></div>
+    <button class="abt" id="info" aria-expanded="false" title="About and how to use"><span class="ib" aria-hidden="true">i</span><span class="abt-t">About &amp; help</span></button>
     <div class="about" id="about" hidden></div>
-  </header>
+  </aside>
   <main class="stage" id="stage">
     <div id="view"></div>
     <aside class="card" id="card" aria-label="Country Key Card" aria-hidden="true"></aside>
     <section class="land" id="land" aria-label="Start" hidden></section>
     <div class="cmpv" id="cmp" hidden></div>
   </main>
+  </div>
 </div>
 <div class="tip" id="tip" hidden></div>
 <script src="d3.min.js?v=2026-11-24a"></script>
@@ -480,6 +508,6 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 <script src="clues_world.js?v=2026-11-24a"></script>
 <script src="search.js?v=2026-11-24a"></script>
 <script src="globe.js?v=2026-11-24a"></script>
-<script src="app.js?v=2026-11-30d"></script>
+<script src="app.js?v=2026-11-30e"></script>
 </body>
 </html>
