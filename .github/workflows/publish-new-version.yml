@@ -1,0 +1,19 @@
+name: Publish the New Version
+# GitHub Pages publishes from main only. main's "Deploy site to GitHub Pages" workflow builds the site from both branches:
+# main's site/ (the original explorer) at the root, and this branch's site/ (the New Version Explorer) under /new/.
+# This workflow asks main to rebuild whenever the New Version changes here.
+on:
+  push:
+    branches: [new-version-dashboard]
+    paths: ['site/**']
+  workflow_dispatch:
+permissions:
+  actions: write
+jobs:
+  ask-main-to-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run main's Pages workflow
+        run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}

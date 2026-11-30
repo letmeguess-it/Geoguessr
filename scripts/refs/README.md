@@ -1,6 +1,6 @@
-# Real-photo links (`site-new/refs.js`, New Version Explorer)
+# Real-photo links (`site/refs.js` on branch `new-version-dashboard`, New Version Explorer)
 
-The explorer draws plates, bollards, poles and road lines from descriptions. `site-new/refs.js` adds links that open the real
+The explorer draws plates, bollards, poles and road lines from descriptions. `site/refs.js` adds links that open the real
 photos on three community guides, per country and per clue. No photos are copied; the site only links to them.
 
 ## Format

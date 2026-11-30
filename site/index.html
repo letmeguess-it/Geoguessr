@@ -3,36 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>World Meta Explorer</title>
+<title>World Meta Explorer · New Version</title>
 <style>
 :root{
-  color-scheme: light;
-  --surface:#fcfcfb; --surface-2:#f3f2ee; --surface-3:#e9e7e1; --line:#dedcd5; --line-2:#c9c7bf;
-  --text:#0b0b0b; --text-2:#52514e; --muted:#7a7972;
-  --s1:#2a78d6; --s2:#eb6834;
-  --sea:#eef3f7; --ctx:#e3e1da; --focus:#0b0b0b;
-  --pop:#ffffff; --shadow:0 8px 28px rgb(0 0 0 / .16);
-  --brand:#e8323b; /* the red of the GeoGuessr pin, for the link to the official game */
+  /* GeoGuessr-inspired palette: deep indigo background, lighter purple panels, teal and red accents, white text */
+  color-scheme: dark;
+  --surface:#1b1446; --surface-2:#251c5c; --surface-3:#30266f; --line:#372c7a; --line-2:#4f44a3;
+  --text:#ffffff; --text-2:#d6d0f5; --muted:#a59cd8;
+  --s1:#19c3a6; --s2:#f2545b;         /* right-hand traffic teal, left-hand traffic red; teal doubles as the UI accent */
+  --brand:#e8323b;                     /* the red of the GeoGuessr pin */
+  --sea:#2a2069; --ctx:#463c8f; --focus:#ffffff;
+  --pop:#291f63; --shadow:0 10px 32px rgb(6 2 28 / .6);
   --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
   --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-}
-@media (prefers-color-scheme: dark){
-  :root:where(:not([data-theme="light"])){
-    color-scheme: dark;
-    --surface:#1a1a19; --surface-2:#232322; --surface-3:#2d2c2a; --line:#383734; --line-2:#4a4944;
-    --text:#f0efec; --text-2:#c3c2b7; --muted:#97968d;
-    --s1:#3987e5; --s2:#d95926;
-    --sea:#1f2327; --ctx:#2a2a28; --focus:#f0efec;
-    --pop:#2a2927; --shadow:0 8px 28px rgb(0 0 0 / .5);
-  }
-}
-:root[data-theme="dark"]{
-  color-scheme: dark;
-  --surface:#1a1a19; --surface-2:#232322; --surface-3:#2d2c2a; --line:#383734; --line-2:#4a4944;
-  --text:#f0efec; --text-2:#c3c2b7; --muted:#97968d;
-  --s1:#3987e5; --s2:#d95926;
-  --sea:#1f2327; --ctx:#2a2a28; --focus:#f0efec;
-  --pop:#2a2927; --shadow:0 8px 28px rgb(0 0 0 / .5);
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;background:var(--surface);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.4}
@@ -41,10 +24,10 @@ button:focus-visible,input:focus-visible,.t:focus-visible,.chip:focus-visible{ou
 .app{height:100vh;height:100dvh;display:flex;flex-direction:column}
 
 /* header: only the title, centred. On the left a sidebar with the search line, the views, the driving-side filter and About */
-.bar{display:flex;align-items:center;justify-content:center;padding:6px 10px;border-bottom:1px solid var(--line);flex:none;min-height:50px;background:var(--surface);position:relative;z-index:31}
-h1{font-family:var(--serif);font-weight:400;font-size:1.35rem;margin:0;letter-spacing:-.01em;white-space:nowrap}
+.bar{display:flex;align-items:center;justify-content:center;padding:6px 10px;border-bottom:3px solid var(--s1);flex:none;min-height:50px;background:var(--surface);position:relative;z-index:31}
+h1{font-family:var(--sans);font-weight:800;font-style:italic;font-size:1.4rem;margin:0;letter-spacing:.01em;text-transform:uppercase;white-space:nowrap}
 .body{flex:1;min-height:0;display:flex}
-.side{flex:none;width:264px;display:flex;flex-direction:column;gap:14px;padding:12px 10px;border-right:1px solid var(--line);background:var(--surface);position:relative;z-index:50;overflow:visible}
+.side{flex:none;width:264px;display:flex;flex-direction:column;gap:10px;padding:12px 10px;border-right:1px solid var(--line);background:var(--surface);position:relative;z-index:50;overflow:visible}
 .slab{display:block;font-size:.64rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px 4px}
 .abt{display:flex;align-items:center;gap:8px;border:0;background:transparent;padding:6px 6px;border-radius:9px;cursor:pointer;color:var(--text-2);font-size:.85rem;text-align:left}
 .abt:hover{background:var(--surface-2);color:var(--text)}
@@ -52,7 +35,7 @@ h1{font-family:var(--serif);font-weight:400;font-size:1.35rem;margin:0;letter-sp
 .home{color:inherit;text-decoration:none;border-radius:6px;padding:2px 4px;margin:0 -4px}
 .home{display:inline-flex;align-items:center;gap:6px}
 .home:hover{background:var(--surface-2)}
-.hico{width:20px;height:20px;flex:none;display:block;color:var(--s1)}
+.hico{width:22px;height:22px;flex:none;display:block;color:var(--s1)}
 .home:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .sp{flex:1}
 .dchips{display:flex;gap:6px}
@@ -60,17 +43,36 @@ h1{font-family:var(--serif);font-weight:400;font-size:1.35rem;margin:0;letter-sp
 .dchip i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
 .dchip .n{color:var(--muted);font-variant-numeric:tabular-nums}
 .dchip[aria-pressed="true"]{border-color:var(--text);color:var(--text);box-shadow:inset 0 0 0 1px var(--text)}
-.tabs{display:flex;flex-direction:column;gap:2px}
-.tab{display:flex;align-items:center;gap:10px;border:0;background:transparent;padding:8px 10px;border-radius:9px;cursor:pointer;color:var(--text-2);font-weight:500;white-space:nowrap;text-align:left;font-size:.92rem;position:relative}
+.tabs{flex:none;display:flex;flex-direction:column;gap:2px}
+.tab{display:flex;align-items:center;gap:10px;border:0;background:transparent;padding:8px 10px;border-radius:9px;cursor:pointer;color:var(--text-2);font-weight:500;white-space:nowrap;text-align:left;font-size:.92rem;position:relative;text-decoration:none}
 .tab svg{width:18px;height:18px;flex:none;opacity:.8}
 .tab:hover{background:var(--surface-2);color:var(--text)}
 .tab[aria-selected="true"]{background:var(--surface-2);color:var(--text);font-weight:600}
 .tab[aria-selected="true"]::before{content:"";position:absolute;left:-10px;top:7px;bottom:7px;width:3px;border-radius:0 3px 3px 0;background:var(--s1)}
 .tab[aria-selected="true"] svg{opacity:1;color:var(--s1)}
-.tab-link{text-decoration:none}
 .tab-link .ext{margin-left:auto;font-size:.8rem;color:var(--muted)}
-.ib{width:28px;height:28px;border:1px solid var(--line-2);background:var(--surface);border-radius:8px;cursor:pointer;display:inline-grid;place-items:center;line-height:1;padding:0;flex:none}
-.ib:hover{background:var(--surface-3)}
+/* Real photos: links straight to the photos on Plonk It, Geometas and GeoCoach for the open country */
+.refs{flex:0 1 auto;min-height:0;overflow:auto;border-top:1px solid var(--line);padding:10px 2px 2px;margin-top:4px;scrollbar-width:thin}
+.refs[hidden]{display:none}
+.refs-h{display:flex;align-items:center;gap:7px;margin:0 0 2px}
+.refs-h .fl{width:22px;height:15px}
+.refs-h b{font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:.03em;font-size:.8rem}
+.refs-sub{font-size:.7rem;color:var(--muted);margin:0 0 8px;line-height:1.35}
+.rrow{display:grid;grid-template-columns:22px minmax(0,1fr);gap:2px 8px;align-items:start;padding:5px 0;border-top:1px dashed var(--line)}
+.rrow:first-of-type{border-top:0}
+.rrow svg{width:18px;height:18px;color:var(--s1);margin-top:1px}
+.rrow .rk2{font-size:.78rem;font-weight:700;color:var(--text)}
+.rchips{grid-column:2;display:flex;flex-wrap:wrap;gap:4px}
+.rch{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text-2);border-radius:999px;padding:1px 8px;font-size:.72rem;text-decoration:none;white-space:nowrap}
+.rch:hover,.rch:focus-visible{border-color:var(--s1);color:var(--text);background:color-mix(in srgb,var(--s1) 14%,var(--surface-2))}
+.rch i{width:7px;height:7px;border-radius:50%;flex:none}
+.rch.pk i{background:#f5b335}.rch.gm i{background:#4da3ff}.rch.gc i{background:#19c3a6}
+.rch .n{color:var(--muted)}
+.refs-none{font-size:.74rem;color:var(--muted);margin:4px 0}
+.refs-g{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.refs-g .rk3{width:100%;font-size:.62rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+/* "New version" badge beside the title */
+.nv{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:var(--brand);color:#fff;font-size:.62rem;font-weight:800;font-style:italic;letter-spacing:.06em;vertical-align:middle;text-transform:uppercase}
 /* Filter: a highlighted box just above the GeoGuessr link */
 .fgrp{margin-top:auto;border:1px solid var(--line-2);background:var(--surface-2);border-radius:12px;padding:9px 10px 10px}
 .fgrp.on{border-color:var(--s1);box-shadow:0 0 0 1px var(--s1)}
@@ -87,14 +89,17 @@ h1{font-family:var(--serif);font-weight:400;font-size:1.35rem;margin:0;letter-sp
 .gg svg{width:24px;height:24px;flex:none}
 .gg .tl2{display:flex;flex-direction:column;line-height:1.15;min-width:0}
 .gg b{font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:.02em;font-size:.92rem}
-.gg small{font-size:.72rem;color:rgb(255 255 255 / .8)}
-.gg .ext{margin-left:auto;color:rgb(255 255 255 / .8)}
+.gg small{font-size:.72rem;color:var(--text-2)}
+.gg .ext{margin-left:auto;color:var(--text-2)}
+.ib{width:28px;height:28px;border:1px solid var(--line-2);background:var(--surface);border-radius:8px;cursor:pointer;display:inline-grid;place-items:center;line-height:1;padding:0;flex:none}
+.ib:hover{background:var(--surface-3)}
 .about{position:absolute;left:calc(100% + 8px);bottom:10px;width:min(330px,92vw);background:var(--pop);border:1px solid var(--line-2);border-radius:12px;padding:10px 12px;box-shadow:var(--shadow);font-size:.8rem;color:var(--text-2);line-height:1.45;z-index:50}
 .about[hidden]{display:none}
+.about a{color:var(--s1)}
 .about p{margin:0 0 6px}.about p:last-child{margin:0}
 
 /* stage: the view fills it, the Key Card floats on top */
-.stage{position:relative;flex:1;min-height:0;overflow:hidden}
+.stage{position:relative;flex:1;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 55% 45%,#2d2275 0%,#1f1752 45%,#150f38 100%)}
 #view{position:absolute;inset:0;overflow:auto;transition:right .22s ease}
 #view.fill{overflow:hidden}
 .stage.shrink #view{right:388px}
@@ -285,7 +290,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 /* study path */
 .sd{max-width:980px;margin:0 auto;padding:16px 18px 48px}
 .sd-head{display:flex;gap:18px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}
-.sd-head h2{font-family:var(--serif);font-weight:600;font-size:1.8rem;line-height:1.1;margin:0 0 6px;text-wrap:balance}
+.sd-head h2{font-family:var(--sans);font-weight:800;font-style:italic;font-size:1.8rem;line-height:1.1;margin:0 0 6px;text-wrap:balance}
 .sd-head p{margin:0;color:var(--text-2);max-width:62ch}
 .sd-prog{min-width:170px;font-size:.78rem;color:var(--muted)}
 .sd-prog b{display:block;font-size:1.7rem;color:var(--text);line-height:1;font-variant-numeric:tabular-nums}
@@ -323,7 +328,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .qz-main{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:18px;align-items:start}
 .qz-q{background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:18px 20px 20px;min-width:0}
 .qz-kind{font-size:.75rem;color:var(--muted);font-weight:600}
-.qz-ask{font-family:var(--serif);font-weight:600;font-size:1.45rem;line-height:1.15;margin:2px 0 12px;text-wrap:balance}
+.qz-ask{font-family:var(--sans);font-weight:800;font-style:italic;font-size:1.45rem;line-height:1.15;margin:2px 0 12px;text-wrap:balance}
 .qz-art{display:flex;justify-content:center;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;min-height:200px}
 .qz-art .draw-pole{height:240px;width:auto}
 .qz-art .draw-bollard{height:240px}
@@ -353,7 +358,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .qz-acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
 .btn{border:1px solid var(--line-2);background:var(--surface);border-radius:9px;padding:7px 14px;min-height:38px;cursor:pointer;font-size:.88rem}
 .btn:hover{border-color:var(--text-2)}
-.btn.pri{background:var(--text);color:var(--surface);border-color:var(--text)}
+.btn.pri{background:var(--text);color:var(--surface);border-color:var(--text);border-radius:999px;font-weight:800;font-style:italic}
 .btn.pri .muted{color:inherit;opacity:.6;font-size:.75rem;margin-left:4px}
 .qz-side{background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:14px;font-size:.85rem}
 .qz-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
@@ -396,7 +401,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 @keyframes landIn{from{opacity:0}to{opacity:1}}
 .land-in{width:min(1000px,100%);background:color-mix(in srgb,var(--surface) 94%,transparent);border:1px solid var(--line-2);border-radius:20px;box-shadow:var(--shadow);padding:clamp(18px,3vw,32px)}
 .land-eye{margin:0 0 6px;font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--s1);font-weight:600}
-.land-hero h2{font-family:var(--serif);font-weight:600;font-size:clamp(1.6rem,3.4vw,2.4rem);line-height:1.08;margin:0 0 8px;text-wrap:balance}
+.land-hero h2{font-family:var(--sans);font-weight:800;font-style:italic;font-size:clamp(1.6rem,3.4vw,2.4rem);line-height:1.08;margin:0 0 8px;text-wrap:balance}
 .land-sub{margin:0;color:var(--text-2);max-width:64ch;font-size:.95rem}
 .land-stats{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px;color:var(--muted);font-size:.82rem}
 .land-stats b{color:var(--text);font-size:1.15rem;font-variant-numeric:tabular-nums;margin-right:3px}
@@ -420,7 +425,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .cmpv[hidden]{display:none}
 .cmp-in{max-width:980px;margin:0 auto;background:var(--surface);border:1px solid var(--line-2);border-radius:16px;box-shadow:var(--shadow);padding:12px 14px 14px}
 .cmp-top{display:flex;align-items:center;gap:10px}
-.cmp-top h2{margin:0;font-family:var(--serif);font-weight:600;font-size:1.3rem}
+.cmp-top h2{margin:0;font-family:var(--sans);font-weight:800;font-style:italic;font-size:1.3rem}
 .cmp-top .chip{cursor:pointer;min-height:30px;padding:3px 11px;font-size:.78rem}
 .cmp-top .chip[aria-pressed="true"]{background:var(--text);color:var(--surface);border-color:var(--text)}
 .cmp-pair{margin-top:10px;padding:8px 11px;border-radius:10px;background:var(--surface-2);border-left:3px solid var(--s1);font-size:.85rem;color:var(--text-2);line-height:1.45}
@@ -475,14 +480,19 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
   .body{flex-direction:column}
   .side{width:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px 8px;border-right:0;border-bottom:1px solid var(--line)}
   .tabs{flex-direction:row;flex:1 1 100%;background:var(--surface-2);padding:3px;border-radius:9px;border:1px solid var(--line)}
-  .tab{flex:1 1 auto;justify-content:center;padding:4px 4px;font-size:.8rem;min-width:0;gap:0}
-  .tab svg{display:none}
-  .tab-link{flex:0 0 auto;padding:4px 8px}.tab-link span{display:none}.tab-link svg{display:block;width:16px;height:16px}
-  .tab[aria-selected="true"]{background:var(--surface);box-shadow:0 1px 2px rgb(0 0 0/.14)}
-  .tab[aria-selected="true"]::before{display:none}
-  .fgrp{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:999px;margin-top:0}
+  .tab{flex:1 1 auto;justify-content:center;padding:4px 4px;font-size:.8rem;min-width:0;min-height:0;max-height:none;gap:0;border:0;font-style:normal}
+  .refs{flex:1 1 100%;max-height:22dvh;border-top:1px solid var(--line);padding-top:6px}
+  .refs-sub{display:none}
+  .nv{font-size:.55rem;padding:1px 6px;margin-left:6px}
+  .fgrp{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:999px}
   .fhd{margin:0}.fhd span{display:none}
   .gg{padding:4px 8px;border-radius:999px;gap:6px}.gg small,.gg .ext{display:none}.gg svg{width:18px;height:18px}.gg b{font-size:.78rem}
+  .tab svg{display:none}
+  .tab-link{flex:0 0 auto;padding:4px 8px}.tab-link span{display:none}.tab-link svg{display:block;width:16px;height:16px}
+  .tab[aria-selected="true"]{background:var(--surface-3);box-shadow:none;font-weight:700}
+  .tab[aria-selected="true"]::before{display:none}
+  .sgrp{display:flex;align-items:center;gap:8px}
+  .slab{margin:0}
   .dchips{gap:4px}
   .dchip{padding:3px 8px 3px 7px;gap:5px}
   .abt{margin:0 0 0 auto;padding:2px}
@@ -500,7 +510,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 <body>
 <div class="app">
   <header class="bar">
-    <h1><a class="home" id="home" href="#globe" title="Back to the start" aria-label="World Meta Explorer: back to the start"><svg class="hico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><ellipse cx="10" cy="10" rx="3.6" ry="8" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2.4 7.3h15.2M2.4 12.7h15.2" stroke="currentColor" stroke-width="1.3"/></svg><span class="hn">World Meta Explorer</span></a></h1>
+    <h1><a class="home" id="home" href="#globe" title="Back to the start" aria-label="World Meta Explorer: back to the start"><svg class="hico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><ellipse cx="10" cy="10" rx="3.6" ry="8" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2.4 7.3h15.2M2.4 12.7h15.2" stroke="currentColor" stroke-width="1.3"/></svg><span class="hn">World Meta Explorer</span></a><span class="nv" title="New Version Explorer: a separate preview of the next design">New version</span></h1>
   </header>
   <div class="body">
   <aside class="side" aria-label="Search, views and filters">
@@ -512,6 +522,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
     <div class="sres" id="sres" aria-live="polite" hidden></div>
     </div>
     <nav class="tabs" role="tablist" aria-label="Views" aria-orientation="vertical" id="tabs"></nav>
+    <section class="refs" id="refs" aria-label="Real photos of the open country" hidden></section>
     <div class="fgrp" id="fgrp"><div class="fhd"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h14l-5.5 6.5V16l-3 1.5v-7z"/></svg><b id="drive-l">Filter</b><span>driving side</span><button class="fclr" id="fclr" type="button" hidden>Clear</button></div><div class="dchips" id="drive" role="group" aria-labelledby="drive-l"></div></div>
     <a class="gg" href="https://www.geoguessr.com" target="_blank" rel="noopener noreferrer" aria-label="GeoGuessr, the official game (opens in a new tab)" title="Play GeoGuessr (opens in a new tab)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-4 0-7 3-7 6.9 0 4.9 7 12.1 7 12.1s7-7.2 7-12.1c0-3.9-3-6.9-7-6.9z" fill="var(--brand)" stroke="#fff" stroke-width="1.4"/><circle cx="12" cy="9.4" r="2.6" fill="#fff"/></svg><span class="tl2"><b>GeoGuessr</b><small>Play the official game</small></span><span class="ext" aria-hidden="true">↗</span></a>
     <button class="abt" id="info" aria-expanded="false" title="About and how to use"><span class="ib" aria-hidden="true">i</span><span class="abt-t">About &amp; help</span></button>
@@ -536,6 +547,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 <script src="clues_world.js?v=2026-11-24a"></script>
 <script src="search.js?v=2026-11-24a"></script>
 <script src="globe.js?v=2026-11-24a"></script>
-<script src="app.js?v=2026-11-30k"></script>
+<script src="refs.js?v=2026-11-30a"></script>
+<script src="app.js?v=2026-11-30m"></script>
 </body>
 </html>

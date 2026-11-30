@@ -2,14 +2,14 @@
 
 An interactive globe for learning GeoGuessr metas. It covers the 143 countries with official GeoGuessr coverage: driving side, number plates, bollards, utility poles, road lines, language clues and regions.
 
-**Two versions, two sites:**
+**This is the `new-version-dashboard` branch: the New Version Explorer.**
 
-| | Link | Folder |
+| | Link | Where it lives |
 |---|---|---|
-| **Original explorer** | https://letmeguess-it.github.io/Geoguessr/ | `site/` |
-| **New Version Explorer** (another, newer version, different from the original) | https://letmeguess-it.github.io/Geoguessr/new/ | `site-new/` |
+| **New Version Explorer** (this branch; another, newer version, different from the original) | https://letmeguess-it.github.io/Geoguessr/new/ | `site/` on branch `new-version-dashboard` |
+| Original explorer | https://letmeguess-it.github.io/Geoguessr/ | `site/` on branch `main` |
 
-The New Version Explorer is a separate site with its own files: GeoGuessr colours, a fuller Key Card, and links to the real photos of each country's plates, bollards, poles, Google car and houses on Plonk It, Geometas and GeoCoach. The original explorer is unchanged.
+The New Version has GeoGuessr colours, a fuller Key Card, and links to the real photos of each country's plates, bollards, poles, Google car and houses on Plonk It, Geometas and GeoCoach. Work on the New Version happens on this branch; the original explorer is maintained on `main`. Do not merge this branch into `main`.
 
 > Unofficial fan project. Not affiliated with GeoGuessr. Much of the data was drafted with AI from public information and then curated, so double-check anything important.
 
@@ -27,12 +27,12 @@ The New Version Explorer is a separate site with its own files: GeoGuessr colour
 - **Practice:** a quiz on the clues. You get one pole, bollard, plate or road-line drawing, or a language sample, and choose from four countries (keys 1 to 4, Enter for the next one). Wrong options come from look-alike pairs, the same continent and the same driving side. A wrong answer shows both clues side by side. You can filter by clue type, region and the 50 most-played countries. Missed questions come back sooner. Progress stays in your browser only.
 - **Pole and bollard drawings:** poles for 98 countries and bollards for 86. Countries with no street poles or no standard bollard show a "none" tile, because the absence is a clue too.
 
-## New Version Explorer (`site-new/`, https://letmeguess-it.github.io/Geoguessr/new/)
+## New Version Explorer (https://letmeguess-it.github.io/Geoguessr/new/)
 - **Look:** GeoGuessr colours (deep indigo, teal for right-hand traffic, red for left-hand traffic), bold italic headings, a "New version" badge.
 - **Fuller Key Card:** runs the full height of the map and lists every street word, route code, letter, region and sign word; click any of them to search it on the globe.
 - **Sidebar:** search, the views and the GitHub link; when a country is open, a **Real photos** panel; then a highlighted **Filter** box (driving side, with Clear), a link to the official GeoGuessr site, and About & help.
-- **Real photos:** per clue (number plates, bollards, utility poles, Google car and camera, houses and roofs, road lines, chevrons) links that open the photo itself on Plonk It, Geometas and GeoCoach in a new tab, plus their full country guides. 133 of 143 countries have at least one link. Data in `site-new/refs.js`, method in `scripts/refs/README.md`.
-- Both versions are published by `.github/workflows/pages.yml`: `site/` at the root, `site-new/` under `/new/`. Change one folder without touching the other. Both share this browser's saved Practice and Study progress, as they are on the same site.
+- **Real photos:** per clue (number plates, bollards, utility poles, Google car and camera, houses and roofs, road lines, chevrons) links that open the photo itself on Plonk It, Geometas and GeoCoach in a new tab, plus their full country guides. 133 of 143 countries have at least one link. Data in `site/refs.js`, method in `scripts/refs/README.md`.
+- **Publishing:** GitHub Pages publishes from `main` only. `main`'s Pages workflow builds the site from both branches (`main`'s `site/` at the root, this branch's `site/` under `/new/`). On this branch, `.github/workflows/publish-new-version.yml` asks `main` to rebuild after every change to `site/`. Both versions share the browser's saved Practice and Study progress, as they are on the same site.
 
 ## What's new (November 2026)
 - **New layout:** the header holds only the title, centred. A sidebar on the left holds the search line (Decode), the views (Globe, Study, Look-alikes, Table, Practice), the Right / Left filter, a GeoGuessr link and About & help. Search suggestions open wider than the sidebar, over the map. On phones the sidebar turns into rows under the title.
@@ -51,14 +51,13 @@ The New Version Explorer is a separate site with its own files: GeoGuessr colour
 ## Repository layout
 | Folder | What is in it |
 |---|---|
-| `site/` | The original explorer: a static website, no build step |
-| `site-new/` | The New Version Explorer (published under `/new/`): its own full copy of the site, plus `refs.js` for the real-photo links |
+| `site/` | The New Version Explorer: a static website, no build step, plus `refs.js` for the real-photo links (published under `/new/`) |
 | `data/csv/` | The source tables (countries, clues, languages, regions, route numbering) |
 | `scripts/routes/` | Builds `site/routes.js`, the route numbering maps |
 | `scripts/meta/` | Builds `site/data.js` from the sheet tables (`build_data.py`). `americas_2026_11.py` and `africa_2026_11.py` hold the Americas and Africa clue text. The pole and bollard specs are in `geocoach_2026_11.py`, `top50_2026_11.py` and `all_gaps_2026_11.py`; run them in that order, then `build_data.py`. `meta_extra.json` holds the look-alike pairs and camera notes |
 | `scripts/borders/` | Builds the country and region outlines (`site/geo.js`, `world.js`, `regions.js`); after any change to `geo.js`, run `node scripts/borders/make_geo_lite.cjs site` to rebuild `site/geo_lite.js` |
 | `docs/cheatsheets/` | Beginner, Amateur and Pro cheatsheets (PDF) |
-| `.github/workflows/` | Publishes `site/` to GitHub Pages |
+| `.github/workflows/` | `publish-new-version.yml`: asks `main` to rebuild the site when this branch's `site/` changes |
 
 ## Run it locally
 ```
