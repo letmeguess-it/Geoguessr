@@ -22,6 +22,7 @@ https://letmeguess-it.github.io/Geoguessr/
 
 ## What's new (November 2026)
 - **New layout:** the header holds only the title, centred. A sidebar on the left holds the search line (Decode), the views (Globe, Study, Look-alikes, Table, Practice), the Right / Left driving-side filter and About & help. Search suggestions open wider than the sidebar, over the map. On phones the sidebar turns into rows under the title.
+- **GitHub link** in the sidebar (under Table) opens this repository in a new tab. The globe now opens facing Europe and Asia together instead of looking down on Europe.
 - **Start screen:** the site opens on three ways in (Decode a sign, the study path, Practice) with your saved progress, plus a random country or look-alike pair. The title "World Meta Explorer" brings you back to it from anywhere.
 - **Compare:** two countries side by side, with every row (plate, language, poles, bollards, road lines, signs, street words, letters, houses, camera) marked Same or Differs, and a "Differences only" switch. Open it with ⇄ on a Key Card, Compare on a look-alike pair, after a wrong Practice answer, or by Shift-clicking a second country.
 - **Links and Back:** the address bar now holds the view, the open country, the comparison, the search and the driving-side filter (for example `#globe/jp?vs=jp,kr&side=l`), so any state can be shared, and the browser's Back and Forward buttons step through views, countries and comparisons.

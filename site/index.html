@@ -66,6 +66,8 @@ h1{font-family:var(--serif);font-weight:400;font-size:1.35rem;margin:0;letter-sp
 .tab[aria-selected="true"]{background:var(--surface-2);color:var(--text);font-weight:600}
 .tab[aria-selected="true"]::before{content:"";position:absolute;left:-10px;top:7px;bottom:7px;width:3px;border-radius:0 3px 3px 0;background:var(--s1)}
 .tab[aria-selected="true"] svg{opacity:1;color:var(--s1)}
+.tab-link{text-decoration:none}
+.tab-link .ext{margin-left:auto;font-size:.8rem;color:var(--muted)}
 .ib{width:28px;height:28px;border:1px solid var(--line-2);background:var(--surface);border-radius:8px;cursor:pointer;display:inline-grid;place-items:center;line-height:1;padding:0;flex:none}
 .ib:hover{background:var(--surface-3)}
 .about{position:absolute;left:calc(100% + 8px);bottom:10px;width:min(330px,92vw);background:var(--pop);border:1px solid var(--line-2);border-radius:12px;padding:10px 12px;box-shadow:var(--shadow);font-size:.8rem;color:var(--text-2);line-height:1.45;z-index:50}
@@ -447,6 +449,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
   .tabs{flex-direction:row;flex:1 1 100%;background:var(--surface-2);padding:3px;border-radius:9px;border:1px solid var(--line)}
   .tab{flex:1 1 auto;justify-content:center;padding:4px 4px;font-size:.8rem;min-width:0;gap:0}
   .tab svg{display:none}
+  .tab-link{flex:0 0 auto;padding:4px 8px}.tab-link span{display:none}.tab-link svg{display:block;width:16px;height:16px}
   .tab[aria-selected="true"]{background:var(--surface);box-shadow:0 1px 2px rgb(0 0 0/.14)}
   .tab[aria-selected="true"]::before{display:none}
   .sgrp{display:flex;align-items:center;gap:8px}
@@ -503,6 +506,6 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 <script src="clues_world.js?v=2026-11-24a"></script>
 <script src="search.js?v=2026-11-24a"></script>
 <script src="globe.js?v=2026-11-24a"></script>
-<script src="app.js?v=2026-11-30f"></script>
+<script src="app.js?v=2026-11-30g"></script>
 </body>
 </html>
