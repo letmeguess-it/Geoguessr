@@ -515,39 +515,45 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 
 /* tablets: a narrower sidebar */
 @media (max-width: 1080px){ .side{width:232px} }
-/* phones: no room for a sidebar, so the views, the driving-side chips and About become rows under the search line */
+/* phones: one tab at a time. A row of tabs that slides sideways (views, GitHub, Sign in, GeoGuessr, About), then one line with
+   the search and the driving-side switch; the rest of the screen is the open view, with the Key Card as a sheet at the bottom */
+.kc-tab-ph{display:none}
 @media (max-width: 760px){
-  h1{font-size:1.15rem}
-  .sbar{flex:1 1 100%}
-  .sug{position:static;width:100%;margin-top:6px;max-height:38dvh;box-shadow:none} /* phones: in the flow, so it pushes the views down instead of covering them */
-  .body{flex-direction:column}
-  .side{width:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:6px 8px;border-right:0;border-bottom:1px solid var(--line)}
-  .tabs{flex-direction:row;flex:1 1 100%;background:var(--surface-2);padding:3px;border-radius:9px;border:1px solid var(--line)}
-  .tab{flex:1 1 auto;justify-content:center;padding:4px 4px;font-size:.8rem;min-width:0;gap:0}
-  .tab svg{display:none}
-  .tab-link{flex:0 0 auto;padding:4px 8px}.tab-link span{display:none}.tab-link svg{display:block;width:16px;height:16px}
-  .tab[aria-selected="true"]{background:var(--surface);box-shadow:0 1px 2px rgb(0 0 0/.14)}
-  .tab[aria-selected="true"]::before{display:none}
-  .fgrp{gap:6px;padding:0}
-  .gg{padding:4px 8px;border-radius:999px;gap:6px}.gg small,.gg .ext{display:none}.gg svg{width:18px;height:18px}.gg b{font-size:.78rem}
-  .sbar{order:0}.tabs{order:1}.fgrp{order:2}.sgn{order:3;margin-top:0;position:static}.gg{order:4}.abt{order:5}
-  .refs{order:6;flex:1 1 100%;max-height:22dvh;border-top:1px solid var(--line);padding-top:6px}
-  .refs-sub{display:none}
-  .sgn-b{width:auto;height:30px;padding:0 8px;border-radius:999px}.sgn-t{display:none}.sgn-b svg{width:16px;height:16px}
-  .sgn-pop{left:8px;right:8px;top:calc(100% + 6px);bottom:auto;width:auto}
-  .ttl{height:44px;font-size:1.2rem}.ttl .hico{width:20px;height:20px}.stage.on-globe #view{top:44px}.stage.shrink .ttl{right:0}
+  .body{flex-direction:column;overflow-x:hidden}
+  .side{width:auto;min-width:0;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;padding:0 10px 8px;border-right:0;border-bottom:1px solid var(--line)}
+  .mslide{order:0;flex:0 0 calc(100% + 20px);min-width:0;display:flex;align-items:center;gap:2px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;margin:0 -10px;padding:6px 10px 0;border-bottom:1px solid var(--line);-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+  .mslide::-webkit-scrollbar{display:none}
+  .tabs{flex:none;flex-direction:row;gap:2px}
+  .tab,.mslide>.sgn,.mslide>.gg,.mslide>.abt{flex:none;scroll-snap-align:start}
+  .tab{padding:9px 12px 11px;font-size:.9rem;gap:7px;border-radius:9px 9px 0 0}
+  .tab svg{display:block;width:17px;height:17px}
+  .tab[aria-selected="true"]{background:transparent;box-shadow:none}
+  .tab[aria-selected="true"]::before{left:10px;right:10px;top:auto;bottom:0;width:auto;height:3px;border-radius:3px 3px 0 0}
+  .tab-link span{display:inline}.tab-link .ext{margin-left:2px}
+  .sbar{order:1;flex:1 1 160px;min-width:0}
+  .sug{position:static;width:100%;margin-top:6px;max-height:38dvh;box-shadow:none} /* phones: in the flow, so it pushes the view down instead of covering it */
+  .fgrp{order:2;flex:none;gap:6px;padding:0}
+  .fgrp>svg{display:none}
   .dchips{flex:none}
-  .dchip{padding:3px 9px;gap:5px}
-  .abt{margin:0 0 0 auto;padding:2px}
-  .abt-t{display:none}
+  .dchip{padding:4px 9px;gap:5px}
+  .dchip .n{display:none}
+  .sgn{margin:0 0 0 6px;position:static}
+  .sgn-b{width:auto;height:32px;padding:0 10px;border-radius:999px;font-size:.8rem;gap:6px}.sgn-b svg{width:16px;height:16px}
+  .sgn-pop{left:8px;right:8px;top:calc(100% + 6px);bottom:auto;width:auto}
+  .gg{margin-left:6px;padding:5px 10px;border-radius:999px;gap:6px}.gg small,.gg .ext{display:none}.gg svg{width:16px;height:16px}.gg b{font-size:.74rem}
+  .abt{margin:0 0 0 6px;padding:2px}
+  .abt-t{display:inline;font-size:.85rem}
   .about{position:absolute;left:8px;right:8px;top:calc(100% + 6px);bottom:auto;width:auto;max-height:65dvh;overflow:auto;z-index:70}
+  #refs{display:none!important} /* phones: Real photos is the Key Card's Photos tab */
+  .kc-tab-ph{display:block}
+  .kc-p{padding:6px 2px 4px;border:0;margin:0;overflow:visible}
+  .ttl{display:none!important}.stage.on-globe #view{top:0}
   /* the Key Card never takes more than about half the screen, so the selected country stays in view above it; longer cards scroll inside */
   .card{position:fixed;left:0;right:0;top:auto;bottom:0;width:auto;height:auto;max-height:55vh;max-height:55dvh;border-radius:16px 16px 0 0;transform:translateY(105%);z-index:40}
   .card.open{transform:none}
   .stage.shrink #view{right:0}
 }
-@media (max-width: 520px){ .gg{padding:6px;border-radius:50%} .gg .tl2{display:none} }
-@media (max-width: 430px){ .dchip .n{display:none} .dchip{padding:3px 7px 3px 6px} .slab{display:none} }
+@media (max-width: 430px){ .dchip{padding:4px 8px} .slab{display:none} }
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
 </head>
