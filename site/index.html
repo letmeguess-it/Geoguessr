@@ -202,7 +202,13 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .sbox{position:relative;min-width:0}
 .sico{position:absolute;left:10px;top:16px;transform:translateY(-50%);width:15px;height:15px;color:var(--muted);pointer-events:none}
 .sin{width:100%;height:32px;border:1px solid var(--line-2);border-radius:9px;background:var(--surface);color:var(--text);padding:0 34px 0 32px;font:inherit}
-.sx{position:absolute;right:4px;top:16px;transform:translateY(-50%);width:26px;height:26px;border:0;background:transparent}
+.sacts{position:absolute;right:4px;top:16px;transform:translateY(-50%);display:flex;align-items:center;gap:2px}
+.sx{width:26px;height:26px;border:0;background:transparent}
+.scl{border:1px solid var(--line-2);background:var(--surface-2);color:var(--text-2);border-radius:7px;padding:0 8px;height:24px;font-size:.74rem;font-weight:600;cursor:pointer}
+.scl:hover{color:var(--text);border-color:var(--text-2)}
+.scl[hidden]{display:none}
+.sbox:has(.scl:not([hidden])) .sin{padding-right:62px}
+.sbox:has(.scl:not([hidden])):has(.sx:not([hidden])) .sin{padding-right:88px}
 .sx[hidden]{display:none}
 .sres{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:.78rem;color:var(--text-2);min-width:0;padding:0 2px}
 .sres[hidden]{display:none}
@@ -479,7 +485,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
     <div class="sbar" id="sbar" role="search">
     <div class="sbox" id="sbox"><svg class="sico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 10l4.2 4.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
       <input class="sin" id="sq" type="text" role="combobox" aria-expanded="false" aria-controls="ssug" aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search a sign or country" aria-label="Decode text from a sign: a street, route, region, town, letters, script, domain or country name. Matching countries, regions and towns light up on the globe.">
-      <button class="ib sx" id="sx" aria-label="Clear" title="Clear (Esc)" hidden>✕</button>
+      <span class="sacts"><button class="ib sx" id="sx" aria-label="Clear the search" title="Clear the search" hidden>✕</button><button class="scl" id="scl" type="button" aria-label="Close suggestions" title="Close suggestions (Esc)" hidden>Close</button></span>
       <ul class="sug" id="ssug" role="listbox" hidden></ul></div>
     <div class="sres" id="sres" aria-live="polite" hidden></div>
     </div>
@@ -507,6 +513,6 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 <script src="clues_world.js?v=2026-11-24a"></script>
 <script src="search.js?v=2026-11-24a"></script>
 <script src="globe.js?v=2026-11-24a"></script>
-<script src="app.js?v=2026-11-30h"></script>
+<script src="app.js?v=2026-11-30i"></script>
 </body>
 </html>

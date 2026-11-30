@@ -880,17 +880,17 @@ function twinsOf(c) { return TW.filter((t) => t.a === c || t.b === c).map((t) =>
 /* ---------- SEARCH LINE (Decode): type what you read, the globe lights up the countries it could be ---------- */
 let searchSet = null, searchReapply = null;
 function mountSearch() {
-  const inp = $('#sq'), xb = $('#sx'), ul = $('#ssug'), res = $('#sres');
+  const inp = $('#sq'), xb = $('#sx'), ul = $('#ssug'), res = $('#sres'), cl = $('#scl');
   const EX = [['Kungsgatan', 'Swedish street word'], ['ß', 'German letter'], ['M25', 'route code'], ['.pl', 'country domain'], ['Tyrol', 'region'], ['Innsbruck', 'town'], ['Neustadt', 'a town name found in many places'], ['Rruga', 'Albanian street'],
     ['Jalan', 'Indonesian street word'], ['ถนน', 'Thai for street'], ['0361', 'phone area code'], ['Kerala', 'Indian state'], ['Mombasa', 'town in Kenya'], ['Рио', 'Cyrillic letters']];
   const tryList = () => EX.map(([k, m]) => { const r = CLUES.decode(k); return {type: 'try', k, m, cs: r ? r.items.filter((x) => x.strong || r.mode === 'script').map((x) => x.code) : []}; });
   let sug = [], act = -1, cur = null, ft = 0;
   const flag = (c) => `<span class="fl">${c.flag}</span>`;
-  function closeSug() { sug = []; act = -1; ul.hidden = true; inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); }
+  function closeSug() { sug = []; act = -1; ul.hidden = true; cl.hidden = true; inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); }
   function drawSug() {
     if (document.activeElement !== inp) { closeSug(); return; }
     sug = inp.value.trim() ? CLUES.suggest(inp.value) : tryList(); act = -1; inp.removeAttribute('aria-activedescendant');
-    ul.hidden = !sug.length; inp.setAttribute('aria-expanded', String(!!sug.length));
+    ul.hidden = !sug.length; cl.hidden = !sug.length; inp.setAttribute('aria-expanded', String(!!sug.length));
     ul.innerHTML = sug.map((e, i) => { const cs = e.cs.map((x) => BYC.get(x)).filter(Boolean); return `<li role="option" id="so${i}" data-i="${i}" aria-selected="false"><span class="ty">${esc(e.type === 'try' ? 'Try' : (CLUES.TYPE_LABEL[e.type] || e.type))}</span><b class="k">${esc(e.k)}</b><span class="m">${esc(e.m || '')}</span><span class="fls">${cs.slice(0, 4).map(flag).join('')}${cs.length > 4 ? `<span class="more">+${cs.length - 4}</span>` : ''}</span></li>`; }).join('');
   }
   function mark(i) { act = i; [...ul.children].forEach((li, k) => li.setAttribute('aria-selected', String(k === i))); if (i >= 0) { inp.setAttribute('aria-activedescendant', 'so' + i); ul.children[i].scrollIntoView({block: 'nearest'}); } else inp.removeAttribute('aria-activedescendant'); }
@@ -902,7 +902,7 @@ function mountSearch() {
     if (ts.length > 1) { const n = new Set(ts.map((t) => t.code)).size; return `${ts[0].name}: ${ts.length} places` + (n > 1 ? ` in ${n} countries` : ` in ${ts[0].sub.split(', ').pop()}`); }
     return rs.length === 1 ? `${rs[0].name} · region of ${rs[0].sub}` : `${rs[0].name} and ${rs.length - 1} more regions`;
   }
-  function apply() {
+  function apply(quiet) { // quiet: a background refresh (the town index arrived), which must not switch the view
     xb.hidden = !inp.value; S.q = inp.value;
     const r = CLUES.decode(inp.value); cur = null;
     let focus = [], pl = null;
@@ -922,13 +922,14 @@ function mountSearch() {
       if (r.mode !== 'script') focus = [...S.hl];
     }
     if (inp.value.trim()) S.landing = false;
-    if (S.view !== 'globe') setView('globe'); else refresh();
+    if (S.view !== 'globe' && !quiet) setView('globe'); else refresh();
+    if (quiet && S.view !== 'globe') return;
     clearTimeout(ft); ft = setTimeout(() => { if (VIEW && VIEW.focusOn) VIEW.focusOn(focus, pl); }, 350);
   }
   function choose(i) { const e = sug[i]; if (!e) return; inp.value = e.type === 'try' ? e.k : CLUES.complete(inp.value, e); closeSug(); apply(); }
   function setText(t) { if (t) loadPlaces(); inp.value = t; closeSug(); apply(); }
   searchSet = setText;
-  searchReapply = () => { if (inp.value) apply(); else drawSug(); }; // runs once the region and town files have arrived
+  searchReapply = () => { if (inp.value) apply(true); else drawSug(); }; // runs once the region and town files have arrived
   inp.addEventListener('input', () => { drawSug(); apply(); });
   inp.addEventListener('focus', drawSug);
   inp.addEventListener('blur', closeSug);
@@ -947,6 +948,13 @@ function mountSearch() {
   ul.addEventListener('mousedown', (e) => e.preventDefault()); // keep the caret in the box
   ul.addEventListener('click', (e) => { const li = e.target.closest('li'); if (li) { choose(+li.dataset.i); inp.focus(); } });
   xb.onclick = () => { setText(''); inp.focus(); };
+  // Close: hides the suggestions but keeps what was typed; clicking the box again brings them back
+  cl.addEventListener('mousedown', (e) => e.preventDefault());
+  cl.onclick = () => closeSug();
+  inp.addEventListener('click', () => { if (ul.hidden) drawSug(); });
+  // a press anywhere outside the search box (the globe, the map, the sidebar, the page) closes the suggestions. The globe's
+  // drag handler stops the input from losing focus, so blur alone is not enough; listen early, before it can.
+  document.addEventListener('pointerdown', (e) => { if (!ul.hidden && !e.target.closest('#sbox')) closeSug(); }, true);
   res.addEventListener('click', (e) => { const b = e.target.closest('[data-n]'); if (b) pick(b.dataset.n); });
 }
 // Region names (regions.js, 1 MB) and towns (places.js, 4 MB) are only fetched when needed: region names when a country is
