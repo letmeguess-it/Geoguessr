@@ -252,6 +252,7 @@ function mountView() {
   if (VIEW && VIEW.destroy) VIEW.destroy();
   const host = $('#view'); host.innerHTML = ''; hideTip();
   host.classList.toggle('fill', S.view === 'globe'); host.scrollTop = 0;
+  $('#stage').classList.toggle('on-globe', S.view === 'globe');
   VIEW = ({globe: mountGlobe, study: mountStudy, 'look-alikes': mountTwins, table: mountTable, practice: mountPractice}[S.view])(host);
   renderCard();
   syncChrome();
@@ -982,6 +983,17 @@ function loadPlaces() {
   }).catch(() => {}).then(() => GEO.loadFull());
 }
 
+
+/* ---------- sign-in placeholder ---------- */
+// Not wired to Google yet: the button only explains what sign-in will do. Progress stays in localStorage (see README, Known gaps).
+(() => {
+  const b = document.getElementById('sgn'), pop = document.getElementById('sgn-pop');
+  if (!b || !pop) return;
+  const set = (on) => { pop.hidden = !on; b.setAttribute('aria-expanded', on); };
+  b.onclick = (e) => { e.stopPropagation(); set(pop.hidden); };
+  document.addEventListener('click', (e) => { if (!pop.hidden && !pop.contains(e.target)) set(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
+})();
 
 /* ---------- study path ---------- */
 // The order to learn the meta in, following the Beginner, Amateur and Pro cheatsheets: read the signs first, then the roadside,
