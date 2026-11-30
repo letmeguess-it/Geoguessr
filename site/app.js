@@ -21,6 +21,18 @@ const BY = new Map(C.map((c) => [c.n, c]));
 const find = (n) => BY.get(n) || C.find((c) => c.short === n);
 const TW = D.twins.map(([a, b, k, t]) => ({a: find(a), b: find(b), k, t})).filter((t) => t.a && t.b);
 const labelName = (n) => LABEL[n] || SHORT(n);
+// continents (from Plonk It's guide index) and the 50 most-played countries; used by Look-alikes, Practice and Study
+const REGIONS = {
+  Europe: 'ax al ad at by be ba bg hr cy cz dk ee fo fi fr de gi gr hu is ie im it je xk lv li lt lu mt mc me nl mk no pl pt ro ru sm rs sk si es sj se ch tr ua uk',
+  Asia: 'af am bd bt io kh cn ge hk in id iq il jp jo kz kg la lb mo my mv mn np om pk ps ph qa sg kr lk tw th ae vn',
+  Africa: 'bw eg sz gh ke ls mg ml na ng re rw st sn za tz tn ug',
+  Americas: 'ar aw bz bm bo br ca cl co cr cw do ec fk gl gt mq mx pa py pe pr pm gs us vi uy',
+  Oceania: 'as aq au cx cc gu nz mp pn vu'};
+const REGION_BY = new Map(); Object.entries(REGIONS).forEach(([r, l]) => l.split(' ').forEach((d) => REGION_BY.set(d, r)));
+const regionOf = (c) => (c.n === 'Midway Atoll' ? 'Oceania' : REGION_BY.get(c.dom.slice(1)) || 'Other');
+// the 50 most-played countries (community country-streak frequency log), for the "Top 50" filter
+const TOP50 = new Set('hu de au ca ar mx pl th bg ro sg no ru jp es fi za it us at br nl se nz uk lt cz fr pt dk ch my id lv be ie cl il hr kr is ee tr pe gr sk gh co rs bw'.split(' '));
+const isTop50 = (c) => c.n !== 'Midway Atoll' && TOP50.has(c.dom.slice(1));
 const BYC = new Map(C.map((c) => [c.code, c]));
 CLUES.init(C);
 
@@ -178,7 +190,7 @@ const swHTML = (cat) => `<span class="sw ${cat ? `h${cat.hue} p${cat.pat}` : 'nd
 
 /* ---------- state ---------- */
 const S = {view: 'globe', sel: null, hover: null, drive: null, tsort: {col: 0, dir: 1}, q: '', hl: null, hw: null, hlq: '', why: null, hp: null}; // hp: the regions and towns a search points to // hl: countries a search points to, hw: weaker matches
-const VIEWS = [['globe', 'Globe'], ['look-alikes', 'Look-alikes'], ['table', 'Table'], ['practice', 'Practice']];
+const VIEWS = [['globe', 'Globe'], ['study', 'Study'], ['look-alikes', 'Look-alikes'], ['table', 'Table'], ['practice', 'Practice']];
 const sideOf = (c) => (c.side === 'L' ? 'L' : 'R');
 const matches = (c) => !S.drive || sideOf(c) === S.drive;
 const level = (c) => (!matches(c) ? 0 : !S.hl ? 2 : S.hl.has(c.n) ? 2 : (S.hw && S.hw.has(c.n)) ? 1 : 0); // 2 full, 1 half, 0 dimmed
@@ -196,6 +208,7 @@ function buildChrome() {
   $('#drive').innerHTML = `<button class="dchip" data-d="R" style="--c:var(--s1)" aria-pressed="false" title="Show only right-hand traffic"><i></i>Right <span class="n">${nR}</span></button><button class="dchip" data-d="L" style="--c:var(--s2)" aria-pressed="false" title="Show only left-hand traffic"><i></i>Left <span class="n">${nL}</span></button>`;
   $('#about').innerHTML = `<p><b>How to use</b>: drag the globe, zoom with + / − or Ctrl/⌘ + scroll, click a country to open its Key Card. Hover a drawing in the card for the details.</p>
     <p>Blue countries drive on the right, orange on the left. Grey land is not on the sheet. Click a country and, once it is big enough on screen, its regions appear: hover one to see its name, ISO code and phone area codes. Type something you read (a street word, letter, route, region, town, phone area code or .domain) in the search line and the countries it could be light up on the globe. A region gets its outline and a town gets a dot. Press / to jump to the search line.</p>
+    <p><b>Study</b> is a learning path in ten steps, from driving side and scripts to poles, bollards and look-alike pairs; each step opens the matching drill. <b>Look-alikes</b> lists the confusable pairs for every continent.</p>
     <p><b>Practice</b> quizzes you on the clues: a pole, bollard, plate, road-line drawing or a language sample, and four countries to choose from (keys 1 to 4, Enter for the next one). Wrong options are look-alikes and neighbours. Questions you miss come back sooner; progress is saved in this browser only.</p>
     <p>Data: your Geoguessr learning sheet (${C.length} countries, snapshot ${esc(D.snapshot)}) and the Beginner, Amateur and Pro cheatsheets. Script and plate groupings are derived from those sheets. Borders: Natural Earth (public domain). Regions: Natural Earth and geoBoundaries (CC BY 4.0), brought up to the current provinces and matched to the sheet's region list. Towns: GeoNames (CC BY 4.0). Flags: country-flag-icons (MIT). Flags and clue drawings are simplified.</p>`;
 }
@@ -223,7 +236,7 @@ function mountView() {
   if (VIEW && VIEW.destroy) VIEW.destroy();
   const host = $('#view'); host.innerHTML = ''; hideTip();
   host.classList.toggle('fill', S.view === 'globe'); host.scrollTop = 0;
-  VIEW = ({globe: mountGlobe, 'look-alikes': mountTwins, table: mountTable, practice: mountPractice}[S.view])(host);
+  VIEW = ({globe: mountGlobe, study: mountStudy, 'look-alikes': mountTwins, table: mountTable, practice: mountPractice}[S.view])(host);
   renderCard();
   syncChrome();
   if (VIEW.update) VIEW.update();
@@ -727,53 +740,78 @@ function mountTable(host) {
 }
 
 /* ---------- LOOK-ALIKES ---------- */
-const KIND_LABEL = {script: 'Script & words', plate: 'Number plates', boll: 'Bollards', pole: 'Utility poles', road: 'Road lines'};
+const KIND_LABEL = {script: 'Script & words', plate: 'Number plates', boll: 'Bollards', pole: 'Utility poles', road: 'Road lines', car: 'Google car'};
+let TW_REGION = null; // the continent chosen in Look-alikes, kept while the page is open
 function mountTwins(host) {
-  host.innerHTML = `<div class="gview"><svg id="gsvg" viewBox="0 0 900 720" role="img" aria-label="Network of look-alike countries"></svg><div class="pairbox" id="pairbox"></div></div>`;
-  const GW = 900, GH = 720;
-  const nodesMap = new Map();
-  TW.forEach((t) => { [t.a, t.b].forEach((c) => { if (!nodesMap.has(c.n)) nodesMap.set(c.n, {id: c.n, c}); }); });
-  const nodes = [...nodesMap.values()];
-  const links = TW.map((t, i) => ({source: t.a.n, target: t.b.n, t, i}));
-  const sim = d3.forceSimulation(nodes)
-    .force('link', d3.forceLink(links).id((d) => d.id).distance(78).strength(0.75))
-    .force('charge', d3.forceManyBody().strength(-420))
-    .force('collide', d3.forceCollide(36))
-    .force('x', d3.forceX(GW / 2).strength(0.1)).force('y', d3.forceY(GH / 2).strength(0.13))
-    .stop();
-  for (let i = 0; i < 500; i++) { sim.tick(); nodes.forEach((n) => { n.x = Math.max(40, Math.min(GW - 40, n.x)); n.y = Math.max(34, Math.min(GH - 46, n.y)); }); }
-  const svg = d3.select('#gsvg');
-  const gE = svg.append('g'), gN = svg.append('g');
-  const eg = gE.selectAll('g').data(links).join('g');
-  const line = eg.append('line').attr('class', 'edge');
-  eg.append('line').attr('class', 'edge-hit');
-  const place = () => { eg.selectAll('line').attr('x1', (d) => d.source.x).attr('y1', (d) => d.source.y).attr('x2', (d) => d.target.x).attr('y2', (d) => d.target.y); ng.attr('transform', (d) => `translate(${d.x},${d.y})`); };
-  const ng = gN.selectAll('g').data(nodes).join('g').attr('class', 'nodeg').attr('tabindex', 0).attr('role', 'button').attr('aria-label', (d) => d.c.short);
-  ng.append('circle').attr('class', 'ring').attr('r', 19);
-  ng.each(function (d) {
-    const id = 'fc' + d.c.code;
-    const g = d3.select(this);
-    g.append('clipPath').attr('id', id).append('circle').attr('r', 16);
-    g.append('image').attr('href', flagUri(d.c)).attr('x', -22).attr('y', -16).attr('width', 44).attr('height', 32).attr('clip-path', `url(#${id})`).attr('preserveAspectRatio', 'xMidYMid slice');
-    g.append('text').attr('y', 32).text(labelName(d.c.n));
-  });
-  place();
+  const order = ['Europe', 'Asia', 'Africa', 'Americas', 'Oceania', 'All'];
+  const inR = (t, r) => r === 'All' || regionOf(t.a) === r || regionOf(t.b) === r;
+  const count = (r) => TW.filter((t) => inR(t, r)).length;
+  if (!TW_REGION) { const sc = S.sel && find(S.sel); TW_REGION = sc && count(regionOf(sc)) ? regionOf(sc) : 'Europe'; }
+  host.innerHTML = `<div class="twv">
+    <div class="tw-bar" role="group" aria-label="Continent">${order.map((r) => `<button class="chip tw-r" data-r="${r}" aria-pressed="false">${r}<span class="n">${count(r)}</span></button>`).join('')}</div>
+    <div class="tw-main"><div class="tw-graph"><svg id="gsvg" role="img" aria-label="Network of look-alike countries"></svg><div class="tw-hint">Hover a line or a pair to compare. Click a flag for its Key Card; drag flags to untangle.</div></div>
+    <div class="tw-list" id="twlist"></div></div></div>`;
+  const list = $('#twlist', host), svgEl = $('#gsvg', host);
+  let pinned = null, sel = null, line = null, ng = null;
   const flagBox = (c) => `<span class="fl" style="width:22px;height:15px">${c.flag}</span>`;
-  const showPair = (t) => {
-    $('#pairbox').innerHTML = t
-      ? `<b>${flagBox(t.a)}${esc(t.a.short)} <span class="muted">↔</span> ${flagBox(t.b)}${esc(t.b.short)} <span class="kind">${esc(KIND_LABEL[t.k] || t.k)}</span></b><p>${esc(t.t)}</p>`
-      : 'Hover a line to see how two look-alikes differ. Drag flags to untangle.';
-  };
-  let pinned = null;
-  eg.on('pointerenter', (e, d) => { line.classed('on', (x) => x === d); showPair(d.t); })
-    .on('pointerleave', () => { line.classed('on', (x) => pinned === x); showPair(pinned && pinned.t); })
-    .on('click', (e, d) => { pinned = d; line.classed('on', (x) => x === d); showPair(d.t); });
-  ng.on('click', (e, d) => pick(d.c.n)).on('keydown', (e, d) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(d.c.n); } });
-  ng.call(d3.drag().on('start', (e, d) => { d.fx = d.x; d.fy = d.y; }).on('drag', (e, d) => { d.x = d.fx = Math.max(24, Math.min(GW - 24, e.x)); d.y = d.fy = Math.max(24, Math.min(GH - 30, e.y)); place(); }).on('end', (e, d) => { d.fx = d.fy = null; }));
-  function update() {
-    ng.classed('off', (d) => !matches(d.c)).classed('sel', (d) => S.sel === d.c.n);
-    if (!pinned) showPair(null);
+  function build() {
+    host.querySelectorAll('.tw-r').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.r === TW_REGION)));
+    const pairs = TW.filter((t) => inR(t, TW_REGION));
+    list.innerHTML = pairs.map((t, i) => `<button class="tw-row" data-i="${i}"><span class="tw-pr">${flagBox(t.a)}<b>${esc(t.a.short)}</b><span class="muted">↔</span>${flagBox(t.b)}<b>${esc(t.b.short)}</b><span class="kind">${esc(KIND_LABEL[t.k] || t.k)}</span></span><span class="tw-tx">${esc(t.t)}</span></button>`).join('');
+    const box = svgEl.getBoundingClientRect();
+    const GW = Math.max(320, box.width || 900), GH = Math.max(300, box.height || 600);
+    svgEl.setAttribute('viewBox', `0 0 ${GW} ${GH}`);
+    const nodesMap = new Map();
+    pairs.forEach((t) => { [t.a, t.b].forEach((c) => { if (!nodesMap.has(c.n)) nodesMap.set(c.n, {id: c.n, c}); }); });
+    const nodes = [...nodesMap.values()];
+    const links = pairs.map((t, i) => ({source: t.a.n, target: t.b.n, t, i}));
+    const dense = nodes.length > 40;
+    const sim = d3.forceSimulation(nodes)
+      .force('link', d3.forceLink(links).id((d) => d.id).distance(dense ? 62 : 80).strength(0.75))
+      .force('charge', d3.forceManyBody().strength(dense ? -260 : -420))
+      .force('collide', d3.forceCollide(dense ? 30 : 36))
+      .force('x', d3.forceX(GW / 2).strength(0.1)).force('y', d3.forceY(GH / 2).strength(0.13))
+      .stop();
+    for (let i = 0; i < 500; i++) { sim.tick(); nodes.forEach((n) => { n.x = Math.max(30, Math.min(GW - 30, n.x)); n.y = Math.max(26, Math.min(GH - 36, n.y)); }); }
+    const svg = d3.select(svgEl); svg.selectAll('*').remove();
+    const gE = svg.append('g'), gN = svg.append('g');
+    const eg = gE.selectAll('g').data(links).join('g');
+    line = eg.append('line').attr('class', 'edge');
+    eg.append('line').attr('class', 'edge-hit');
+    ng = gN.selectAll('g').data(nodes).join('g').attr('class', 'nodeg').attr('tabindex', 0).attr('role', 'button').attr('aria-label', (d) => d.c.short);
+    const place = () => { eg.selectAll('line').attr('x1', (d) => d.source.x).attr('y1', (d) => d.source.y).attr('x2', (d) => d.target.x).attr('y2', (d) => d.target.y); ng.attr('transform', (d) => `translate(${d.x},${d.y})`); };
+    ng.append('circle').attr('class', 'ring').attr('r', 19);
+    ng.each(function (d) {
+      const id = 'fc' + d.c.code;
+      const g = d3.select(this);
+      g.append('clipPath').attr('id', id).append('circle').attr('r', 16);
+      g.append('image').attr('href', flagUri(d.c)).attr('x', -22).attr('y', -16).attr('width', 44).attr('height', 32).attr('clip-path', `url(#${id})`).attr('preserveAspectRatio', 'xMidYMid slice');
+      g.append('text').attr('y', 32).text(labelName(d.c.n));
+    });
+    place();
+    const rows = [...list.children];
+    const hi = (d) => {
+      line.classed('on', (x) => x === d);
+      ng.classed('pair', (n) => !!d && (n.c === d.t.a || n.c === d.t.b));
+      rows.forEach((r) => r.classList.toggle('on', !!d && +r.dataset.i === d.i));
+    };
+    sel = (d, scroll) => { pinned = d; hi(d); if (d && scroll) rows[d.i].scrollIntoView({block: 'nearest', behavior: 'smooth'}); };
+    eg.on('pointerenter', (e, d) => hi(d)).on('pointerleave', () => hi(pinned)).on('click', (e, d) => sel(d, true));
+    rows.forEach((r) => {
+      const d = links[+r.dataset.i];
+      r.onpointerenter = () => hi(d); r.onpointerleave = () => hi(pinned); r.onclick = () => sel(d);
+    });
+    ng.on('click', (e, d) => pick(d.c.n)).on('keydown', (e, d) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(d.c.n); } });
+    ng.call(d3.drag().on('start', (e, d) => { d.fx = d.x; d.fy = d.y; }).on('drag', (e, d) => { d.x = d.fx = Math.max(24, Math.min(GW - 24, e.x)); d.y = d.fy = Math.max(24, Math.min(GH - 30, e.y)); place(); }).on('end', (e, d) => { d.fx = d.fy = null; }));
+    pinned = null;
+    update();
   }
+  host.querySelectorAll('.tw-r').forEach((b) => { b.onclick = () => { TW_REGION = b.dataset.r; build(); }; });
+  function update() {
+    if (!ng) return;
+    ng.classed('off', (d) => !matches(d.c)).classed('sel', (d) => S.sel === d.c.n);
+  }
+  requestAnimationFrame(build);
   return {update};
 }
 
@@ -876,21 +914,100 @@ function loadPlaces() {
 }
 
 
+/* ---------- study path ---------- */
+// The order to learn the meta in, following the Beginner, Amateur and Pro cheatsheets: read the signs first, then the roadside,
+// then split the hard pairs. Each step opens a Practice drill (with its filters set) or another view; mastery comes from
+// the Practice boxes, "done" ticks are kept in this browser only.
+const SKEY = 'geo.study.v1';
+const sLoad = () => { try { return JSON.parse(localStorage.getItem(SKEY)) || {}; } catch (e) { return {}; } };
+const sSave = (m) => { try { localStorage.setItem(SKEY, JSON.stringify(m)); } catch (e) { /* storage off */ } };
+const STEPS = [
+  {lv: 'Beginner', t: 'Driving side and the sun', why: 'Two checks that cut the map in half before you read anything.',
+    pts: ['Which side do cars drive on? About a quarter of the countries here drive on the left: most of southern and eastern Africa, South Asia, Japan, Indonesia, the UK, Ireland, Australia and New Zealand.', 'Sun in the northern part of the sky (shadows pointing south): you are in the Southern Hemisphere.', 'Use the Right / Left chips at the top to see which countries remain.'],
+    ex: () => C.filter((c) => isTop50(c) && sideOf(c) === 'L'), go: {view: 'globe', label: 'Open the globe'}},
+  {lv: 'Beginner', t: 'Recognise the script', why: 'The alphabet on a sign usually narrows it to one region, often to a few countries.',
+    pts: ['Cyrillic, Greek, Arabic, Hebrew, Georgian and Armenian.', 'Thai (small loops), Lao (rounder), Khmer (crowns and stacks); Devanagari and Bengali (a line on top).', 'Hangul (circles and boxes), Japanese kana (の ア), Chinese characters only.'],
+    ex: () => ['Russia', 'Greece', 'Israel', 'Georgia', 'Thailand', 'India', 'South Korea', 'Japan'].map(find).filter(Boolean), drill: {types: ['lang'], region: 'all', top: false}},
+  {lv: 'Beginner', t: 'Special letters and street words', why: 'In Latin-script Europe, one letter or a street ending often gives the country away.',
+    pts: ['Nordic: å ä ö (Sweden), ä ö but no å in Finnish (Finland), æ ø å (Denmark, Norway), þ ð (Iceland).', 'Central and Eastern: ł (Poland), ř ů (Czechia), ő ű (Hungary), ș ț (Romania), ß (Germany, Austria).', 'Street words: -gatan, -vej / -vei, -straße / Strasse, ulica, utca, Rruga, Calle / Rua.'],
+    ex: () => ['Sweden', 'Denmark', 'Iceland', 'Poland', 'Czechia', 'Hungary', 'Romania', 'Germany'].map(find).filter(Boolean), drill: {types: ['lang'], region: 'Europe', top: false}},
+  {lv: 'Beginner', t: 'Number plates and domains', why: 'Plates show up in most towns, and their colour and strips are fast to read.',
+    pts: ['EU plates: blue strip on the left; yellow plates in the Netherlands and Luxembourg; yellow rear plates in the UK.', 'Mercosur plates (blue top band) in Argentina, Brazil, Uruguay and Paraguay; boxy North American plates; black plates in Malaysia.', 'A web address on a shop sign (.pl, .cz) names the country: type it into the search line.'],
+    ex: () => ['United Kingdom', 'Netherlands', 'Luxembourg', 'Italy', 'Argentina', 'Colombia', 'Malaysia', 'United States'].map(find).filter(Boolean), drill: {types: ['plate'], region: 'all', top: true}},
+  {lv: 'Amateur', t: 'Road lines and signs', why: 'Line colours and sign words work on any road, even without towns.',
+    pts: ['Yellow centre lines: the Americas (except Chile) and a few others; yellow outer lines: southern Africa.', 'Dashed white outer edges in Sweden and Denmark (solid in Norway); dashed yellow edges in Ireland.', 'Stop-sign words: ALTO in Mexico, Guatemala and Costa Rica; PARE in Panama and most of South America.'],
+    ex: () => ['United States', 'Chile', 'South Africa', 'Sweden', 'Norway', 'Ireland', 'Mexico', 'Brazil'].map(find).filter(Boolean), drill: {types: ['road'], region: 'all', top: true}},
+  {lv: 'Amateur', t: 'Bollards of the 50 most-played countries', why: 'Bollards stand along almost every rural road in Europe and many other places.',
+    pts: ['Look at shape (wedge, flat, round), cap colour and reflector colour, front and back.', 'Learn the European family first: Germany, Austria, Italy, France, Poland, Czechia, the Nordics.', 'A missing bollard is a clue too: Argentina, Brazil and Singapore have none.'],
+    ex: () => C.filter((c) => isTop50(c) && QBY.boll.has(c)), drill: {types: ['boll'], region: 'all', top: true}},
+  {lv: 'Amateur', t: 'Utility poles of the 50 most-played countries', why: 'Poles appear even where nothing else does, from fields to deserts.',
+    pts: ['Material and cross-section: wood, round or square concrete, steel.', 'Holes and slots: holey Hungary and Romania, slotted Poland, ladder poles in Brazil.', 'Stripes and paint: Japan, Taiwan and South Korea stripe theirs differently.'],
+    ex: () => C.filter((c) => isTop50(c) && QBY.pole.has(c)), drill: {types: ['pole'], region: 'all', top: true}},
+  {lv: 'Pro', t: 'Look-alike pairs, continent by continent', why: 'Most lost points come from neighbours that share a language, plates or roads.',
+    pts: ['Go through one continent at a time in Look-alikes; each pair says what splits it.', 'Then run Practice with every clue type on: its wrong options are drawn from the same pairs.', 'Watch for driving side flips between neighbours (Thailand and Laos, Uganda and Rwanda).'],
+    ex: () => [], go: {view: 'look-alikes', label: 'Open Look-alikes'}, drill: {types: ['pole', 'boll', 'plate', 'road', 'lang'], region: 'all', top: true}},
+  {lv: 'Pro', t: 'Every country, every clue', why: 'Small territories and rare countries decide close games.',
+    pts: ['Practise poles and bollards with the Top 50 filter off.', 'Pick one region at a time to keep the drills short.', 'Open the Key Card of anything you miss: the text names the closest look-alike.'],
+    ex: () => [], drill: {types: ['pole', 'boll'], region: 'all', top: false}},
+  {lv: 'Pro', t: 'Car, camera and region clues', why: 'For no-move rounds, and to narrow a country down to its region.',
+    pts: ['Google car: snorkel in Kenya, black tape on the roof rack in Ghana, a police escort in Nigeria, roof racks in the Dominican Republic and Guatemala.', 'Phone area codes, postcodes and route numbers: type them into the search line, or open a Key Card and its Routes tab.', 'Soil and climate: red laterite (Brazil, Cambodia, Uganda, Ghana), the Atacama to Patagonia in Chile and Argentina.'],
+    ex: () => ['Kenya', 'Ghana', 'Nigeria', 'Dominican Republic', 'Guatemala', 'Brazil', 'Japan', 'Germany'].map(find).filter(Boolean), go: {view: 'globe', label: 'Open the globe'}}];
+function startDrill(dr) {
+  if (!QS.mem) QS.mem = qLoad().cards || {};
+  QS.types = new Set(dr.types); QS.region = dr.region; QS.top = dr.top; QS.cur = null; QS.recent = [];
+  qSave({cards: QS.mem, prefs: {types: [...QS.types], region: QS.region, top: QS.top}});
+  setView('practice');
+}
+function drillScope(dr) { // [learnt, total] Practice cards for a drill
+  const mem = QS.mem || qLoad().cards || {};
+  let n = 0, ok = 0;
+  for (const c of C) {
+    if (dr.region !== 'all' && regionOf(c) !== dr.region) continue;
+    if (dr.top && !isTop50(c)) continue;
+    for (const t of dr.types) if (QBY[t].has(c)) { n++; if ((mem[c.code + ':' + t] || {}).box >= 3) ok++; }
+  }
+  return [ok, n];
+}
+function mountStudy(host) {
+  const st = sLoad(); st.done = st.done || {};
+  const paint = () => {
+    const nDone = STEPS.filter((x, i) => st.done[i]).length;
+    const next = STEPS.findIndex((x, i) => !st.done[i]);
+    let lv = '';
+    host.innerHTML = `<div class="sd">
+      <header class="sd-head"><div><h2>Learn the meta in this order</h2><p>Ten steps from the first glance to the hardest pairs, following the Beginner, Amateur and Pro cheatsheets. Each step opens a drill; tick it off when it feels easy.</p></div>
+        <div class="sd-prog"><b>${nDone}<span>/${STEPS.length}</span></b><span>steps done</span><div class="qz-track"><i style="width:${Math.round(100 * nDone / STEPS.length)}%"></i></div></div></header>
+      <ol class="sd-list">${STEPS.map((x, i) => {
+        const head = x.lv !== lv ? `<li class="sd-lv">${esc(lv = x.lv)}<span>${{Beginner: 'Read the signs', Amateur: 'Read the roadside', Pro: 'Split the hard pairs'}[x.lv]}</span></li>` : '';
+        const m = x.drill ? drillScope(x.drill) : null;
+        const ex = x.ex();
+        return head + `<li class="sd-step${st.done[i] ? ' done' : ''}${i === next ? ' next' : ''}">
+          <div class="sd-num" aria-hidden="true">${i + 1}</div>
+          <div class="sd-body">
+            <div class="sd-t"><h3>${esc(x.t)}</h3>${i === next ? '<span class="sd-tag">Next up</span>' : ''}</div>
+            <p class="sd-why">${esc(x.why)}</p>
+            <ul>${x.pts.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
+            ${ex.length ? `<div class="sd-ex">${ex.slice(0, 12).map((c) => `<button class="chip" data-n="${esc(c.n)}"><span class="fl">${c.flag}</span>${esc(c.short)}</button>`).join('')}${ex.length > 12 ? `<span class="muted">+${ex.length - 12} more</span>` : ''}</div>` : ''}
+            <div class="sd-acts">
+              ${x.drill ? `<button class="btn pri" data-drill="${i}">Practise this</button>` : ''}
+              ${x.go ? `<button class="btn" data-go="${i}">${esc(x.go.label)}</button>` : ''}
+              ${m && m[1] ? `<span class="sd-m" title="Answered right three times in a row in Practice">${m[0]} of ${m[1]} learnt<span class="qz-track"><i style="width:${Math.round(100 * m[0] / m[1])}%"></i></span></span>` : ''}
+              <label class="sd-done"><input type="checkbox" data-done="${i}" ${st.done[i] ? 'checked' : ''}> Done</label>
+            </div></div></li>`;
+      }).join('')}</ol></div>`;
+    host.querySelectorAll('[data-drill]').forEach((b) => { b.onclick = () => startDrill(STEPS[+b.dataset.drill].drill); });
+    host.querySelectorAll('[data-go]').forEach((b) => { b.onclick = () => setView(STEPS[+b.dataset.go].go.view); });
+    host.querySelectorAll('.sd-ex .chip').forEach((b) => { b.onclick = () => select(b.dataset.n); });
+    host.querySelectorAll('[data-done]').forEach((b) => { b.onchange = () => { st.done[+b.dataset.done] = b.checked; sSave(st); paint(); }; });
+  };
+  paint();
+  return {update() {}};
+}
+
 /* ---------- practice quiz ---------- */
 // One clue (a drawing or a language sample), four countries to choose from. Wrong options come from look-alike pairs,
 // the same continent and the same clue group, so the quiz trains the hard 50-50s. A light Leitner box per country and clue,
 // kept in this browser only, brings back the ones you miss. Respects the Right / Left chips.
-const REGIONS = {
-  Europe: 'ax al ad at by be ba bg hr cy cz dk ee fo fi fr de gi gr hu is ie im it je xk lv li lt lu mt mc me nl mk no pl pt ro ru sm rs sk si es sj se ch tr ua uk',
-  Asia: 'af am bd bt io kh cn ge hk in id iq il jp jo kz kg la lb mo my mv mn np om pk ps ph qa sg kr lk tw th ae vn',
-  Africa: 'bw eg sz gh ke ls mg ml na ng re rw st sn za tz tn ug',
-  Americas: 'ar aw bz bm bo br ca cl co cr cw do ec fk gl gt mq mx pa py pe pr pm gs us vi uy',
-  Oceania: 'as aq au cx cc gu nz mp pn vu'};
-const REGION_BY = new Map(); Object.entries(REGIONS).forEach(([r, l]) => l.split(' ').forEach((d) => REGION_BY.set(d, r)));
-const regionOf = (c) => (c.n === 'Midway Atoll' ? 'Oceania' : REGION_BY.get(c.dom.slice(1)) || 'Other');
-// the 50 most-played countries (community country-streak frequency log), for the "Top 50" filter
-const TOP50 = new Set('hu de au ca ar mx pl th bg ro sg no ru jp es fi za it us at br nl se nz uk lt cz fr pt dk ch my id lv be ie cl il hr kr is ee tr pe gr sk gh co rs bw'.split(' '));
-const isTop50 = (c) => c.n !== 'Midway Atoll' && TOP50.has(c.dom.slice(1));
 const QTYPES = [
   {id: 'pole', label: 'Poles', ask: 'Which country has this utility pole?', has: (c) => c.po && c.pO.none !== 'yes', spec: (c) => c.po, show: (c) => draw('pole', c.po), why: (c) => strip(c, c.pot || c.pos)},
   {id: 'boll', label: 'Bollards', ask: 'Which country uses this bollard?', has: (c) => c.bo && c.bO.none !== 'yes', spec: (c) => c.bo, show: (c) => draw('bollard', c.bo), why: (c) => strip(c, c.bot || c.bos)},
