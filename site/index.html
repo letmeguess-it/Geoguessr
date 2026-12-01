@@ -74,25 +74,6 @@ h1{font-family:var(--serif);font-weight:400;font-size:1.35rem;margin:0;letter-sp
 .ib:hover{background:var(--surface-3)}
 /* Filter: a highlighted box just above the GeoGuessr link */
 /* Real photos: links straight to the photos on Plonk It, Geometas and GeoCoach for the open country */
-.refs{flex:0 1 auto;min-height:0;overflow:auto;border-top:1px solid var(--line);padding:10px 2px 2px;margin-top:4px;scrollbar-width:thin}
-.refs[hidden]{display:none}
-.refs-h{display:flex;align-items:center;gap:7px;margin:0 0 2px}
-.refs-h .fl{width:22px;height:15px}
-.refs-h b{font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:.03em;font-size:.8rem}
-.refs-sub{font-size:.7rem;color:var(--muted);margin:0 0 8px;line-height:1.35}
-.rrow{display:grid;grid-template-columns:22px minmax(0,1fr);gap:2px 8px;align-items:start;padding:5px 0;border-top:1px dashed var(--line)}
-.rrow:first-of-type{border-top:0}
-.rrow svg{width:18px;height:18px;color:var(--s1);margin-top:1px}
-.rrow .rk2{font-size:.78rem;font-weight:700;color:var(--text)}
-.rchips{grid-column:2;display:flex;flex-wrap:wrap;gap:4px}
-.rch{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text-2);border-radius:999px;padding:1px 8px;font-size:.72rem;text-decoration:none;white-space:nowrap}
-.rch:hover,.rch:focus-visible{border-color:var(--s1);color:var(--text);background:color-mix(in srgb,var(--s1) 14%,var(--surface-2))}
-.rch i{width:7px;height:7px;border-radius:50%;flex:none}
-.rch.pk i{background:#f5b335}.rch.gm i{background:#4da3ff}.rch.gc i{background:#19c3a6}
-.rch .n{color:var(--muted)}
-.refs-none{font-size:.74rem;color:var(--muted);margin:4px 0}
-.refs-g{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
-.refs-g .rk3{width:100%;font-size:.62rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 /* driving-side filter: one slim row, a funnel and a two-way switch */
 .fgrp{display:flex;align-items:center;gap:8px;padding:0 0 0 4px}
 .fgrp>svg{width:15px;height:15px;color:var(--muted);flex:none}
@@ -430,7 +411,29 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .kc-tab[aria-selected="true"]{background:var(--surface);color:var(--text);box-shadow:0 0 0 1px var(--line-2)}
 .kc-tab:focus-visible{outline:2px solid var(--text-2);outline-offset:1px}
 .kc-r{padding:8px 10px 10px;display:flex;flex-direction:column;gap:7px;flex:1;min-height:0;overflow:auto}
-.kc-b[hidden],.kc-r[hidden]{display:none}
+.kc-b[hidden],.kc-r[hidden],.kc-p[hidden]{display:none}
+/* Key Card, Photos tab: a row of sub-tabs (one per clue) that scrolls sideways, then that clue's links, which scroll down */
+.kc-p{padding:8px 10px 10px;display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}
+.refs-sub{font-size:.74rem;color:var(--muted);margin:0;line-height:1.4}
+.refs-none{font-size:.78rem;color:var(--muted);margin:4px 0}
+.ph-tabs{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;flex:none;padding:1px 1px 6px;scroll-snap-type:x proximity;scrollbar-width:thin;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.ph-tab{flex:none;scroll-snap-align:start;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text-2);border-radius:999px;padding:5px 11px;font:inherit;font-size:.78rem;cursor:pointer;white-space:nowrap}
+.ph-tab svg{width:16px;height:16px;flex:none}
+.ph-tab .n{font-size:.68rem;color:var(--muted);font-variant-numeric:tabular-nums;background:var(--surface);border-radius:999px;padding:0 6px;line-height:1.5}
+.ph-tab:hover{color:var(--text);border-color:var(--text-2)}
+.ph-tab[aria-selected="true"]{background:var(--text);border-color:var(--text);color:var(--surface)}
+.ph-tab[aria-selected="true"] .n{background:color-mix(in srgb,var(--surface) 22%,transparent);color:var(--surface)}
+.ph-tab:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.ph-p{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:6px;padding-right:2px}
+.ph-p[hidden]{display:none}
+.ph-l{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:8px 11px;text-decoration:none;color:var(--text)}
+.ph-l:hover,.ph-l:focus-visible{border-color:var(--text-2);background:var(--surface-3)}
+.ph-l i{width:9px;height:9px;border-radius:50%;flex:none}
+.ph-l.pk i{background:#f5b335}.ph-l.gm i{background:#4da3ff}.ph-l.gc i{background:#19c3a6}
+.ph-t{display:flex;flex-direction:column;min-width:0;flex:1}
+.ph-t b{font-size:.84rem;font-weight:600}
+.ph-t small{font-size:.72rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph-l .ext{color:var(--muted);font-size:.85rem}
 .rt-map svg{width:100%;height:auto;max-height:330px;display:block;font-family:inherit}
 .rt-lg{display:flex;flex-direction:column;gap:3px;font-size:.74rem;color:var(--text-2)}
 .rt-lg div{display:flex;align-items:center;gap:7px;line-height:1.3}
@@ -521,7 +524,6 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 @media (max-width: 1080px){ .side{width:232px} }
 /* phones: one tab at a time. A row of tabs that slides sideways (views, GitHub, Sign in, GeoGuessr, About), then one line with
    the search and the driving-side switch; the rest of the screen is the open view, with the Key Card as a sheet at the bottom */
-.kc-tab-ph{display:none}
 @media (max-width: 760px){
   .body{flex-direction:column;overflow-x:hidden}
   .side{width:auto;min-width:0;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;padding:0 10px 8px;border-right:0;border-bottom:1px solid var(--line)}
@@ -548,9 +550,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
   .abt{margin:0 0 0 6px;padding:2px}
   .abt-t{display:inline;font-size:.85rem}
   .about{position:absolute;left:8px;right:8px;top:calc(100% + 6px);bottom:auto;width:auto;max-height:65dvh;overflow:auto;z-index:70}
-  #refs{display:none!important} /* phones: Real photos is the Key Card's Photos tab */
-  .kc-tab-ph{display:block}
-  .kc-p{padding:6px 10px 12px;border:0;margin:0;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch} /* scrolls inside the Key Card, like Clues and Routes */
+  .ph-tab{padding:6px 11px}
   .ttl{display:none!important}.stage.on-globe #view{top:0}
   /* the Key Card never takes more than about half the screen, so the selected country stays in view above it; longer cards scroll inside */
   .card{position:fixed;left:0;right:0;top:auto;bottom:0;width:auto;height:auto;max-height:55vh;max-height:55dvh;border-radius:16px 16px 0 0;transform:translateY(105%);z-index:40}
@@ -574,7 +574,6 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
     </div>
     <div class="fgrp" id="fgrp" title="Filter the globe and lists by driving side"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h14l-5.5 6.5V16l-3 1.5v-7z"/></svg><b id="drive-l" class="fsr">Filter by driving side</b><div class="dchips" id="drive" role="group" aria-labelledby="drive-l"></div><button class="fclr" id="fclr" type="button" aria-label="Clear the driving-side filter" title="Clear the filter" hidden>✕</button></div>
     <nav class="tabs" role="tablist" aria-label="Views" aria-orientation="vertical" id="tabs"></nav>
-    <section class="refs" id="refs" aria-label="Real photos of the open country" hidden></section>
     <div class="sgn">
       <button class="sgn-b" id="sgn" type="button" aria-expanded="false" aria-controls="sgn-pop" title="Sign in to keep your Study and Practice progress"><svg viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.97 10.72A5.4 5.4 0 0 1 3.68 9c0-.6.1-1.18.29-1.72V4.95H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.05l3.01-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg><span class="sgn-t">Sign in with Google</span></button>
       <div class="sgn-pop" id="sgn-pop" role="status" hidden><b>Sign-in is coming soon</b><p>It will keep your Study and Practice progress across devices. For now, progress is saved in this browser only.</p></div>
@@ -607,6 +606,6 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 <script src="landcover.js?v=2026-12-01a"></script>
 <script src="map.js?v=2026-12-01d"></script>
 <script src="refs.js?v=2026-11-30a"></script>
-<script src="app.js?v=2026-12-01d"></script>
+<script src="app.js?v=2026-12-01e"></script>
 </body>
 </html>

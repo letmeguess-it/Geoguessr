@@ -217,7 +217,7 @@ function buildChrome() {
     + (id === 'table' ? `<a class="tab tab-link" href="${REPO_URL}" target="_blank" rel="noopener noreferrer" title="Source code on GitHub (opens in a new tab)" aria-label="GitHub (opens in a new tab)">${TAB_ICON.code}<span>GitHub</span><span class="ext" aria-hidden="true">↗</span></a>` : '')).join('');
   $('#drive').innerHTML = `<button class="dchip" data-d="R" aria-pressed="false" title="Show only right-hand traffic">Right <span class="n">${nR}</span></button><button class="dchip" data-d="L" aria-pressed="false" title="Show only left-hand traffic">Left <span class="n">${nL}</span></button>`;
   $('#about').innerHTML = `<p><b>How to use</b>: drag the map, zoom with + / −, the scroll wheel or a pinch, click a country to open its Key Card. Hover a drawing in the card for the details.</p>
-    <p><b>Real photos</b>: our tiles are drawings made from descriptions. Open a country and the sidebar (on phones, the Key Card's Photos tab) lists links that go straight to the real photos of its plates, bollards, poles, Google car, houses, road lines and chevrons on Plonk It, Geometas and GeoCoach (each opens in a new tab), plus each site's full country guide.</p>
+    <p><b>Real photos</b>: our tiles are drawings made from descriptions. Open a country and its Key Card's Photos tab (next to Routes) has one sub-tab per clue: number plates, bollards, utility poles, Google car and camera, houses and roofs, road lines and chevrons, plus the full country guides. Each link opens the real photo on Plonk It, Geometas or GeoCoach in a new tab.</p>
     <p>The map uses the colours of Google Maps, the map GeoGuessr shows. Hover a country to see whether it is on the sheet; the Right / Left filter greys out the countries that drive on the other side. Click a country and, once it is big enough on screen, its regions appear: hover one to see its name, ISO code and phone area codes. Type something you read (a street word, letter, route, region, town, phone area code or .domain) in the search line and the countries it could be light up on the globe. A region gets its outline and a town gets a dot. Press / to jump to the search line.</p>
     <p><b>Compare</b> puts two countries side by side and marks the rows where they differ: press ⇄ on a Key Card, Compare on a look-alike pair or after a wrong Practice answer, or Shift-click a second country. Every view, country and comparison has its own link, so you can share it, and the browser's Back button steps back through them. The title brings you back to the start screen.</p>
     <p><b>Study</b> is a learning path in ten steps, from driving side and scripts to poles, bollards and look-alike pairs; each step opens the matching drill. <b>Look-alikes</b> lists the confusable pairs for every continent.</p>
@@ -1290,7 +1290,6 @@ function routePane(c) {
 }
 
 function renderCard() {
-  renderRefs();
   const el = $('#card'), c = S.sel ? BY.get(S.sel) : null;
   el.classList.toggle('open', !!c); el.inert = !c; el.setAttribute('aria-hidden', String(!c));
   $('#stage').classList.toggle('shrink', !!c && S.view !== 'globe');
@@ -1343,8 +1342,8 @@ function renderCard() {
   el.innerHTML = `<div class="kc-h"><div class="kc-flag" role="img" aria-label="Flag of ${esc(c.short)}">${c.flag}</div><span class="kc-name">${esc(c.short)}</span><span class="kc-dom">${esc(c.dom)}</span>
       <span class="pill" tabindex="0" data-ti="${ti(tp(dl, 'Calling code ' + c.call))}">${carSvg(c.side === 'L')}${c.side === 'L' ? 'Left' : 'Right'}</span><span class="sp"></span>
       <button class="ib" data-a="cmp" aria-label="Compare ${esc(c.short)} side by side with a look-alike" title="Compare side by side (Shift-click another country)">⇄</button><button class="ib" data-a="prev" aria-label="Previous country" title="Previous">‹</button><button class="ib" data-a="next" aria-label="Next country" title="Next">›</button><button class="ib" data-a="close" aria-label="Close Key Card" title="Close (Esc)">✕</button></div>
-    <div class="kc-tabs" role="tablist" aria-label="Key Card sections"><button class="kc-tab" role="tab" data-tab="clues" id="kct-c" aria-controls="kcp-c">Clues</button><button class="kc-tab" role="tab" data-tab="routes" id="kct-r" aria-controls="kcp-r">Routes</button><button class="kc-tab kc-tab-ph" role="tab" data-tab="photos" id="kct-p" aria-controls="kcp-p">Photos</button></div>
-    <div class="kc-p refs" id="kcp-p" role="tabpanel" aria-labelledby="kct-p" hidden>${refsHTML(c, true)}</div>
+    <div class="kc-tabs" role="tablist" aria-label="Key Card sections"><button class="kc-tab" role="tab" data-tab="clues" id="kct-c" aria-controls="kcp-c">Clues</button><button class="kc-tab" role="tab" data-tab="routes" id="kct-r" aria-controls="kcp-r">Routes</button><button class="kc-tab" role="tab" data-tab="photos" id="kct-p" aria-controls="kcp-p">Photos</button></div>
+    <div class="kc-p" id="kcp-p" role="tabpanel" aria-labelledby="kct-p" hidden>${refsHTML(c)}</div>
     <div class="kc-r" id="kcp-r" role="tabpanel" aria-labelledby="kct-r" hidden>${routePane(c)}</div>
     <div class="kc-b" id="kcp-c" role="tabpanel" aria-labelledby="kct-c"><div class="g2">${plate}${lang}</div><div class="g3">${pole}${boll}${road}</div>
       ${reads ? `<div class="rd">${reads}</div>` : ''}
@@ -1357,9 +1356,10 @@ function renderCard() {
   };
   el.querySelectorAll('.kc-tab').forEach((b) => {
     b.onclick = () => setTab(b.dataset.tab);
-    b.onkeydown = (ev) => { if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') { ev.preventDefault(); const ks = ['clues', 'routes'].concat(PHONE.matches ? ['photos'] : []), t = ks[(ks.indexOf(CARD_TAB) + (ev.key === 'ArrowRight' ? 1 : ks.length - 1)) % ks.length]; setTab(t); el.querySelector(`.kc-tab[data-tab="${t}"]`).focus(); } };
+    b.onkeydown = (ev) => { if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') { ev.preventDefault(); const ks = ['clues', 'routes', 'photos'], t = ks[(ks.indexOf(CARD_TAB) + (ev.key === 'ArrowRight' ? 1 : ks.length - 1)) % ks.length]; setTab(t); el.querySelector(`.kc-tab[data-tab="${t}"]`).focus(); } };
   });
   setTab(CARD_TAB);
+  wirePhotos(el.querySelector('.kc-p'));
   el.querySelectorAll('[data-go]').forEach((b) => { b.onclick = (e) => { hideTip(); if (e.shiftKey) openCompare(S.sel, b.dataset.go); else select(b.dataset.go); }; });
   el.querySelectorAll('[data-q]').forEach((b) => {
     b.onclick = () => { hideTip(); if (searchSet) searchSet(b.dataset.q); };
@@ -1544,24 +1544,43 @@ function refLinks(code) {
   }
   return {by, guides};
 }
-function refsHTML(c, card) { // the Real photos panel for one country: sidebar on wide screens, Key Card "Photos" tab on phones
+let PHOTO_TAB = 'p'; // the open photo sub-tab, remembered while browsing countries
+const GUIDE_ICON = '<path d="M3.5 4.5h4.5a2 2 0 0 1 2 2V16a1.7 1.7 0 0 0-1.7-1.7H3.5z"/><path d="M16.5 4.5H12a2 2 0 0 0-2 2V16a1.7 1.7 0 0 1 1.7-1.7h4.8z"/>';
+function refsHTML(c) { // the Key Card's Photos tab: one sub-tab per clue, each a list of links to the real photos on Plonk It, Geometas and GeoCoach
   const {by, guides} = refLinks(c.code);
   const ext = ' target="_blank" rel="noopener noreferrer"';
-  const chip = (src, url, n, cat) => `<a class="rch ${src}" href="${esc(url)}"${ext} title="${esc(`${cat} in ${REF_SRC[src]} (opens the photo in a new tab)`)}"><i aria-hidden="true"></i>${REF_SRC[src]}${n > 1 ? ` <span class="n">${n}</span>` : ''}</a>`;
-  const rows = REF_CATS.filter(([k]) => by[k]).map(([k, label, icon]) => {
-    const cnt = {}; const chips = by[k].map(([src, url]) => { cnt[src] = (cnt[src] || 0) + 1; return chip(src, url, cnt[src], label); }).join('');
-    return `<div class="rrow"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg><span class="rk2">${label}</span><div class="rchips">${chips}</div></div>`;
+  const cats = REF_CATS.filter(([k]) => by[k]).map(([k, label, icon]) => [k, label, icon, by[k].length]);
+  if (guides.length) cats.push(['g', 'Full guides', GUIDE_ICON, guides.length]);
+  const intro = `<p class="refs-sub">Our tiles are drawings. These open the real photos for ${esc(c.short)} on each guide, in a new tab.</p>`;
+  if (!cats.length) return `${intro}<p class="refs-none">No photo links for ${esc(c.short)} yet.</p>`;
+  const cur = cats.some((x) => x[0] === PHOTO_TAB) ? PHOTO_TAB : cats[0][0];
+  const ico = (icon) => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>`;
+  const tabs = cats.map(([k, label, icon, n]) => `<button class="ph-tab" role="tab" data-pt="${k}" id="pht-${k}" aria-controls="php-${k}" aria-selected="${k === cur}" tabindex="${k === cur ? 0 : -1}">${ico(icon)}<span>${label}</span><span class="n">${n}</span></button>`).join('');
+  const link = (src, url, title, sub) => `<a class="ph-l ${src}" href="${esc(url)}"${ext}><i aria-hidden="true"></i><span class="ph-t"><b>${title}</b><small>${sub}</small></span><span class="ext" aria-hidden="true">↗</span></a>`;
+  const panes = cats.map(([k, label]) => {
+    let items;
+    if (k === 'g') items = guides.map(([src, url]) => link(src, url, REF_SRC[src], `Full ${esc(c.short)} guide`)).join('');
+    else {
+      const cnt = {}, tot = {}; by[k].forEach(([src]) => { tot[src] = (tot[src] || 0) + 1; });
+      items = by[k].map(([src, url]) => { cnt[src] = (cnt[src] || 0) + 1; return link(src, url, REF_SRC[src], `${label}${tot[src] > 1 ? ` · photo ${cnt[src]} of ${tot[src]}` : ''}`); }).join('');
+    }
+    return `<div class="ph-p" role="tabpanel" id="php-${k}" aria-labelledby="pht-${k}"${k === cur ? '' : ' hidden'}>${items}</div>`;
   }).join('');
-  return `${card ? '' : `<div class="refs-h"><span class="fl">${c.flag}</span><b>Real photos</b></div>`}
-    <p class="refs-sub">Our tiles are drawings. These open the real photos for ${esc(c.short)} on each guide, in a new tab.</p>
-    ${rows || `<p class="refs-none">No photo links for ${esc(c.short)} yet${guides.length ? '; the full guides below may still help' : ''}.</p>`}
-    ${guides.length ? `<div class="refs-g"><span class="rk3">Full country guides</span>${guides.map(([src, url]) => `<a class="rch ${src}" href="${esc(url)}"${ext}><i aria-hidden="true"></i>${REF_SRC[src]} ↗</a>`).join('')}</div>` : ''}`;
+  return `${intro}<div class="ph-tabs" role="tablist" aria-label="Photos by clue">${tabs}</div>${panes}`;
 }
-function renderRefs() {
-  const el = $('#refs'), c = S.sel ? BY.get(S.sel) : null;
-  if (!c) { el.hidden = true; el.innerHTML = ''; return; }
-  el.innerHTML = refsHTML(c, false);
-  el.hidden = false; el.scrollTop = 0;
+function wirePhotos(el) { // sub-tabs inside the Photos tab
+  const tabs = [...el.querySelectorAll('.ph-tab')]; if (!tabs.length) return;
+  const set = (k, focus) => {
+    PHOTO_TAB = k;
+    tabs.forEach((b) => { const on = b.dataset.pt === k; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
+    const t = tabs.find((b) => b.dataset.pt === k), row = el.querySelector('.ph-tabs');
+    if (t && row) row.scrollTo({left: Math.max(0, t.offsetLeft - row.offsetLeft - (row.clientWidth - t.offsetWidth) / 2), behavior: reduceMotion() ? 'auto' : 'smooth'});
+    el.querySelectorAll('.ph-p').forEach((p) => { p.hidden = p.id !== 'php-' + k; });
+  };
+  tabs.forEach((b, i) => {
+    b.onclick = () => set(b.dataset.pt);
+    b.onkeydown = (ev) => { if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') { ev.preventDefault(); set(tabs[(i + (ev.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length].dataset.pt, true); } };
+  });
 }
 
 /* ---------- phones: one row of tabs that slides sideways (views, then Sign in, GeoGuessr and About), search and filter below ---------- */
@@ -1573,10 +1592,9 @@ function placeChrome() {
     if (!slide) { slide = document.createElement('div'); slide.className = 'mslide'; slide.id = 'mslide'; side.prepend(slide); }
     slide.append(nav, ...extra);
   } else if (slide) {
-    side.insertBefore(nav, $('#refs'));
+    side.insertBefore(nav, $('.sgn'));
     extra.forEach((x) => side.insertBefore(x, $('#about')));
     slide.remove();
-    if (CARD_TAB === 'photos') { CARD_TAB = 'clues'; renderCard(); }
   }
 }
 function showActiveTab() { // keep the current view's tab in sight in the sliding row
@@ -1635,7 +1653,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target.tagName || ''))) return;
   if (e.key === '/' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); $('#sq').focus(); return; }
-  if (S.sel && !S.cmp && !S.landing && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.target.closest('svg')) {
+  if (S.sel && !S.cmp && !S.landing && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.target.closest('svg, [role="tab"], .maplibregl-canvas')) { // tabs and the map use the arrow keys themselves
     const i = C.indexOf(BY.get(S.sel)); select(C[(i + (e.key === 'ArrowRight' ? 1 : -1) + C.length) % C.length].n);
   }
 });
