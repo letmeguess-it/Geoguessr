@@ -1,7 +1,7 @@
 /* The globe on MapLibre GL: a real map underneath (OpenStreetMap data from OpenFreeMap, styled to look like the
    GeoGuessr result map), our countries, regions, searched places and selection drawn on top.
-   - Zoomed out it is a clean globe; zoomed in it turns into a flat street map. Colours follow GeoGuessr's own result map.
-     Countries off the sheet, and ones the search or the Right / Left filter leaves out, are greyed; no driving-side colours.
+   - Zoomed out it is a clean globe; zoomed in it turns into a flat street map. Colours follow Google Maps (the map GeoGuessr shows), with
+     green and cream land from a climate map (landcover.js). Countries the search or the Right / Left filter leaves out are greyed.
    - Our shapes come from the same topology as before (geo_lite.js / geo.js through GEO in app.js), turned into GeoJSON once
      and cut at the date line.
    - If the map tiles cannot be reached (offline), the page still works: our own country shapes are drawn as land on a blue sea.
@@ -11,12 +11,12 @@
   const TILES = 'https://tiles.openfreemap.org/planet';
   const GLYPHS = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
   // colours of the base map, close to the map GeoGuessr shows after a guess
-  // colours sampled from GeoGuessr's own result map (Google Maps): sea #8bb4fa, dry land #f5f0e4, green land #bbe1c7 / #98cda9, towns #faf6f1
+  // colours sampled from Google Maps (the map GeoGuessr shows): sea #6ad1e5, land #faf7f2, desert #f4efe3, greens #d9eddc → #90e0bc
   const P = {
-    land: '#f5f0e4', water: '#8bb4fa', waterText: '#3f6fb8', wood: '#bbe1c7', forest: '#a6d6b4', grass: '#cbe8cf', park: '#b8e3c5', sand: '#f7efdc',
-    ice: '#ffffff', wet: '#c3e3d2', farm: '#eaf1dd', res: '#faf6f1', bld: '#ece8e2', bldLine: '#ddd7cd',
-    mw: '#fcd679', mwCase: '#e9b552', trunk: '#fde9a6', trunkCase: '#e5c77f', road: '#ffffff', roadCase: '#dcd8cf', rail: '#bdbab4',
-    border: '#9a9aa0', state: '#bdbac4', text: '#3c4043', textSoft: '#5f6368', halo: '#ffffff', ink: '#202124', other: '#b9b6ae'
+    land: '#faf7f2', water: '#6ad1e5', waterText: '#2f7f9c', wood: '#bfe9d2', forest: '#a6e5ca', grass: '#cdeedd', park: '#b4e6c5', sand: '#f4efe3',
+    ice: '#ffffff', wet: '#b9e6d4', farm: '#eef5e6', res: '#f2efea', bld: '#e9e6e1', bldLine: '#dcd8d1',
+    mw: '#fde293', mwCase: '#f0c464', trunk: '#fff1c2', trunkCase: '#ead9a8', road: '#ffffff', roadCase: '#dedad2', rail: '#c3c0ba',
+    border: '#9aa0a6', state: '#c1c4c9', text: '#3c4043', textSoft: '#5f6368', halo: '#ffffff', ink: '#202124', other: '#b9b6ae'
   };
   const NAME = ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name:latin'], ['get', 'name']];
   const REG = ['Noto Sans Regular'], BOLD = ['Noto Sans Bold'], ITAL = ['Noto Sans Italic'];
@@ -41,8 +41,9 @@
       // our own country shapes as land: only shown when the tiles cannot be reached
       {id: 'o-land-c', type: 'fill', source: 'cov', layout: {visibility: 'none'}, paint: {'fill-color': P.land}},
       {id: 'o-land-b', type: 'fill', source: 'base', layout: {visibility: 'none'}, paint: {'fill-color': P.land}},
+      {id: 'b-landcover', type: 'raster', source: 'lc', maxzoom: 9, paint: {'raster-opacity': Z(0, 1, 5, 1, 8, 0), 'raster-resampling': 'linear', 'raster-fade-duration': 0}},
       {id: 'b-farm', type: 'fill', source: 'omt', 'source-layer': 'landcover', minzoom: 7, filter: cls('', ['farmland']), paint: {'fill-color': P.farm, 'fill-opacity': Z(7, 0, 9, 0.9)}},
-      {id: 'b-wood', type: 'fill', source: 'omt', 'source-layer': 'landcover', minzoom: 5, filter: cls('', ['wood', 'forest']), paint: {'fill-color': Z(7, P.wood, 12, P.forest), 'fill-opacity': Z(5, 0, 7, 0.85, 10, 1)}},
+      {id: 'b-wood', type: 'fill', source: 'omt', 'source-layer': 'landcover', minzoom: 5, filter: cls('', ['wood', 'forest']), paint: {'fill-color': Z(7, P.wood, 12, P.forest), 'fill-opacity': Z(5, 0, 8, 1)}},
       {id: 'b-grass', type: 'fill', source: 'omt', 'source-layer': 'landcover', minzoom: 6, filter: cls('', ['grass']), paint: {'fill-color': P.grass, 'fill-opacity': Z(6, 0, 8, 0.9)}},
       {id: 'b-wet', type: 'fill', source: 'omt', 'source-layer': 'landcover', minzoom: 6, filter: cls('', ['wetland']), paint: {'fill-color': P.wet, 'fill-opacity': 0.8}},
       {id: 'b-sand', type: 'fill', source: 'omt', 'source-layer': 'landcover', minzoom: 5, filter: cls('', ['sand', 'rock']), paint: {'fill-color': P.sand, 'fill-opacity': Z(5, 0, 7, 0.6, 9, 0.85)}},
@@ -52,7 +53,7 @@
       {id: 'b-water', type: 'fill', source: 'omt', 'source-layer': 'water', filter: ['!=', ['get', 'brunnel'], 'tunnel'], paint: {'fill-color': P.water}},
       {id: 'b-river', type: 'line', source: 'omt', 'source-layer': 'waterway', minzoom: 8, filter: ['!=', ['get', 'brunnel'], 'tunnel'], paint: {'line-color': P.water, 'line-width': ZX(8, 0.6, 12, 1.5, 18, 6)}},
       // our layers: not-covered countries washed grey, covered ones tinted by driving side (fading as the streets come in)
-      {id: 'o-base', type: 'fill', source: 'base', paint: {'fill-color': P.other, 'fill-opacity': Z(1, 0.32, 5, 0.2, 8, 0)}},
+      {id: 'o-base', type: 'fill', source: 'base', paint: {'fill-color': P.other, 'fill-opacity': 0}},
       {id: 'o-cov', type: 'fill', source: 'cov', paint: {'fill-color': P.other,
         'fill-opacity': Z(1, ['case', ['==', ['feature-state', 'lv'], 0], 0.42, ['==', ['feature-state', 'lv'], 1], 0.18, 0], 6, ['case', ['==', ['feature-state', 'lv'], 0], 0.25, ['==', ['feature-state', 'lv'], 1], 0.1, 0], 9, 0)}},
       {id: 'o-hover-fill', type: 'fill', source: 'cov', filter: ['==', ['get', 'n'], ''], paint: {'fill-color': P.ink, 'fill-opacity': Z(1, 0.08, 8, 0.04)}},
@@ -96,7 +97,7 @@
         layout: {'text-field': NAME, 'text-font': REG, 'text-size': Z(4, 9.5, 8, 11.5), 'text-transform': 'uppercase', 'text-letter-spacing': 0.1, 'text-max-width': 8, 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'}, paint: {'text-color': '#8a8299', 'text-halo-color': P.halo, 'text-halo-width': 1.2}},
       {id: 'b-country-name', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 1.5, maxzoom: 8, filter: cls('', ['country']),
         layout: {'text-field': NAME, 'text-font': BOLD, 'text-size': Z(1.5, 10, 4, 12.5, 7, 15), 'text-max-width': 7, 'symbol-sort-key': ['get', 'rank'], 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'},
-        paint: {'text-color': '#2f3136', 'text-halo-color': 'rgba(255,255,255,.85)', 'text-halo-width': 1.6}},
+        paint: {'text-color': '#202124', 'text-halo-color': 'rgba(255,255,255,.9)', 'text-halo-width': 1.6}},
       // our dots and names, on top: small countries, searched towns, names of searched places
       {id: 'o-plt', type: 'circle', source: 'pl', filter: ['==', ['get', 'kind'], 'town'],
         paint: {'circle-radius': ['case', ['>=', ['get', 'pop'], 100000], 5, 4], 'circle-color': '#ffffff', 'circle-stroke-color': P.ink, 'circle-stroke-width': 2}},
@@ -111,6 +112,7 @@
       sky: {'atmosphere-blend': 0},
       sources: {
         omt: {type: 'vector', url: TILES, attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'},
+        lc: {type: 'raster', tiles: ['lc://{z}/{x}/{y}'], tileSize: 512, maxzoom: 3, attribution: 'Land colours: Köppen-Geiger climate map, Rubel et al. 2016'},
         cov: gj(), base: gj(), micro: gj(), reg: gj(), hreg: gj(), pl: gj(), pllab: gj()
       },
       layers: L
@@ -165,8 +167,20 @@
 
   const webgl = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } };
 
+  let lcReady = false;
+  const lcProtocol = () => {
+    if (lcReady || !window.maplibregl || !maplibregl.addProtocol) return; lcReady = true;
+    maplibregl.addProtocol('lc', async (params) => {
+      const b64 = window.LANDCOVER && window.LANDCOVER[params.url.slice(5)];
+      if (!b64) throw new Error('no land tile ' + params.url);
+      const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      return {data: u.buffer};
+    });
+  };
+
   window.mountMapGlobe = function (host, X) {
     if (!window.maplibregl || !webgl()) return null;
+    lcProtocol();
     const {$, esc, GEO, C, BY, BYC, S, MICRO, LABEL_AT, GLOBE_HOME, MICRO_AREA, REGION_PX, CARD_W, CLUES, sideOf, level, pick, select, hideTip, showTip, openCountryData, isMobile, reduceMotion, clamp} = X;
     host.innerHTML = `<div class="globewrap" id="gwrap"><div class="gmap" id="gmap" role="application" aria-label="Map. Drag to move, scroll or pinch to zoom, click a country to open its Key Card. The search line above the map gives keyboard access."></div>
       <div class="gctl"><button class="ib" id="g-in" aria-label="Zoom in" title="Zoom in">+</button><button class="ib" id="g-out" aria-label="Zoom out" title="Zoom out">−</button><button class="ib" id="g-eu" aria-label="Reset the view to Europe and Asia" title="Reset the view">⟲</button></div>
@@ -365,7 +379,7 @@
     map.on('sourcedata', (e) => { if (e.sourceId === 'omt' && e.tile) tilesOK = true; });
     map.on('error', (e) => {
       if (window.__mapDebug) console.warn('map error', e && e.sourceId, e && e.error && e.error.message);
-      if (dead || fallback || tilesOK || !e || false) return;
+      if (dead || fallback || tilesOK || !e || e.sourceId === 'lc') return;
       if (e.sourceId === 'omt' || /openfreemap/.test(String(e.error && e.error.message))) {
         fallback = true;
         map.setPaintProperty('b-bg', 'background-color', P.water);
