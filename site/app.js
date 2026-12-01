@@ -215,10 +215,10 @@ function buildChrome() {
   const nR = C.filter((c) => sideOf(c) === 'R').length, nL = C.length - nR;
   $('#tabs').innerHTML = VIEWS.map(([id, l]) => `<button class="tab" role="tab" data-v="${id}" aria-selected="false">${TAB_ICON[id] || ''}<span>${l}</span></button>`
     + (id === 'table' ? `<a class="tab tab-link" href="${REPO_URL}" target="_blank" rel="noopener noreferrer" title="Source code on GitHub (opens in a new tab)" aria-label="GitHub (opens in a new tab)">${TAB_ICON.code}<span>GitHub</span><span class="ext" aria-hidden="true">↗</span></a>` : '')).join('');
-  $('#drive').innerHTML = `<button class="dchip" data-d="R" style="--c:var(--s1)" aria-pressed="false" title="Show only right-hand traffic"><i></i>Right <span class="n">${nR}</span></button><button class="dchip" data-d="L" style="--c:var(--s2)" aria-pressed="false" title="Show only left-hand traffic"><i></i>Left <span class="n">${nL}</span></button>`;
+  $('#drive').innerHTML = `<button class="dchip" data-d="R" aria-pressed="false" title="Show only right-hand traffic">Right <span class="n">${nR}</span></button><button class="dchip" data-d="L" aria-pressed="false" title="Show only left-hand traffic">Left <span class="n">${nL}</span></button>`;
   $('#about').innerHTML = `<p><b>How to use</b>: drag the map, zoom with + / −, the scroll wheel or a pinch, click a country to open its Key Card. Hover a drawing in the card for the details.</p>
     <p><b>Real photos</b>: our tiles are drawings made from descriptions. Open a country and the sidebar (on phones, the Key Card's Photos tab) lists links that go straight to the real photos of its plates, bollards, poles, Google car, houses, road lines and chevrons on Plonk It, Geometas and GeoCoach (each opens in a new tab), plus each site's full country guide.</p>
-    <p>A blue border means the country drives on the right, orange on the left (hover it to tint it). Grey land is not on the sheet. Click a country and, once it is big enough on screen, its regions appear: hover one to see its name, ISO code and phone area codes. Type something you read (a street word, letter, route, region, town, phone area code or .domain) in the search line and the countries it could be light up on the globe. A region gets its outline and a town gets a dot. Press / to jump to the search line.</p>
+    <p>The map uses the same colours as GeoGuessr's. Grey land is not on the sheet; the Right / Left filter greys out the countries that drive on the other side. Click a country and, once it is big enough on screen, its regions appear: hover one to see its name, ISO code and phone area codes. Type something you read (a street word, letter, route, region, town, phone area code or .domain) in the search line and the countries it could be light up on the globe. A region gets its outline and a town gets a dot. Press / to jump to the search line.</p>
     <p><b>Compare</b> puts two countries side by side and marks the rows where they differ: press ⇄ on a Key Card, Compare on a look-alike pair or after a wrong Practice answer, or Shift-click a second country. Every view, country and comparison has its own link, so you can share it, and the browser's Back button steps back through them. The title brings you back to the start screen.</p>
     <p><b>Study</b> is a learning path in ten steps, from driving side and scripts to poles, bollards and look-alike pairs; each step opens the matching drill. <b>Look-alikes</b> lists the confusable pairs for every continent.</p>
     <p><b>Practice</b> quizzes you on the clues: a pole, bollard, plate, road-line drawing or a language sample, and four countries to choose from (keys 1 to 4, Enter for the next one). Wrong options are look-alikes and neighbours. Questions you miss come back sooner; progress is saved in this browser only.</p>
@@ -560,7 +560,7 @@ function mountCanvasGlobe(host) {
     for (const d of setD) {
       if (!FG.capVis(F, d.sh.cap)) continue;
       const a = d.off ? 0.2 : d.wk ? 0.5 : 1, key = (sideOf(d.c) === 'L' ? 'L' : 'R') + a;
-      if (!groups.has(key)) groups.set(key, {col: sideOf(d.c) === 'L' ? COL.s2 : COL.s1, a, list: []});
+      if (!groups.has(key)) groups.set(key, {col: '#cfe6d3', a, list: []});
       groups.get(key).list.push([d, null, d.own ? VU : VW]);
     }
     for (const g of groups.values()) {
@@ -602,7 +602,7 @@ function mountCanvasGlobe(host) {
       const q = d3.geoDistance(d.ll, ctr) < 1.5 && (!d.geom || K < 3 || d.rad * s < 7) ? proj(d.ll) : null; if (!q) continue; // keep the dot while the shape itself is too small to click
       d.x = q[0]; d.y = q[1]; mkVis.push(d);
       ctx.globalAlpha = d.off ? 0.2 : d.wk ? 0.5 : 1;
-      ctx.beginPath(); ctx.arc(d.x, d.y, 4.6, 0, 2 * Math.PI); ctx.fillStyle = sideOf(d.c) === 'L' ? COL.s2 : COL.s1; ctx.fill(); ctx.strokeStyle = COL.surface; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.beginPath(); ctx.arc(d.x, d.y, 4.6, 0, 2 * Math.PI); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = '#5f6368'; ctx.lineWidth = 1.4; ctx.stroke();
     }
     ctx.globalAlpha = 1;
     // names: searched places first, then countries biggest first; skip anything that would overlap an earlier one

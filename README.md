@@ -10,7 +10,7 @@ An interactive globe for learning GeoGuessr metas across all 143 countries with 
 > Unofficial fan project, not affiliated with GeoGuessr. Much of the data was drafted with AI and then curated, so double-check anything important.
 
 ## Features
-- **Globe:** countries coloured by driving side; zoom in for regions and towns.
+- **Globe:** a real street map in GeoGuessr's colours (MapLibre, OpenStreetMap data): a globe zoomed out, a flat street map zoomed in; filter by driving side; zoom in for regions and towns.
 - **Key Card:** plates, language, poles, bollards, road lines, street words, regions and route numbering for each country.
 - **Real photos:** open a country and the sidebar links straight to the real photos of its plates, bollards, poles, Google car, houses, road lines and chevrons on Plonk It, Geometas and GeoCoach (133 countries).
 - **Decode search:** type what you read on a sign and the matching countries, regions and towns light up.
