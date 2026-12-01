@@ -546,7 +546,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
   .about{position:absolute;left:8px;right:8px;top:calc(100% + 6px);bottom:auto;width:auto;max-height:65dvh;overflow:auto;z-index:70}
   #refs{display:none!important} /* phones: Real photos is the Key Card's Photos tab */
   .kc-tab-ph{display:block}
-  .kc-p{padding:6px 2px 4px;border:0;margin:0;overflow:visible}
+  .kc-p{padding:6px 10px 12px;border:0;margin:0;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch} /* scrolls inside the Key Card, like Clues and Routes */
   .ttl{display:none!important}.stage.on-globe #view{top:0}
   /* the Key Card never takes more than about half the screen, so the selected country stays in view above it; longer cards scroll inside */
   .card{position:fixed;left:0;right:0;top:auto;bottom:0;width:auto;height:auto;max-height:55vh;max-height:55dvh;border-radius:16px 16px 0 0;transform:translateY(105%);z-index:40}
