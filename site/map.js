@@ -1,6 +1,7 @@
 /* The globe on MapLibre GL: a real map underneath (OpenStreetMap data from OpenFreeMap, styled to look like the
    GeoGuessr result map), our countries, regions, searched places and selection drawn on top.
-   - Zoomed out it is a globe with a soft atmosphere and shaded relief; zoomed in it turns into a flat street map.
+   - Zoomed out it is a clean globe; zoomed in it turns into a flat street map. Covered countries keep the map's own
+     colours with a border in their driving-side colour; countries off the sheet (and ones a search or filter leaves out) are greyed.
    - Our shapes come from the same topology as before (geo_lite.js / geo.js through GEO in app.js), turned into GeoJSON once
      and cut at the date line.
    - If the map tiles cannot be reached (offline), the page still works: our own country shapes are drawn as land on a blue sea.
@@ -8,11 +9,10 @@
 (function () {
   'use strict';
   const TILES = 'https://tiles.openfreemap.org/planet';
-  const RELIEF = 'https://tiles.openfreemap.org/natural_earth/ne2sr/{z}/{x}/{y}.png';
   const GLYPHS = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
   // colours of the base map, close to the map GeoGuessr shows after a guess
   const P = {
-    land: '#f1f0e8', water: '#9dc9f3', waterText: '#3b72ad', wood: '#cce4bb', grass: '#dcebc6', park: '#c3e3ae', sand: '#f2e9cf',
+    land: '#f3f2ec', water: '#91bdef', waterText: '#3b72ad', wood: '#cce4bb', grass: '#dcebc6', park: '#c3e3ae', sand: '#f2e9cf',
     ice: '#fbfcfd', wet: '#cfe6cb', farm: '#ecefdc', res: '#ebe7df', bld: '#e2ddd3', bldLine: '#d3cdc1',
     mw: '#f7cf7a', mwCase: '#dca64a', trunk: '#fde7a8', trunkCase: '#e2c27a', road: '#ffffff', roadCase: '#d3cfc6', rail: '#bab6ae',
     border: '#8c889a', state: '#b3aec1', text: '#3c4043', textSoft: '#6d7075', halo: '#ffffff', ink: '#202124', other: '#8a877e'
@@ -40,21 +40,21 @@
       // our own country shapes as land: only shown when the tiles cannot be reached
       {id: 'o-land-c', type: 'fill', source: 'cov', layout: {visibility: 'none'}, paint: {'fill-color': P.land}},
       {id: 'o-land-b', type: 'fill', source: 'base', layout: {visibility: 'none'}, paint: {'fill-color': P.land}},
-      {id: 'b-relief', type: 'raster', source: 'relief', maxzoom: 8, paint: {'raster-opacity': Z(0, 0.55, 4, 0.4, 7, 0), 'raster-saturation': -0.15, 'raster-fade-duration': 0}},
       {id: 'b-farm', type: 'fill', source: 'omt', 'source-layer': 'landcover', minzoom: 8, filter: cls('', ['farmland']), paint: {'fill-color': P.farm, 'fill-opacity': Z(8, 0, 10, 0.7)}},
-      {id: 'b-wood', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: cls('', ['wood', 'forest']), paint: {'fill-color': P.wood, 'fill-opacity': Z(0, 0.5, 6, 0.75, 10, 0.9)}},
-      {id: 'b-grass', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: cls('', ['grass']), paint: {'fill-color': P.grass, 'fill-opacity': Z(0, 0.5, 8, 0.8)}},
-      {id: 'b-wet', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: cls('', ['wetland']), paint: {'fill-color': P.wet, 'fill-opacity': 0.8}},
-      {id: 'b-sand', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: cls('', ['sand', 'rock']), paint: {'fill-color': P.sand, 'fill-opacity': Z(0, 0.6, 8, 0.85)}},
+      {id: 'b-wood', type: 'fill', source: 'omt', 'source-layer': 'landcover', minzoom: 5, filter: cls('', ['wood', 'forest']), paint: {'fill-color': P.wood, 'fill-opacity': Z(5, 0, 7, 0.7, 10, 0.9)}},
+      {id: 'b-grass', type: 'fill', source: 'omt', 'source-layer': 'landcover', minzoom: 6, filter: cls('', ['grass']), paint: {'fill-color': P.grass, 'fill-opacity': Z(6, 0, 8, 0.8)}},
+      {id: 'b-wet', type: 'fill', source: 'omt', 'source-layer': 'landcover', minzoom: 6, filter: cls('', ['wetland']), paint: {'fill-color': P.wet, 'fill-opacity': 0.8}},
+      {id: 'b-sand', type: 'fill', source: 'omt', 'source-layer': 'landcover', minzoom: 5, filter: cls('', ['sand', 'rock']), paint: {'fill-color': P.sand, 'fill-opacity': Z(5, 0, 7, 0.6, 9, 0.85)}},
       {id: 'b-ice', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: cls('', ['ice']), paint: {'fill-color': P.ice, 'fill-opacity': 0.9}},
       {id: 'b-park', type: 'fill', source: 'omt', 'source-layer': 'park', minzoom: 5, paint: {'fill-color': P.park, 'fill-opacity': Z(5, 0, 8, 0.6, 12, 0.85)}},
       {id: 'b-res', type: 'fill', source: 'omt', 'source-layer': 'landuse', minzoom: 9, filter: cls('', ['residential', 'suburb', 'neighbourhood', 'commercial', 'industrial', 'retail']), paint: {'fill-color': P.res, 'fill-opacity': Z(9, 0, 11, 0.8)}},
       {id: 'b-water', type: 'fill', source: 'omt', 'source-layer': 'water', filter: ['!=', ['get', 'brunnel'], 'tunnel'], paint: {'fill-color': P.water}},
       {id: 'b-river', type: 'line', source: 'omt', 'source-layer': 'waterway', minzoom: 8, filter: ['!=', ['get', 'brunnel'], 'tunnel'], paint: {'line-color': P.water, 'line-width': ZX(8, 0.6, 12, 1.5, 18, 6)}},
       // our layers: not-covered countries washed grey, covered ones tinted by driving side (fading as the streets come in)
-      {id: 'o-base', type: 'fill', source: 'base', paint: {'fill-color': P.other, 'fill-opacity': Z(1, 0.3, 4, 0.2, 7, 0)}},
-      {id: 'o-cov', type: 'fill', source: 'cov', paint: {'fill-color': ['case', ['==', ['get', 's'], 'L'], col.s2, col.s1],
-        'fill-opacity': Z(1, ['*', 0.3, LV], 4, ['*', 0.24, LV], 6, ['*', 0.1, LV], 9, ['*', 0.04, LV], 12, 0)}},
+      {id: 'o-base', type: 'fill', source: 'base', paint: {'fill-color': P.other, 'fill-opacity': Z(1, 0.32, 5, 0.2, 8, 0)}},
+      {id: 'o-cov', type: 'fill', source: 'cov', paint: {'fill-color': P.other,
+        'fill-opacity': Z(1, ['case', ['==', ['feature-state', 'lv'], 0], 0.42, ['==', ['feature-state', 'lv'], 1], 0.18, 0], 6, ['case', ['==', ['feature-state', 'lv'], 0], 0.25, ['==', ['feature-state', 'lv'], 1], 0.1, 0], 9, 0)}},
+      {id: 'o-hover-fill', type: 'fill', source: 'cov', filter: ['==', ['get', 'n'], ''], paint: {'fill-color': ['case', ['==', ['get', 's'], 'L'], col.s2, col.s1], 'fill-opacity': Z(1, 0.22, 8, 0.1)}},
       {id: 'b-building', type: 'fill', source: 'omt', 'source-layer': 'building', minzoom: 13, paint: {'fill-color': P.bld, 'fill-outline-color': P.bldLine, 'fill-opacity': Z(13, 0, 15, 1)}},
       {id: 'b-rail', type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: 10, filter: cls('', ['rail', 'transit']), paint: {'line-color': P.rail, 'line-width': Z(10, 0.6, 16, 1.6)}},
       ...road('b-minor', ['minor', 'service', 'track'], 12, P.road, P.roadCase, [12, 0.6, 14, 3, 18, 18]),
@@ -67,7 +67,7 @@
       {id: 'b-country', type: 'line', source: 'omt', 'source-layer': 'boundary', minzoom: 4, filter: ['all', ['==', ['get', 'admin_level'], 2], ['==', ['get', 'maritime'], 0]],
         paint: {'line-color': P.border, 'line-width': Z(4, 0.8, 10, 2)}},
       // our lines: country borders (zoomed out), the open country's regions, the hovered region, hover and selection outlines, searched places
-      {id: 'o-cov-line', type: 'line', source: 'cov', maxzoom: 8, layout: {'line-join': 'round'}, paint: {'line-color': ['case', ['==', ['get', 's'], 'L'], col.s2, col.s1], 'line-width': Z(1, 0.9, 5, 1.6), 'line-opacity': Z(1, ['*', 0.95, LV], 5, ['*', 0.7, LV], 8, 0)}},
+      {id: 'o-cov-line', type: 'line', source: 'cov', maxzoom: 8, layout: {'line-join': 'round'}, paint: {'line-color': ['case', ['==', ['get', 's'], 'L'], col.s2, col.s1], 'line-width': Z(1, 1.1, 5, 1.8, 8, 1.4), 'line-opacity': Z(1, ['*', 0.95, LV], 7, ['*', 0.75, LV], 10, 0)}},
       {id: 'o-reg', type: 'line', source: 'reg', layout: {'line-join': 'round', visibility: 'none'}, paint: {'line-color': '#5f6368', 'line-width': Z(3, 0.7, 10, 1.3), 'line-opacity': 0.75, 'line-dasharray': [3, 2]}},
       {id: 'o-hreg-fill', type: 'fill', source: 'hreg', paint: {'fill-color': '#ffffff', 'fill-opacity': 0.32}},
       {id: 'o-hreg-line', type: 'line', source: 'hreg', layout: {'line-join': 'round'}, paint: {'line-color': P.ink, 'line-width': 1.6}},
@@ -76,41 +76,40 @@
       {id: 'o-sel-line', type: 'line', source: 'cov', filter: ['==', ['get', 'n'], ''], layout: {'line-join': 'round'}, paint: {'line-color': P.ink, 'line-width': Z(2, 2.6, 10, 3.4)}},
       {id: 'o-pl-fill', type: 'fill', source: 'pl', filter: ['==', ['geometry-type'], 'Polygon'], paint: {'fill-color': '#ffffff', 'fill-opacity': 0.5}},
       {id: 'o-pl-line', type: 'line', source: 'pl', filter: ['==', ['geometry-type'], 'Polygon'], layout: {'line-join': 'round'}, paint: {'line-color': P.ink, 'line-width': 1.7}},
-      // labels of the base map
-      {id: 'b-water-name', type: 'symbol', source: 'omt', 'source-layer': 'water_name', filter: ['==', ['geometry-type'], 'Point'],
-        layout: {'text-field': NAME, 'text-font': ITAL, 'text-size': Z(1, 10, 6, 13), 'text-max-width': 6, 'text-letter-spacing': 0.08}, paint: {'text-color': P.waterText, 'text-halo-color': 'rgba(255,255,255,.6)', 'text-halo-width': 1}},
-      {id: 'b-road-name', type: 'symbol', source: 'omt', 'source-layer': 'transportation_name', minzoom: 13,
-        layout: {'text-field': NAME, 'text-font': REG, 'text-size': Z(13, 10, 17, 13), 'symbol-placement': 'line', 'text-rotation-alignment': 'map'}, paint: {'text-color': P.textSoft, 'text-halo-color': P.halo, 'text-halo-width': 1.5}},
-      {id: 'b-village', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 11, filter: cls('', ['village', 'hamlet', 'suburb', 'neighbourhood']),
-        layout: {'text-field': NAME, 'text-font': REG, 'text-size': Z(11, 10, 16, 13), 'text-max-width': 8}, paint: {'text-color': P.textSoft, 'text-halo-color': P.halo, 'text-halo-width': 1.4}},
-      {id: 'b-town', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 8, filter: cls('', ['town']),
-        layout: {'text-field': NAME, 'text-font': REG, 'text-size': Z(8, 10.5, 14, 14), 'text-max-width': 8}, paint: {'text-color': P.text, 'text-halo-color': P.halo, 'text-halo-width': 1.5}},
-      {id: 'b-city', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 4, filter: cls('', ['city']),
-        layout: {'text-field': NAME, 'text-font': ['step', ['zoom'], ['literal', REG], 8, ['literal', BOLD]], 'text-size': Z(4, 10.5, 8, 13, 14, 17), 'text-max-width': 8, 'symbol-sort-key': ['get', 'rank']},
-        paint: {'text-color': P.text, 'text-halo-color': P.halo, 'text-halo-width': 1.6}},
-      {id: 'b-state-name', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 4, maxzoom: 8, filter: cls('', ['state', 'province']),
-        layout: {'text-field': NAME, 'text-font': REG, 'text-size': Z(4, 9.5, 8, 11.5), 'text-transform': 'uppercase', 'text-letter-spacing': 0.1, 'text-max-width': 8}, paint: {'text-color': '#8a8299', 'text-halo-color': P.halo, 'text-halo-width': 1.2}},
-      {id: 'b-country-name', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 1.5, maxzoom: 8, filter: cls('', ['country']),
-        layout: {'text-field': NAME, 'text-font': BOLD, 'text-size': Z(1.5, 10, 4, 12.5, 7, 15), 'text-max-width': 7, 'symbol-sort-key': ['get', 'rank']},
-        paint: {'text-color': '#2f3136', 'text-halo-color': 'rgba(255,255,255,.85)', 'text-halo-width': 1.6}},
-      // our dots and names, on top: small countries, searched towns, names of searched places
       {id: 'o-micro', type: 'circle', source: 'micro', filter: ['any', ['==', ['get', 'g'], 0], ['<', ['zoom'], 4.6]],
         paint: {'circle-radius': 4.6, 'circle-color': ['case', ['==', ['get', 's'], 'L'], col.s2, col.s1], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.4,
           'circle-opacity': LV, 'circle-stroke-opacity': LV}},
+      // labels of the base map
+      {id: 'b-water-name', type: 'symbol', source: 'omt', 'source-layer': 'water_name', filter: ['==', ['geometry-type'], 'Point'],
+        layout: {'text-field': NAME, 'text-font': ITAL, 'text-size': Z(1, 10, 6, 13), 'text-max-width': 6, 'text-letter-spacing': 0.08, 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'}, paint: {'text-color': P.waterText, 'text-halo-color': 'rgba(255,255,255,.6)', 'text-halo-width': 1}},
+      {id: 'b-road-name', type: 'symbol', source: 'omt', 'source-layer': 'transportation_name', minzoom: 13,
+        layout: {'text-field': NAME, 'text-font': REG, 'text-size': Z(13, 10, 17, 13), 'symbol-placement': 'line', 'text-rotation-alignment': 'map'}, paint: {'text-color': P.textSoft, 'text-halo-color': P.halo, 'text-halo-width': 1.5}},
+      {id: 'b-village', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 11, filter: cls('', ['village', 'hamlet', 'suburb', 'neighbourhood']),
+        layout: {'text-field': NAME, 'text-font': REG, 'text-size': Z(11, 10, 16, 13), 'text-max-width': 8, 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'}, paint: {'text-color': P.textSoft, 'text-halo-color': P.halo, 'text-halo-width': 1.4}},
+      {id: 'b-town', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 8, filter: cls('', ['town']),
+        layout: {'text-field': NAME, 'text-font': REG, 'text-size': Z(8, 10.5, 14, 14), 'text-max-width': 8, 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'}, paint: {'text-color': P.text, 'text-halo-color': P.halo, 'text-halo-width': 1.5}},
+      {id: 'b-city', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 4, filter: cls('', ['city']),
+        layout: {'text-field': NAME, 'text-font': ['step', ['zoom'], ['literal', REG], 8, ['literal', BOLD]], 'text-size': Z(4, 10.5, 8, 13, 14, 17), 'text-max-width': 8, 'symbol-sort-key': ['get', 'rank'], 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'},
+        paint: {'text-color': P.text, 'text-halo-color': P.halo, 'text-halo-width': 1.6}},
+      {id: 'b-state-name', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 4, maxzoom: 8, filter: cls('', ['state', 'province']),
+        layout: {'text-field': NAME, 'text-font': REG, 'text-size': Z(4, 9.5, 8, 11.5), 'text-transform': 'uppercase', 'text-letter-spacing': 0.1, 'text-max-width': 8, 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'}, paint: {'text-color': '#8a8299', 'text-halo-color': P.halo, 'text-halo-width': 1.2}},
+      {id: 'b-country-name', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 1.5, maxzoom: 8, filter: cls('', ['country']),
+        layout: {'text-field': NAME, 'text-font': BOLD, 'text-size': Z(1.5, 10, 4, 12.5, 7, 15), 'text-max-width': 7, 'symbol-sort-key': ['get', 'rank'], 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'},
+        paint: {'text-color': '#2f3136', 'text-halo-color': 'rgba(255,255,255,.85)', 'text-halo-width': 1.6}},
+      // our dots and names, on top: small countries, searched towns, names of searched places
       {id: 'o-plt', type: 'circle', source: 'pl', filter: ['==', ['get', 'kind'], 'town'],
         paint: {'circle-radius': ['case', ['>=', ['get', 'pop'], 100000], 5, 4], 'circle-color': '#ffffff', 'circle-stroke-color': P.ink, 'circle-stroke-width': 2}},
       {id: 'o-pl-label', type: 'symbol', source: 'pllab',
         layout: {'text-field': ['get', 'name'], 'text-font': BOLD, 'text-size': 12, 'text-offset': ['case', ['==', ['get', 'kind'], 'town'], ['literal', [0, -1.1]], ['literal', [0, 0]]],
-          'symbol-sort-key': ['get', 'k'], 'text-max-width': 9},
+          'symbol-sort-key': ['get', 'k'], 'text-max-width': 9, 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'},
         paint: {'text-color': P.ink, 'text-halo-color': '#ffffff', 'text-halo-width': 2}}
     ];
     return {
       version: 8, glyphs: GLYPHS,
       projection: {type: 'globe'},
-      sky: {'atmosphere-blend': Z(0, 1, 5, 1, 7, 0), 'sky-color': '#bcd7f2', 'horizon-color': '#e4eef8', 'fog-color': '#ffffff'},
+      sky: {'atmosphere-blend': 0},
       sources: {
         omt: {type: 'vector', url: TILES, attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'},
-        relief: {type: 'raster', tiles: [RELIEF], tileSize: 256, maxzoom: 6, attribution: 'Relief: <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a>'},
         cov: gj(), base: gj(), micro: gj(), reg: gj(), hreg: gj(), pl: gj(), pllab: gj()
       },
       layers: L
@@ -288,7 +287,7 @@
     let hoverN = null;
     function setHover(n) {
       if (S.hover === n && hoverN === n) return; S.hover = n; hoverN = n;
-      if (map.getLayer('o-hover-line')) map.setFilter('o-hover-line', ['==', ['get', 'n'], n && n !== S.sel ? n : '']);
+      if (map.getLayer('o-hover-line')) { const f = ['==', ['get', 'n'], n && n !== S.sel ? n : '']; map.setFilter('o-hover-line', f); map.setFilter('o-hover-fill', f); }
     }
     function paint() {
       if (!styleReady) return;
@@ -297,7 +296,7 @@
       mkD.forEach((d) => map.setFeatureState({source: 'micro', id: mkId.get(d.n)}, {lv: level(d.c)}));
       const sf = ['==', ['get', 'n'], S.sel || ''];
       map.setFilter('o-sel-line', sf); map.setFilter('o-sel-halo', sf);
-      map.setFilter('o-hover-line', ['==', ['get', 'n'], S.hover && S.hover !== S.sel ? S.hover : '']);
+      const hf = ['==', ['get', 'n'], S.hover && S.hover !== S.sel ? S.hover : '']; map.setFilter('o-hover-line', hf); map.setFilter('o-hover-fill', hf);
       syncRegions();
     }
     const selHasPlaces = () => !!S.sel && plD.regions.concat(plD.towns).some((d) => { const c = BYC.get(d.code); return c && c.n === S.sel; });
@@ -316,8 +315,11 @@
     };
     const tipOf = (c, q) => `<div class="h"><span class="fl">${c.flag}</span>${esc(c.short)}</div>${q ? regionLine(q) : ''}${S.why && S.why.get(c.n) ? `<div class="tp">${esc(S.why.get(c.n))}</div>` : ''}`;
     const HIT = ['o-micro', 'o-plt', 'o-pl-fill', 'o-cov', 'o-base'];
+    const onGlobe = (pt) => { // past the globe's edge MapLibre still answers with the nearest point on the horizon, so ask whether the point is on the surface
+      const tr = map.transform; return !tr || typeof tr.isPointOnMapSurface !== 'function' || tr.isPointOnMapSurface(pt);
+    };
     function hitAt(pt) {
-      if (!styleReady) return null;
+      if (!styleReady || !onGlobe(pt)) return null;
       const fs = map.queryRenderedFeatures(pt, {layers: HIT}); if (!fs.length) return null;
       const by = (id) => fs.find((f) => f.layer.id === id);
       let f = by('o-micro'); if (f) { const d = mkD[f.id]; return d ? {k: 'mk', d} : null; }
@@ -365,11 +367,11 @@
     map.on('sourcedata', (e) => { if (e.sourceId === 'omt' && e.tile) tilesOK = true; });
     map.on('error', (e) => {
       if (window.__mapDebug) console.warn('map error', e && e.sourceId, e && e.error && e.error.message);
-      if (dead || fallback || tilesOK || !e || e.sourceId === 'relief') return;
+      if (dead || fallback || tilesOK || !e || false) return;
       if (e.sourceId === 'omt' || /openfreemap/.test(String(e.error && e.error.message))) {
         fallback = true;
         map.setPaintProperty('b-bg', 'background-color', P.water);
-        map.setLayoutProperty('o-land-c', 'visibility', 'visible'); map.setLayoutProperty('o-land-b', 'visibility', 'visible'); map.setLayoutProperty('b-relief', 'visibility', 'none');
+        map.setLayoutProperty('o-land-c', 'visibility', 'visible'); map.setLayoutProperty('o-land-b', 'visibility', 'visible');
       }
     });
 
@@ -393,7 +395,7 @@
 
     const mq = window.matchMedia('(prefers-color-scheme: dark)'), onScheme = () => {
       readColors(); if (!styleReady) return;
-      map.setPaintProperty('o-cov', 'fill-color', ['case', ['==', ['get', 's'], 'L'], COL.s2, COL.s1]);
+      map.setPaintProperty('o-hover-fill', 'fill-color', ['case', ['==', ['get', 's'], 'L'], COL.s2, COL.s1]);
       map.setPaintProperty('o-micro', 'circle-color', ['case', ['==', ['get', 's'], 'L'], COL.s2, COL.s1]);
       map.setPaintProperty('o-cov-line', 'line-color', ['case', ['==', ['get', 's'], 'L'], COL.s2, COL.s1]);
     };

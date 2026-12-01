@@ -19,7 +19,6 @@ This project combines our own work with open data and libraries. Each keeps its 
 | Towns (name, position, population) | [GeoNames](https://www.geonames.org/) via the npm package `all-the-cities` | CC BY 4.0 | **Credit required.** Data from GeoNames, https://www.geonames.org, licensed under CC BY 4.0. |
 | `all-the-cities` package (build step only) | npm | MIT | |
 | Street map under the globe (roads, water, land cover, place names) | [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, served as vector tiles by [OpenFreeMap](https://openfreemap.org) in the [OpenMapTiles](https://openmaptiles.org) schema | ODbL (data), free tile service | **Credit required.** Shown in the map's corner and in About. Loaded from the internet at view time; nothing is stored in this repository. |
-| Shaded relief on the zoomed-out globe | [Natural Earth](https://www.naturalearthdata.com/) II, served by OpenFreeMap | Public domain | |
 
 ## Third-party libraries
 | Library (files in `site/`) | Licence |
