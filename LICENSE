@@ -21,6 +21,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 This licence covers the source code in site/ (index.html, app.js, search.js,
-render.js). The clue content and data files are licensed separately, see
+render.js, globe.js, map.js) and the build scripts in scripts/. The clue content and data files are licensed separately, see
 LICENSE-DATA and CREDITS.md. Third-party data and libraries keep their own
 licences, see CREDITS.md.

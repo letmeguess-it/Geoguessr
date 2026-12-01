@@ -215,14 +215,14 @@ function buildChrome() {
   const nR = C.filter((c) => sideOf(c) === 'R').length, nL = C.length - nR;
   $('#tabs').innerHTML = VIEWS.map(([id, l]) => `<button class="tab" role="tab" data-v="${id}" aria-selected="false">${TAB_ICON[id] || ''}<span>${l}</span></button>`
     + (id === 'table' ? `<a class="tab tab-link" href="${REPO_URL}" target="_blank" rel="noopener noreferrer" title="Source code on GitHub (opens in a new tab)" aria-label="GitHub (opens in a new tab)">${TAB_ICON.code}<span>GitHub</span><span class="ext" aria-hidden="true">↗</span></a>` : '')).join('');
-  $('#drive').innerHTML = `<button class="dchip" data-d="R" style="--c:var(--s1)" aria-pressed="false" title="Show only right-hand traffic"><i></i>Right <span class="n">${nR}</span></button><button class="dchip" data-d="L" style="--c:var(--s2)" aria-pressed="false" title="Show only left-hand traffic"><i></i>Left <span class="n">${nL}</span></button>`;
-  $('#about').innerHTML = `<p><b>How to use</b>: drag the globe, zoom with + / − or Ctrl/⌘ + scroll, click a country to open its Key Card. Hover a drawing in the card for the details.</p>
-    <p><b>Real photos</b>: our tiles are drawings made from descriptions. Open a country and the sidebar (on phones, the Key Card's Photos tab) lists links that go straight to the real photos of its plates, bollards, poles, Google car, houses, road lines and chevrons on Plonk It, Geometas and GeoCoach (each opens in a new tab), plus each site's full country guide.</p>
-    <p>Blue countries drive on the right, orange on the left. Grey land is not on the sheet. Click a country and, once it is big enough on screen, its regions appear: hover one to see its name, ISO code and phone area codes. Type something you read (a street word, letter, route, region, town, phone area code or .domain) in the search line and the countries it could be light up on the globe. A region gets its outline and a town gets a dot. Press / to jump to the search line.</p>
+  $('#drive').innerHTML = `<button class="dchip" data-d="R" aria-pressed="false" title="Show only right-hand traffic">Right <span class="n">${nR}</span></button><button class="dchip" data-d="L" aria-pressed="false" title="Show only left-hand traffic">Left <span class="n">${nL}</span></button>`;
+  $('#about').innerHTML = `<p><b>How to use</b>: drag the map, zoom with + / −, the scroll wheel or a pinch, click a country to open its Key Card. Hover a drawing in the card for the details.</p>
+    <p><b>Real photos</b>: our tiles are drawings made from descriptions. Open a country and its Key Card's Photos tab (next to Routes) has one sub-tab per clue: number plates, bollards, utility poles, Google car and camera, houses and roofs, road lines and chevrons, plus the full country guides. Each link opens the real photo on Plonk It, Geometas or GeoCoach in a new tab.</p>
+    <p>The map uses the colours of Google Maps, the map GeoGuessr shows. Hover a country to see whether it is on the sheet; the Right / Left filter greys out the countries that drive on the other side. Click a country and, once it is big enough on screen, its regions appear: hover one to see its name, ISO code and phone area codes. Type something you read (a street word, letter, route, region, town, phone area code or .domain) in the search line and the countries it could be light up on the globe. A region gets its outline and a town gets a dot. Press / to jump to the search line.</p>
     <p><b>Compare</b> puts two countries side by side and marks the rows where they differ: press ⇄ on a Key Card, Compare on a look-alike pair or after a wrong Practice answer, or Shift-click a second country. Every view, country and comparison has its own link, so you can share it, and the browser's Back button steps back through them. The title brings you back to the start screen.</p>
     <p><b>Study</b> is a learning path in ten steps, from driving side and scripts to poles, bollards and look-alike pairs; each step opens the matching drill. <b>Look-alikes</b> lists the confusable pairs for every continent.</p>
     <p><b>Practice</b> quizzes you on the clues: a pole, bollard, plate, road-line drawing or a language sample, and four countries to choose from (keys 1 to 4, Enter for the next one). Wrong options are look-alikes and neighbours. Questions you miss come back sooner; progress is saved in this browser only.</p>
-    <p>Data: your Geoguessr learning sheet (${C.length} countries, snapshot ${esc(D.snapshot)}) and the Beginner, Amateur and Pro cheatsheets. Script and plate groupings are derived from those sheets. Borders: Natural Earth (public domain). Regions: Natural Earth and geoBoundaries (CC BY 4.0), brought up to the current provinces and matched to the sheet's region list. Towns: GeoNames (CC BY 4.0). Flags: country-flag-icons (MIT). Flags and clue drawings are simplified.</p>`;
+    <p>Data: your Geoguessr learning sheet (${C.length} countries, snapshot ${esc(D.snapshot)}) and the Beginner, Amateur and Pro cheatsheets. Script and plate groupings are derived from those sheets. Borders: Natural Earth (public domain). Regions: Natural Earth and geoBoundaries (CC BY 4.0), brought up to the current provinces and matched to the sheet's region list. Towns: GeoNames (CC BY 4.0). Map: © OpenStreetMap contributors, tiles from OpenFreeMap (OpenMapTiles), drawn with MapLibre GL (BSD); place search beyond our town list by Photon (komoot) on OpenStreetMap data; land colours from the Köppen-Geiger climate map (Rubel et al. 2016, via kgcpy, BSD). Flags: country-flag-icons (MIT). Flags and clue drawings are simplified.</p>`;
 }
 function syncChrome() {
   syncLanding();
@@ -444,7 +444,15 @@ const GEO = (() => {
   };
 })();
 
+// the globe: the real map (map.js, MapLibre) where WebGL works, else the canvas globe below
 function mountGlobe(host) {
+  if (window.mountMapGlobe) {
+    const X = {$, esc, GEO, C, BY, BYC, S, MICRO, LABEL_AT, GLOBE_HOME, MICRO_AREA, REGION_PX, CARD_W, CLUES, sideOf, level, pick, select, hideTip, showTip, openCountryData, isMobile, reduceMotion, clamp,
+      get seen() { return GLOBE_SEEN; }, set seen(v) { GLOBE_SEEN = v; }};
+    try { const v = window.mountMapGlobe(host, X); if (v) return v; } catch (e) { console.warn('Map failed, using the canvas globe', e); } }
+  return mountCanvasGlobe(host);
+}
+function mountCanvasGlobe(host) {
   host.innerHTML = `<div class="globewrap" id="gwrap"><canvas class="globe" id="globecv" role="img" aria-label="Globe. Drag to rotate and click a country to open its Key Card. The search line above the map gives keyboard access."></canvas>
     <div class="gctl"><button class="ib" id="g-in" aria-label="Zoom in" title="Zoom in">+</button><button class="ib" id="g-out" aria-label="Zoom out" title="Zoom out">−</button><button class="ib" id="g-eu" aria-label="Reset the view to Europe and Asia" title="Reset the view">⟲</button></div>
     <div class="gmsg hide" id="gmsg" role="status" aria-live="polite"></div></div>`;
@@ -552,7 +560,7 @@ function mountGlobe(host) {
     for (const d of setD) {
       if (!FG.capVis(F, d.sh.cap)) continue;
       const a = d.off ? 0.2 : d.wk ? 0.5 : 1, key = (sideOf(d.c) === 'L' ? 'L' : 'R') + a;
-      if (!groups.has(key)) groups.set(key, {col: sideOf(d.c) === 'L' ? COL.s2 : COL.s1, a, list: []});
+      if (!groups.has(key)) groups.set(key, {col: '#cfe6d3', a, list: []});
       groups.get(key).list.push([d, null, d.own ? VU : VW]);
     }
     for (const g of groups.values()) {
@@ -594,7 +602,7 @@ function mountGlobe(host) {
       const q = d3.geoDistance(d.ll, ctr) < 1.5 && (!d.geom || K < 3 || d.rad * s < 7) ? proj(d.ll) : null; if (!q) continue; // keep the dot while the shape itself is too small to click
       d.x = q[0]; d.y = q[1]; mkVis.push(d);
       ctx.globalAlpha = d.off ? 0.2 : d.wk ? 0.5 : 1;
-      ctx.beginPath(); ctx.arc(d.x, d.y, 4.6, 0, 2 * Math.PI); ctx.fillStyle = sideOf(d.c) === 'L' ? COL.s2 : COL.s1; ctx.fill(); ctx.strokeStyle = COL.surface; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.beginPath(); ctx.arc(d.x, d.y, 4.6, 0, 2 * Math.PI); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = '#5f6368'; ctx.lineWidth = 1.4; ctx.stroke();
     }
     ctx.globalAlpha = 1;
     // names: searched places first, then countries biggest first; skip anything that would overlap an earlier one
@@ -889,13 +897,37 @@ function mountSearch() {
     ['Jalan', 'Indonesian street word'], ['ถนน', 'Thai for street'], ['0361', 'phone area code'], ['Kerala', 'Indian state'], ['Mombasa', 'town in Kenya'], ['Рио', 'Cyrillic letters']];
   const tryList = () => EX.map(([k, m]) => { const r = CLUES.decode(k); return {type: 'try', k, m, cs: r ? r.items.filter((x) => x.strong || r.mode === 'script').map((x) => x.code) : []}; });
   let sug = [], act = -1, cur = null, ft = 0;
+  // places on the map (OpenStreetMap through Photon, photon.komoot.io): any named place, bridge, street or village, for names our town list lacks
+  let mapSug = {q: '', items: []}, mapT = 0, mapAbort = null;
+  const KIND = {house: 'address', street: 'street', locality: 'place', district: 'district', city: 'town', county: 'county', state: 'region', country: 'country', other: 'place'};
+  const ZOOM = {house: 17, street: 16, locality: 15, district: 14, city: 12, county: 9, state: 7, country: 5, other: 15};
+  function fetchMap(q) {
+    clearTimeout(mapT); if (mapAbort) { mapAbort.abort(); mapAbort = null; }
+    if (q.length < 3 || /^[.+0-9]/.test(q)) { mapSug = {q, items: []}; return; } // domains, phone codes and route numbers: not place names
+    mapT = setTimeout(() => {
+      const ac = new AbortController(); mapAbort = ac;
+      fetch('https://photon.komoot.io/api/?limit=6&lang=en&q=' + encodeURIComponent(q), {signal: ac.signal}).then((r) => r.json()).then((j) => {
+        if (inp.value.trim() !== q) return;
+        const seen = new Set();
+        mapSug = {q, items: (j.features || []).map((f) => {
+          const p = f.properties || {}, cc = (p.countrycode || '').toUpperCase(), c = BYC.get(cc) || (cc === 'GB' ? BYC.get('UK') : null);
+          const what = p.osm_key === 'highway' ? 'road' : p.osm_value && !['yes', 'administrative'].includes(p.osm_value) ? p.osm_value.replace(/_/g, ' ') : KIND[p.type] || 'place';
+          const where = [p.city || p.town || p.village || p.county, p.state, p.country].filter((v, i, a) => v && v !== p.name && a.indexOf(v) === i).join(', ');
+          const key = p.name + '|' + where; if (!p.name || seen.has(key)) return null; seen.add(key);
+          return {type: 'map', k: p.name, m: `${what}${where ? ' · ' + where : ''}`, cs: c ? [c.code] : [], ll: f.geometry.coordinates, ext: p.extent, zoom: ZOOM[p.type] || 14, country: p.country || '', on: !!c};
+        }).filter(Boolean)};
+        if (document.activeElement === inp) drawSug();
+      }).catch(() => {});
+    }, 380);
+  }
   const flag = (c) => `<span class="fl">${c.flag}</span>`;
   function closeSug() { sug = []; act = -1; ul.hidden = true; cl.hidden = true; inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); }
   function drawSug() {
     if (document.activeElement !== inp) { closeSug(); return; }
-    sug = inp.value.trim() ? CLUES.suggest(inp.value) : tryList(); act = -1; inp.removeAttribute('aria-activedescendant');
+    const q = inp.value.trim();
+    sug = q ? CLUES.suggest(inp.value).concat(mapSug.q === q ? mapSug.items : []) : tryList(); act = -1; inp.removeAttribute('aria-activedescendant');
     ul.hidden = !sug.length; cl.hidden = !sug.length; inp.setAttribute('aria-expanded', String(!!sug.length));
-    ul.innerHTML = sug.map((e, i) => { const cs = e.cs.map((x) => BYC.get(x)).filter(Boolean); return `<li role="option" id="so${i}" data-i="${i}" aria-selected="false"><span class="ty">${esc(e.type === 'try' ? 'Try' : (CLUES.TYPE_LABEL[e.type] || e.type))}</span><b class="k">${esc(e.k)}</b><span class="m">${esc(e.m || '')}</span><span class="fls">${cs.slice(0, 4).map(flag).join('')}${cs.length > 4 ? `<span class="more">+${cs.length - 4}</span>` : ''}</span></li>`; }).join('');
+    ul.innerHTML = sug.map((e, i) => { const cs = e.cs.map((x) => BYC.get(x)).filter(Boolean); return `<li role="option" id="so${i}" data-i="${i}" aria-selected="false"><span class="ty${e.type === 'map' ? ' ty-map' : ''}">${esc(e.type === 'try' ? 'Try' : e.type === 'map' ? 'Map' : (CLUES.TYPE_LABEL[e.type] || e.type))}</span><b class="k">${esc(e.k)}</b><span class="m">${esc(e.m || '')}</span><span class="fls">${cs.slice(0, 4).map(flag).join('')}${cs.length > 4 ? `<span class="more">+${cs.length - 4}</span>` : ''}</span></li>`; }).join('');
   }
   function mark(i) { act = i; [...ul.children].forEach((li, k) => li.setAttribute('aria-selected', String(k === i))); if (i >= 0) { inp.setAttribute('aria-activedescendant', 'so' + i); ul.children[i].scrollIntoView({block: 'nearest'}); } else inp.removeAttribute('aria-activedescendant'); }
   function placeText(P, text) { // one line saying what the globe is showing
@@ -930,11 +962,66 @@ function mountSearch() {
     if (quiet && S.view !== 'globe') return;
     clearTimeout(ft); ft = setTimeout(() => { if (VIEW && VIEW.focusOn) VIEW.focusOn(focus, pl); }, 350);
   }
-  function choose(i) { const e = sug[i]; if (!e) return; inp.value = e.type === 'try' ? e.k : CLUES.complete(inp.value, e); closeSug(); apply(); }
+  function choosePlace(e) { // a place from the map search: the exact spot, close up, with a pin
+    inp.value = e.k; xb.hidden = false; S.q = e.k; closeSug();
+    const c = e.cs.length ? BYC.get(e.cs[0]) : null;
+    S.hl = c ? new Set([c.n]) : null; S.hw = null; S.hp = null; S.hlq = e.k; S.why = c ? new Map([[c.n, e.m]]) : null; cur = null;
+    res.hidden = false; res.innerHTML = `${c ? `<span class="fls"><button data-n="${esc(c.n)}" aria-label="Open ${esc(c.short)}" title="Open the ${esc(c.short)} Key Card">${flag(c)}</button></span>` : ''}<span class="nt">${esc(e.k)} · ${esc(e.m)}${c || !e.country ? '' : ' (not on the sheet)'}</span>`;
+    S.landing = false;
+    if (S.view !== 'globe') setView('globe'); else refresh();
+    clearTimeout(ft); ft = setTimeout(() => { if (VIEW && VIEW.focusPlace) VIEW.focusPlace({name: e.k, ll: e.ll, ext: e.ext, zoom: e.zoom}); }, 120);
+  }
+  // a town or region picked from the list: show exactly that one (not every place sharing its name), close up.
+  // Picked before the town list has loaded: kept and finished once it arrives.
+  let picked = null; // {e, text, pl}
+  function resolvePick(e) {
+    if (e.place) return e.place;
+    if (e.type !== 'town' && e.type !== 'region') return null;
+    const nk = CLUES.fold(e.k), x = CLUES.suggest(e.k, 30).find((y) => y.place && CLUES.fold(y.k) === nk && (!e.cs.length || y.cs[0] === e.cs[0]));
+    return x ? x.place : null;
+  }
+  function showPick(pl, fly) {
+    const c = BYC.get(pl.code);
+    S.hp = {regions: pl.kind === 'region' ? [pl.id] : [], towns: pl.kind === 'town' ? [pl.id] : []};
+    if (c) { S.hl = new Set([c.n]); S.hw = null; }
+    res.hidden = false; res.innerHTML = `${c ? `<span class="fls"><button data-n="${esc(c.n)}" aria-label="Open ${esc(c.short)}" title="Open the ${esc(c.short)} Key Card">${flag(c)}</button></span>` : ''}<span class="nt">${esc(pl.name)} · ${pl.kind === 'region' ? 'region of ' : ''}${esc(pl.sub)}</span>`;
+    refresh();
+    clearTimeout(ft); if (fly) ft = setTimeout(() => { if (VIEW && VIEW.focusOn) VIEW.focusOn([], S.hp); }, 120);
+  }
+  const placesReady = () => !!(window.TOWNS && window.REGIONS && CLUES.pinfo('town', 0));
+  function lookupOnMap(e) { // a name on our clue list with no outline or town of its own (South Tyrol, say): ask the map search, in that country
+    picked.looked = true;
+    const want = e.cs[0], text = picked.text;
+    fetch('https://photon.komoot.io/api/?limit=8&lang=en&q=' + encodeURIComponent(e.k)).then((r) => r.json()).then((j) => {
+      if (!picked || picked.text !== text || inp.value !== text) return;
+      const f = (j.features || []).find((x) => { const cc = ((x.properties || {}).countrycode || '').toUpperCase(); return !want || cc === want || (cc === 'GB' && want === 'UK'); });
+      if (!f) return;
+      const p = f.properties;
+      const c = BYC.get(want);
+      S.hp = null; if (c) { S.hl = new Set([c.n]); S.hw = null; }
+      res.hidden = false; res.innerHTML = `${c ? `<span class="fls"><button data-n="${esc(c.n)}" aria-label="Open ${esc(c.short)}" title="Open the ${esc(c.short)} Key Card">${flag(c)}</button></span>` : ''}<span class="nt">${esc(p.name || e.k)}${p.country ? ' · ' + esc(p.country) : ''}</span>`;
+      refresh();
+      clearTimeout(ft); if (VIEW && VIEW.focusPlace) VIEW.focusPlace({name: p.name || e.k, ll: f.geometry.coordinates, ext: p.extent, zoom: ZOOM[p.type] || 9});
+    }).catch(() => {});
+  }
+  function choose(i) {
+    const e = sug[i]; if (!e) return; if (e.type === 'map') { picked = null; choosePlace(e); return; }
+    inp.value = e.type === 'try' ? e.k : CLUES.complete(inp.value, e); closeSug(); apply();
+    picked = e.type === 'town' || e.type === 'region' ? {e, text: inp.value, pl: resolvePick(e)} : null;
+    if (picked && picked.pl) showPick(picked.pl, true);
+    else if (picked && placesReady()) lookupOnMap(e);
+  }
   function setText(t) { if (t) loadPlaces(); inp.value = t; closeSug(); apply(); }
   searchSet = setText;
-  searchReapply = () => { if (inp.value) apply(true); else drawSug(); }; // runs once the region and town files have arrived
-  inp.addEventListener('input', () => { drawSug(); apply(); });
+  searchReapply = () => { // runs once the region and town files have arrived
+    if (!inp.value) { drawSug(); return; }
+    apply(true);
+    if (picked && picked.text === inp.value) {
+      const had = !!picked.pl; picked.pl = picked.pl || resolvePick(picked.e);
+      if (picked.pl) showPick(picked.pl, !had); else if (!picked.looked && placesReady()) lookupOnMap(picked.e);
+    }
+  };
+  inp.addEventListener('input', () => { picked = null; fetchMap(inp.value.trim()); drawSug(); apply(); });
   inp.addEventListener('focus', drawSug);
   inp.addEventListener('blur', closeSug);
   inp.addEventListener('keydown', (e) => {
@@ -943,6 +1030,7 @@ function mountSearch() {
     else if (e.key === 'Enter') {
       e.preventDefault();
       if (act >= 0) choose(act);
+      else if (!cur && mapSug.q === inp.value.trim() && mapSug.items.length) choosePlace(mapSug.items[0]); // nothing on our lists: the first place on the map
       else { closeSug(); if (cur && cur.main.length === 1 && cur.r.mode !== 'script') select(cur.main[0].c.n); }
     } else if (e.key === 'Escape') {
       if (!ul.hidden) { e.stopPropagation(); closeSug(); }
@@ -1282,7 +1370,6 @@ function routePane(c) {
 }
 
 function renderCard() {
-  renderRefs();
   const el = $('#card'), c = S.sel ? BY.get(S.sel) : null;
   el.classList.toggle('open', !!c); el.inert = !c; el.setAttribute('aria-hidden', String(!c));
   $('#stage').classList.toggle('shrink', !!c && S.view !== 'globe');
@@ -1335,8 +1422,8 @@ function renderCard() {
   el.innerHTML = `<div class="kc-h"><div class="kc-flag" role="img" aria-label="Flag of ${esc(c.short)}">${c.flag}</div><span class="kc-name">${esc(c.short)}</span><span class="kc-dom">${esc(c.dom)}</span>
       <span class="pill" tabindex="0" data-ti="${ti(tp(dl, 'Calling code ' + c.call))}">${carSvg(c.side === 'L')}${c.side === 'L' ? 'Left' : 'Right'}</span><span class="sp"></span>
       <button class="ib" data-a="cmp" aria-label="Compare ${esc(c.short)} side by side with a look-alike" title="Compare side by side (Shift-click another country)">⇄</button><button class="ib" data-a="prev" aria-label="Previous country" title="Previous">‹</button><button class="ib" data-a="next" aria-label="Next country" title="Next">›</button><button class="ib" data-a="close" aria-label="Close Key Card" title="Close (Esc)">✕</button></div>
-    <div class="kc-tabs" role="tablist" aria-label="Key Card sections"><button class="kc-tab" role="tab" data-tab="clues" id="kct-c" aria-controls="kcp-c">Clues</button><button class="kc-tab" role="tab" data-tab="routes" id="kct-r" aria-controls="kcp-r">Routes</button><button class="kc-tab kc-tab-ph" role="tab" data-tab="photos" id="kct-p" aria-controls="kcp-p">Photos</button></div>
-    <div class="kc-p refs" id="kcp-p" role="tabpanel" aria-labelledby="kct-p" hidden>${refsHTML(c, true)}</div>
+    <div class="kc-tabs" role="tablist" aria-label="Key Card sections"><button class="kc-tab" role="tab" data-tab="clues" id="kct-c" aria-controls="kcp-c">Clues</button><button class="kc-tab" role="tab" data-tab="routes" id="kct-r" aria-controls="kcp-r">Routes</button><button class="kc-tab" role="tab" data-tab="photos" id="kct-p" aria-controls="kcp-p">Photos</button></div>
+    <div class="kc-p" id="kcp-p" role="tabpanel" aria-labelledby="kct-p" hidden>${refsHTML(c)}</div>
     <div class="kc-r" id="kcp-r" role="tabpanel" aria-labelledby="kct-r" hidden>${routePane(c)}</div>
     <div class="kc-b" id="kcp-c" role="tabpanel" aria-labelledby="kct-c"><div class="g2">${plate}${lang}</div><div class="g3">${pole}${boll}${road}</div>
       ${reads ? `<div class="rd">${reads}</div>` : ''}
@@ -1349,9 +1436,10 @@ function renderCard() {
   };
   el.querySelectorAll('.kc-tab').forEach((b) => {
     b.onclick = () => setTab(b.dataset.tab);
-    b.onkeydown = (ev) => { if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') { ev.preventDefault(); const ks = ['clues', 'routes'].concat(PHONE.matches ? ['photos'] : []), t = ks[(ks.indexOf(CARD_TAB) + (ev.key === 'ArrowRight' ? 1 : ks.length - 1)) % ks.length]; setTab(t); el.querySelector(`.kc-tab[data-tab="${t}"]`).focus(); } };
+    b.onkeydown = (ev) => { if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') { ev.preventDefault(); const ks = ['clues', 'routes', 'photos'], t = ks[(ks.indexOf(CARD_TAB) + (ev.key === 'ArrowRight' ? 1 : ks.length - 1)) % ks.length]; setTab(t); el.querySelector(`.kc-tab[data-tab="${t}"]`).focus(); } };
   });
   setTab(CARD_TAB);
+  wirePhotos(el.querySelector('.kc-p'));
   el.querySelectorAll('[data-go]').forEach((b) => { b.onclick = (e) => { hideTip(); if (e.shiftKey) openCompare(S.sel, b.dataset.go); else select(b.dataset.go); }; });
   el.querySelectorAll('[data-q]').forEach((b) => {
     b.onclick = () => { hideTip(); if (searchSet) searchSet(b.dataset.q); };
@@ -1536,24 +1624,43 @@ function refLinks(code) {
   }
   return {by, guides};
 }
-function refsHTML(c, card) { // the Real photos panel for one country: sidebar on wide screens, Key Card "Photos" tab on phones
+let PHOTO_TAB = 'p'; // the open photo sub-tab, remembered while browsing countries
+const GUIDE_ICON = '<path d="M3.5 4.5h4.5a2 2 0 0 1 2 2V16a1.7 1.7 0 0 0-1.7-1.7H3.5z"/><path d="M16.5 4.5H12a2 2 0 0 0-2 2V16a1.7 1.7 0 0 1 1.7-1.7h4.8z"/>';
+function refsHTML(c) { // the Key Card's Photos tab: one sub-tab per clue, each a list of links to the real photos on Plonk It, Geometas and GeoCoach
   const {by, guides} = refLinks(c.code);
   const ext = ' target="_blank" rel="noopener noreferrer"';
-  const chip = (src, url, n, cat) => `<a class="rch ${src}" href="${esc(url)}"${ext} title="${esc(`${cat} in ${REF_SRC[src]} (opens the photo in a new tab)`)}"><i aria-hidden="true"></i>${REF_SRC[src]}${n > 1 ? ` <span class="n">${n}</span>` : ''}</a>`;
-  const rows = REF_CATS.filter(([k]) => by[k]).map(([k, label, icon]) => {
-    const cnt = {}; const chips = by[k].map(([src, url]) => { cnt[src] = (cnt[src] || 0) + 1; return chip(src, url, cnt[src], label); }).join('');
-    return `<div class="rrow"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg><span class="rk2">${label}</span><div class="rchips">${chips}</div></div>`;
+  const cats = REF_CATS.filter(([k]) => by[k]).map(([k, label, icon]) => [k, label, icon, by[k].length]);
+  if (guides.length) cats.push(['g', 'Full guides', GUIDE_ICON, guides.length]);
+  const intro = `<p class="refs-sub">Our tiles are drawings. These open the real photos for ${esc(c.short)} on each guide, in a new tab.</p>`;
+  if (!cats.length) return `${intro}<p class="refs-none">No photo links for ${esc(c.short)} yet.</p>`;
+  const cur = cats.some((x) => x[0] === PHOTO_TAB) ? PHOTO_TAB : cats[0][0];
+  const ico = (icon) => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>`;
+  const tabs = cats.map(([k, label, icon, n]) => `<button class="ph-tab" role="tab" data-pt="${k}" id="pht-${k}" aria-controls="php-${k}" aria-selected="${k === cur}" tabindex="${k === cur ? 0 : -1}">${ico(icon)}<span>${label}</span><span class="n">${n}</span></button>`).join('');
+  const link = (src, url, title, sub) => `<a class="ph-l ${src}" href="${esc(url)}"${ext}><i aria-hidden="true"></i><span class="ph-t"><b>${title}</b><small>${sub}</small></span><span class="ext" aria-hidden="true">↗</span></a>`;
+  const panes = cats.map(([k, label]) => {
+    let items;
+    if (k === 'g') items = guides.map(([src, url]) => link(src, url, REF_SRC[src], `Full ${esc(c.short)} guide`)).join('');
+    else {
+      const cnt = {}, tot = {}; by[k].forEach(([src]) => { tot[src] = (tot[src] || 0) + 1; });
+      items = by[k].map(([src, url]) => { cnt[src] = (cnt[src] || 0) + 1; return link(src, url, REF_SRC[src], `${label}${tot[src] > 1 ? ` · photo ${cnt[src]} of ${tot[src]}` : ''}`); }).join('');
+    }
+    return `<div class="ph-p" role="tabpanel" id="php-${k}" aria-labelledby="pht-${k}"${k === cur ? '' : ' hidden'}>${items}</div>`;
   }).join('');
-  return `${card ? '' : `<div class="refs-h"><span class="fl">${c.flag}</span><b>Real photos</b></div>`}
-    <p class="refs-sub">Our tiles are drawings. These open the real photos for ${esc(c.short)} on each guide, in a new tab.</p>
-    ${rows || `<p class="refs-none">No photo links for ${esc(c.short)} yet${guides.length ? '; the full guides below may still help' : ''}.</p>`}
-    ${guides.length ? `<div class="refs-g"><span class="rk3">Full country guides</span>${guides.map(([src, url]) => `<a class="rch ${src}" href="${esc(url)}"${ext}><i aria-hidden="true"></i>${REF_SRC[src]} ↗</a>`).join('')}</div>` : ''}`;
+  return `${intro}<div class="ph-tabs" role="tablist" aria-label="Photos by clue">${tabs}</div>${panes}`;
 }
-function renderRefs() {
-  const el = $('#refs'), c = S.sel ? BY.get(S.sel) : null;
-  if (!c) { el.hidden = true; el.innerHTML = ''; return; }
-  el.innerHTML = refsHTML(c, false);
-  el.hidden = false; el.scrollTop = 0;
+function wirePhotos(el) { // sub-tabs inside the Photos tab
+  const tabs = [...el.querySelectorAll('.ph-tab')]; if (!tabs.length) return;
+  const set = (k, focus) => {
+    PHOTO_TAB = k;
+    tabs.forEach((b) => { const on = b.dataset.pt === k; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
+    const t = tabs.find((b) => b.dataset.pt === k), row = el.querySelector('.ph-tabs');
+    if (t && row) row.scrollTo({left: Math.max(0, t.offsetLeft - row.offsetLeft - (row.clientWidth - t.offsetWidth) / 2), behavior: reduceMotion() ? 'auto' : 'smooth'});
+    el.querySelectorAll('.ph-p').forEach((p) => { p.hidden = p.id !== 'php-' + k; });
+  };
+  tabs.forEach((b, i) => {
+    b.onclick = () => set(b.dataset.pt);
+    b.onkeydown = (ev) => { if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') { ev.preventDefault(); set(tabs[(i + (ev.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length].dataset.pt, true); } };
+  });
 }
 
 /* ---------- phones: one row of tabs that slides sideways (views, then Sign in, GeoGuessr and About), search and filter below ---------- */
@@ -1565,10 +1672,9 @@ function placeChrome() {
     if (!slide) { slide = document.createElement('div'); slide.className = 'mslide'; slide.id = 'mslide'; side.prepend(slide); }
     slide.append(nav, ...extra);
   } else if (slide) {
-    side.insertBefore(nav, $('#refs'));
+    side.insertBefore(nav, $('.sgn'));
     extra.forEach((x) => side.insertBefore(x, $('#about')));
     slide.remove();
-    if (CARD_TAB === 'photos') { CARD_TAB = 'clues'; renderCard(); }
   }
 }
 function showActiveTab() { // keep the current view's tab in sight in the sliding row
@@ -1627,7 +1733,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target.tagName || ''))) return;
   if (e.key === '/' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); $('#sq').focus(); return; }
-  if (S.sel && !S.cmp && !S.landing && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.target.closest('svg')) {
+  if (S.sel && !S.cmp && !S.landing && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.target.closest('svg, [role="tab"], .maplibregl-canvas')) { // tabs and the map use the arrow keys themselves
     const i = C.indexOf(BY.get(S.sel)); select(C[(i + (e.key === 'ArrowRight' ? 1 : -1) + C.length) % C.length].n);
   }
 });

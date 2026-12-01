@@ -1,0 +1,476 @@
+/* The globe on MapLibre GL: a real map underneath (OpenStreetMap data from OpenFreeMap, styled to look like the
+   GeoGuessr result map), our countries, regions, searched places and selection drawn on top.
+   - Zoomed out it is a clean globe; zoomed in it turns into a flat street map. Colours follow Google Maps (the map GeoGuessr shows), with
+     green and cream land from a climate map (landcover.js). Countries the search or the Right / Left filter leaves out are greyed.
+   - Our shapes come from the same topology as before (geo_lite.js / geo.js through GEO in app.js), turned into GeoJSON once
+     and cut at the date line.
+   - If the map tiles cannot be reached (offline), the page still works: our own country shapes are drawn as land on a blue sea.
+   Exposes window.mountMapGlobe(host) with the same interface as the canvas globe: {update, focusOn, home, stat, destroy}. */
+(function () {
+  'use strict';
+  const TILES = 'https://tiles.openfreemap.org/planet';
+  const GLYPHS = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
+  // colours of the base map, close to the map GeoGuessr shows after a guess
+  // colours sampled from Google Maps (the map GeoGuessr shows): sea #6ad1e5, land #faf7f2, desert #f4efe3, greens #d9eddc → #90e0bc
+  const P = {
+    land: '#faf7f2', water: '#6ad1e5', waterText: '#2f7f9c', wood: '#bfe9d2', forest: '#a6e5ca', grass: '#cdeedd', park: '#b4e6c5', sand: '#f4efe3',
+    ice: '#ffffff', wet: '#b9e6d4', farm: '#eef5e6', res: '#f2efea', bld: '#e9e6e1', bldLine: '#dcd8d1',
+    mw: '#fde293', mwCase: '#f0c464', trunk: '#fff1c2', trunkCase: '#ead9a8', road: '#ffffff', roadCase: '#dedad2', rail: '#c3c0ba',
+    border: '#9aa0a6', state: '#c1c4c9', text: '#3c4043', textSoft: '#5f6368', halo: '#ffffff', ink: '#202124', other: '#b9b6ae'
+  };
+  const NAME = ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name:latin'], ['get', 'name']];
+  const REG = ['Noto Sans Regular'], BOLD = ['Noto Sans Bold'], ITAL = ['Noto Sans Italic'];
+  const Z = (...stops) => ['interpolate', ['linear'], ['zoom'], ...stops];
+  const ZX = (...stops) => ['interpolate', ['exponential', 1.6], ['zoom'], ...stops];
+  // dimmed by the search or the Right / Left filter: feature-state lv (0 dimmed, 1 half, 2 or unset full)
+  const LV = ['case', ['==', ['feature-state', 'lv'], 0], 0.3, ['==', ['feature-state', 'lv'], 1], 0.6, 1];
+  const EMPTY = {type: 'FeatureCollection', features: []};
+  const gj = () => ({type: 'geojson', data: EMPTY});
+
+  const cls = (layer, list) => ['match', ['get', 'class'], list, true, false];
+  const road = (id, list, minzoom, color, caseColor, w) => [
+    {id: id + '-case', type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom, filter: ['all', cls('', list), ['!=', ['get', 'brunnel'], 'tunnel']],
+      layout: {'line-join': 'round', 'line-cap': 'round'}, paint: {'line-color': caseColor, 'line-width': ZX(...w.map((v, i) => (i % 2 ? v + 1.2 : v)))}},
+    {id, type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom, filter: ['all', cls('', list), ['!=', ['get', 'brunnel'], 'tunnel']],
+      layout: {'line-join': 'round', 'line-cap': 'round'}, paint: {'line-color': color, 'line-width': ZX(...w)}}
+  ];
+
+  function style() {
+    const L = [
+      {id: 'b-bg', type: 'background', paint: {'background-color': P.land}},
+      // our own country shapes as land: only shown when the tiles cannot be reached
+      {id: 'o-land-c', type: 'fill', source: 'cov', layout: {visibility: 'none'}, paint: {'fill-color': P.land}},
+      {id: 'o-land-b', type: 'fill', source: 'base', layout: {visibility: 'none'}, paint: {'fill-color': P.land}},
+      {id: 'b-landcover', type: 'raster', source: 'lc', maxzoom: 9, paint: {'raster-opacity': Z(0, 1, 5, 1, 8, 0), 'raster-resampling': 'linear', 'raster-fade-duration': 0}},
+      {id: 'b-farm', type: 'fill', source: 'omt', 'source-layer': 'landcover', minzoom: 7, filter: cls('', ['farmland']), paint: {'fill-color': P.farm, 'fill-opacity': Z(7, 0, 9, 0.9)}},
+      {id: 'b-wood', type: 'fill', source: 'omt', 'source-layer': 'landcover', minzoom: 5, filter: cls('', ['wood', 'forest']), paint: {'fill-color': Z(7, P.wood, 12, P.forest), 'fill-opacity': Z(5, 0, 8, 1)}},
+      {id: 'b-grass', type: 'fill', source: 'omt', 'source-layer': 'landcover', minzoom: 6, filter: cls('', ['grass']), paint: {'fill-color': P.grass, 'fill-opacity': Z(6, 0, 8, 0.9)}},
+      {id: 'b-wet', type: 'fill', source: 'omt', 'source-layer': 'landcover', minzoom: 6, filter: cls('', ['wetland']), paint: {'fill-color': P.wet, 'fill-opacity': 0.8}},
+      {id: 'b-sand', type: 'fill', source: 'omt', 'source-layer': 'landcover', minzoom: 5, filter: cls('', ['sand', 'rock']), paint: {'fill-color': P.sand, 'fill-opacity': Z(5, 0, 7, 0.6, 9, 0.85)}},
+      {id: 'b-ice', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: cls('', ['ice', 'glacier']), paint: {'fill-color': P.ice, 'fill-opacity': 0.95}},
+      {id: 'b-park', type: 'fill', source: 'omt', 'source-layer': 'park', minzoom: 5, paint: {'fill-color': P.park, 'fill-opacity': Z(5, 0, 8, 0.6, 12, 0.85)}},
+      {id: 'b-res', type: 'fill', source: 'omt', 'source-layer': 'landuse', minzoom: 9, filter: cls('', ['residential', 'suburb', 'neighbourhood', 'commercial', 'industrial', 'retail']), paint: {'fill-color': P.res, 'fill-opacity': Z(9, 0, 11, 1)}},
+      {id: 'b-water', type: 'fill', source: 'omt', 'source-layer': 'water', filter: ['!=', ['get', 'brunnel'], 'tunnel'], paint: {'fill-color': P.water}},
+      {id: 'b-river', type: 'line', source: 'omt', 'source-layer': 'waterway', minzoom: 8, filter: ['!=', ['get', 'brunnel'], 'tunnel'], paint: {'line-color': P.water, 'line-width': ZX(8, 0.6, 12, 1.5, 18, 6)}},
+      // our layers: not-covered countries washed grey, covered ones tinted by driving side (fading as the streets come in)
+      {id: 'o-base', type: 'fill', source: 'base', paint: {'fill-color': P.other, 'fill-opacity': 0}},
+      {id: 'o-cov', type: 'fill', source: 'cov', paint: {'fill-color': P.other,
+        'fill-opacity': Z(1, ['case', ['==', ['feature-state', 'lv'], 0], 0.42, ['==', ['feature-state', 'lv'], 1], 0.18, 0], 6, ['case', ['==', ['feature-state', 'lv'], 0], 0.25, ['==', ['feature-state', 'lv'], 1], 0.1, 0], 9, 0)}},
+      {id: 'o-hover-fill', type: 'fill', source: 'cov', filter: ['==', ['get', 'n'], ''], paint: {'fill-color': P.ink, 'fill-opacity': Z(1, 0.08, 8, 0.04)}},
+      {id: 'b-building', type: 'fill', source: 'omt', 'source-layer': 'building', minzoom: 13, paint: {'fill-color': P.bld, 'fill-outline-color': P.bldLine, 'fill-opacity': Z(13, 0, 15, 1)}},
+      {id: 'b-rail', type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: 10, filter: cls('', ['rail', 'transit']), paint: {'line-color': P.rail, 'line-width': Z(10, 0.6, 16, 1.6)}},
+      ...road('b-minor', ['minor', 'service', 'track'], 12, P.road, P.roadCase, [12, 0.6, 14, 3, 18, 18]),
+      ...road('b-sec', ['secondary', 'tertiary'], 8, P.road, P.roadCase, [8, 0.5, 12, 2.2, 14, 5, 18, 24]),
+      ...road('b-pri', ['primary', 'trunk'], 5, P.trunk, P.trunkCase, [5, 0.4, 9, 1.4, 12, 3.4, 14, 7, 18, 30]),
+      ...road('b-mw', ['motorway'], 4, P.mw, P.mwCase, [4, 0.5, 8, 1.4, 12, 4, 14, 8, 18, 32]),
+      {id: 'b-path', type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: 14, filter: cls('', ['path']), paint: {'line-color': '#c9c2b4', 'line-width': 1, 'line-dasharray': [2, 1.5]}},
+      {id: 'b-state', type: 'line', source: 'omt', 'source-layer': 'boundary', minzoom: 3, filter: ['all', ['==', ['get', 'admin_level'], 4], ['==', ['get', 'maritime'], 0]],
+        paint: {'line-color': P.state, 'line-width': Z(3, 0.5, 10, 1.4), 'line-dasharray': [3, 2]}},
+      {id: 'b-country', type: 'line', source: 'omt', 'source-layer': 'boundary', filter: ['all', ['==', ['get', 'admin_level'], 2], ['==', ['get', 'maritime'], 0]],
+        layout: {'line-join': 'round'}, paint: {'line-color': P.border, 'line-width': Z(1, 0.6, 4, 0.9, 10, 1.8)}},
+      // our lines: country borders (zoomed out), the open country's regions, the hovered region, hover and selection outlines, searched places
+      {id: 'o-cov-line', type: 'line', source: 'cov', maxzoom: 8, layout: {'line-join': 'round', visibility: 'none'}, paint: {'line-color': P.border, 'line-width': Z(1, 0.6, 5, 1)}},
+      {id: 'o-reg', type: 'line', source: 'reg', layout: {'line-join': 'round', visibility: 'none'}, paint: {'line-color': '#5f6368', 'line-width': Z(3, 0.7, 10, 1.3), 'line-opacity': 0.75, 'line-dasharray': [3, 2]}},
+      {id: 'o-hreg-fill', type: 'fill', source: 'hreg', paint: {'fill-color': '#ffffff', 'fill-opacity': 0.32}},
+      {id: 'o-hreg-line', type: 'line', source: 'hreg', layout: {'line-join': 'round'}, paint: {'line-color': P.ink, 'line-width': 1.6}},
+      {id: 'o-hover-line', type: 'line', source: 'cov', filter: ['==', ['get', 'n'], ''], layout: {'line-join': 'round'}, paint: {'line-color': P.ink, 'line-width': 1.8, 'line-opacity': 0.85}},
+      {id: 'o-sel-halo', type: 'line', source: 'cov', filter: ['==', ['get', 'n'], ''], layout: {'line-join': 'round'}, paint: {'line-color': '#ffffff', 'line-width': Z(2, 5, 10, 6.5), 'line-opacity': 0.8}},
+      {id: 'o-sel-line', type: 'line', source: 'cov', filter: ['==', ['get', 'n'], ''], layout: {'line-join': 'round'}, paint: {'line-color': P.ink, 'line-width': Z(2, 2.6, 10, 3.4)}},
+      {id: 'o-pl-fill', type: 'fill', source: 'pl', filter: ['==', ['geometry-type'], 'Polygon'], paint: {'fill-color': '#ffffff', 'fill-opacity': 0.5}},
+      {id: 'o-pl-line', type: 'line', source: 'pl', filter: ['==', ['geometry-type'], 'Polygon'], layout: {'line-join': 'round'}, paint: {'line-color': P.ink, 'line-width': 1.7}},
+      {id: 'o-micro', type: 'circle', source: 'micro', filter: ['any', ['==', ['get', 'g'], 0], ['<', ['zoom'], 4.6]],
+        paint: {'circle-radius': 4, 'circle-color': '#ffffff', 'circle-stroke-color': '#5f6368', 'circle-stroke-width': 1.6,
+          'circle-opacity': LV, 'circle-stroke-opacity': LV}},
+      // labels of the base map
+      {id: 'b-water-name', type: 'symbol', source: 'omt', 'source-layer': 'water_name', filter: ['==', ['geometry-type'], 'Point'],
+        layout: {'text-field': NAME, 'text-font': ITAL, 'text-size': Z(1, 10, 6, 13), 'text-max-width': 6, 'text-letter-spacing': 0.08, 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'}, paint: {'text-color': P.waterText, 'text-halo-color': 'rgba(255,255,255,.6)', 'text-halo-width': 1}},
+      {id: 'b-road-name', type: 'symbol', source: 'omt', 'source-layer': 'transportation_name', minzoom: 13,
+        layout: {'text-field': NAME, 'text-font': REG, 'text-size': Z(13, 10, 17, 13), 'symbol-placement': 'line', 'text-rotation-alignment': 'map'}, paint: {'text-color': P.textSoft, 'text-halo-color': P.halo, 'text-halo-width': 1.5}},
+      {id: 'b-village', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 11, filter: cls('', ['village', 'hamlet', 'suburb', 'neighbourhood']),
+        layout: {'text-field': NAME, 'text-font': REG, 'text-size': Z(11, 10, 16, 13), 'text-max-width': 8, 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'}, paint: {'text-color': P.textSoft, 'text-halo-color': P.halo, 'text-halo-width': 1.4}},
+      {id: 'b-town', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 8, filter: cls('', ['town']),
+        layout: {'text-field': NAME, 'text-font': REG, 'text-size': Z(8, 10.5, 14, 14), 'text-max-width': 8, 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'}, paint: {'text-color': P.text, 'text-halo-color': P.halo, 'text-halo-width': 1.5}},
+      {id: 'b-city', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 4, filter: cls('', ['city']),
+        layout: {'text-field': NAME, 'text-font': ['step', ['zoom'], ['literal', REG], 8, ['literal', BOLD]], 'text-size': Z(4, 10.5, 8, 13, 14, 17), 'text-max-width': 8, 'symbol-sort-key': ['get', 'rank'], 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'},
+        paint: {'text-color': P.text, 'text-halo-color': P.halo, 'text-halo-width': 1.6}},
+      {id: 'b-state-name', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 4, maxzoom: 8, filter: cls('', ['state', 'province']),
+        layout: {'text-field': NAME, 'text-font': REG, 'text-size': Z(4, 9.5, 8, 11.5), 'text-transform': 'uppercase', 'text-letter-spacing': 0.1, 'text-max-width': 8, 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'}, paint: {'text-color': '#8a8299', 'text-halo-color': P.halo, 'text-halo-width': 1.2}},
+      {id: 'b-country-name', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 1.5, maxzoom: 8, filter: cls('', ['country']),
+        layout: {'text-field': NAME, 'text-font': BOLD, 'text-size': Z(1.5, 10, 4, 12.5, 7, 15), 'text-max-width': 7, 'symbol-sort-key': ['get', 'rank'], 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'},
+        paint: {'text-color': '#202124', 'text-halo-color': 'rgba(255,255,255,.9)', 'text-halo-width': 1.6}},
+      // our dots and names, on top: small countries, searched towns, names of searched places
+      {id: 'o-plt', type: 'circle', source: 'pl', filter: ['==', ['get', 'kind'], 'town'],
+        paint: {'circle-radius': ['case', ['>=', ['get', 'pop'], 100000], 5, 4], 'circle-color': '#ffffff', 'circle-stroke-color': P.ink, 'circle-stroke-width': 2}},
+      {id: 'o-pl-label', type: 'symbol', source: 'pllab',
+        layout: {'text-field': ['get', 'name'], 'text-font': BOLD, 'text-size': 12, 'text-offset': ['case', ['==', ['get', 'kind'], 'town'], ['literal', [0, -1.1]], ['literal', [0, 0]]],
+          'symbol-sort-key': ['get', 'k'], 'text-max-width': 9, 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'},
+        paint: {'text-color': P.ink, 'text-halo-color': '#ffffff', 'text-halo-width': 2}}
+    ];
+    return {
+      version: 8, glyphs: GLYPHS,
+      projection: {type: 'globe'},
+      sky: {'atmosphere-blend': 0},
+      sources: {
+        omt: {type: 'vector', url: TILES, attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'},
+        lc: {type: 'raster', tiles: ['lc://{z}/{x}/{y}'], tileSize: 512, maxzoom: 3, attribution: 'Land colours: Köppen-Geiger climate map, Rubel et al. 2016'},
+        cov: gj(), base: gj(), micro: gj(), reg: gj(), hreg: gj(), pl: gj(), pllab: gj()
+      },
+      layers: L
+    };
+  }
+
+  /* ---------- our shapes as GeoJSON ---------- */
+  const R2D = 180 / Math.PI;
+  const smallBox = (c, d) => { let a = 1e9, b = -1e9, e = 1e9, f = -1e9; for (const p of c) { if (p[0] < a) a = p[0]; if (p[0] > b) b = p[0]; if (p[1] < e) e = p[1]; if (p[1] > f) f = p[1]; } return b - a <= d && f - e <= d; };
+  const area2 = (r) => { let a = 0; for (let i = 0, n = r.length; i < n; i++) { const p = r[i], q = r[(i + 1) % n]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; };
+  const inRing = (pt, r) => { let k = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[1] > pt[1]) !== (b[1] > pt[1]) && pt[0] < ((b[0] - a[0]) * (pt[1] - a[1])) / (b[1] - a[1]) + a[0]) k = !k; } return k; };
+  let EQ = null;
+  // a spherical (d3) polygon → flat lon/lat polygons, cut at the date line (d3 does the cutting); exterior rings come out with negative area
+  function flat(geom) {
+    if (!EQ) EQ = d3.geoEquirectangular().scale(R2D).translate([0, 0]).precision(0);
+    const rings = []; let r = null;
+    d3.geoStream(geom, EQ.stream({point(x, y) { r.push([x, -y]); }, lineStart() { r = []; }, lineEnd() { if (r.length > 2) { r.push(r[0].slice()); rings.push(r); } r = null; }, polygonStart() {}, polygonEnd() {}, sphere() {}}));
+    const outs = [], holes = [];
+    rings.forEach((q) => { const a = area2(q); if (a < 0) outs.push({q, a: -a, h: []}); else if (a > 0) holes.push(q); });
+    holes.forEach((h) => { let best = null; for (const o of outs) if ((!best || o.a < best.a) && inRing(h[0], o.q)) best = o; if (best) best.h.push(h); });
+    if (!outs.length) return null;
+    return {type: 'MultiPolygon', coordinates: outs.map((o) => [o.q, ...o.h])};
+  }
+  // a shape from the topology (rings of arc numbers) → spherical polygons with their holes → flat GeoJSON
+  function shapeGeo(T, sh, L) {
+    const outs = [], holes = [];
+    sh.rings.forEach((ring) => {
+      let c = T.ringCoords(ring, L); if (c.length < 4 && L < T.TOP) c = T.ringCoords(ring, T.TOP); if (c.length < 4) return;
+      const a = d3.geoArea({type: 'Polygon', coordinates: [c]});
+      if (a <= 2 * Math.PI) outs.push({c, a, h: []});
+      else if (smallBox(c, 8)) outs.push({c: c.slice().reverse(), a: 4 * Math.PI - a, h: []}); // rounding turned a tiny ring inside out
+      else holes.push(c);
+    });
+    holes.forEach((h) => { const p = h[0]; let best = null; for (const o of outs) if ((!best || o.a < best.a) && d3.geoContains({type: 'Polygon', coordinates: [o.c]}, p)) best = o; if (best) best.h.push(h); });
+    if (!outs.length) return null;
+    return flat({type: 'MultiPolygon', coordinates: outs.map((o) => [o.c, ...o.h])});
+  }
+  // lines between a country's regions (arc numbers) → flat lines, split where they cross the date line
+  function arcLines(T, arcs, L) {
+    const V = T.lev(L), lines = [];
+    for (const a of arcs) {
+      const i = a < 0 ? ~a : a; let line = [], last = null;
+      for (let q = V.off[i]; q < V.off[i + 1]; q++) {
+        const X = V.xyz[3 * q], Y = V.xyz[3 * q + 1], Zc = V.xyz[3 * q + 2], p = [Math.atan2(Y, X) * R2D, Math.asin(Math.max(-1, Math.min(1, Zc))) * R2D];
+        if (last && Math.abs(p[0] - last[0]) > 180) { if (line.length > 1) lines.push(line); line = []; }
+        line.push(p); last = p;
+      }
+      if (line.length > 1) lines.push(line);
+    }
+    return {type: 'MultiLineString', coordinates: lines};
+  }
+
+  const webgl = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } };
+
+  let lcReady = false;
+  const lcProtocol = () => {
+    if (lcReady || !window.maplibregl || !maplibregl.addProtocol) return; lcReady = true;
+    maplibregl.addProtocol('lc', async (params) => {
+      const b64 = window.LANDCOVER && window.LANDCOVER[params.url.slice(5)];
+      if (!b64) throw new Error('no land tile ' + params.url);
+      const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      return {data: u.buffer};
+    });
+  };
+
+  window.mountMapGlobe = function (host, X) {
+    if (!window.maplibregl || !webgl()) return null;
+    lcProtocol();
+    const {$, esc, GEO, C, BY, BYC, S, MICRO, LABEL_AT, GLOBE_HOME, MICRO_AREA, REGION_PX, CARD_W, CLUES, sideOf, level, pick, select, hideTip, showTip, openCountryData, isMobile, reduceMotion, clamp} = X;
+    host.innerHTML = `<div class="globewrap" id="gwrap"><div class="gmap" id="gmap" role="application" aria-label="Map. Drag to move, scroll or pinch to zoom, click a country to open its Key Card. The search line above the map gives keyboard access."></div>
+      <div class="gctl"><button class="ib" id="g-in" aria-label="Zoom in" title="Zoom in">+</button><button class="ib" id="g-out" aria-label="Zoom out" title="Zoom out">−</button><button class="ib" id="g-eu" aria-label="Reset the view to Europe and Asia" title="Reset the view">⟲</button></div>
+      <div class="gmsg hide" id="gmsg" role="status" aria-live="polite"></div></div>`;
+    const wrap = $('#gwrap'), msgEl = $('#gmsg');
+    let dead = false, msgT = 0, lastSel = null, hrg = null, intent = 0, fallback = false, tilesOK = false;
+    const msg = (t, ms = 5000) => { msgEl.textContent = t; msgEl.classList.remove('hide'); clearTimeout(msgT); msgT = setTimeout(() => msgEl.classList.add('hide'), ms); };
+
+    /* ----- data: covered countries, the rest of the world, dots for small countries ----- */
+    const T0 = performance.now();
+    const baseOf = new Map(GEO.world().map((f) => [f.n, f.i]));
+    const dotAt = (window.WORLD_EXTRA && window.WORLD_EXTRA.dots) || {};
+    const setD = [], mkD = [];
+    C.forEach((c) => {
+      const own = GEO.countryShape(c.n), T = own ? GEO.UT : GEO.WT, sh = own || (baseOf.has(c.n) ? GEO.baseShape(baseOf.get(c.n)) : null);
+      if (!sh || !sh.rings.length) { const ll = MICRO[c.n] || dotAt[c.n]; if (ll) mkD.push({n: c.n, c, ll, geom: false}); return; }
+      const i = GEO.info(T, own ? GEO.countryGeoms(c.n) : GEO.baseGeoms(baseOf.get(c.n)), sh);
+      const d = {n: c.n, c, sh, T, own: !!own, area: i.area, tot: i.tot, ll: MICRO[c.n] || LABEL_AT[c.n] || i.ll, rad: Math.sqrt(i.area / Math.PI), nreg: GEO.regionCount(c.n)};
+      setD.push(d);
+      if (MICRO[c.n] || i.tot < MICRO_AREA) mkD.push({n: c.n, c, ll: d.ll, geom: true, rad: d.rad});
+    });
+    const byN = new Map(setD.map((d) => [d.n, d]));
+    const covId = new Map(setD.map((d, i) => [d.n, i])), mkId = new Map(mkD.map((d, i) => [d.n, i]));
+    const covData = () => ({type: 'FeatureCollection', features: setD.map((d, i) => { const g = shapeGeo(d.T, d.sh, d.T.TOP); return g ? {type: 'Feature', id: i, properties: {n: d.n, s: sideOf(d.c)}, geometry: g} : null; }).filter(Boolean)});
+    const baseData = () => ({type: 'FeatureCollection', features: GEO.world().filter((f) => !BY.has(f.n)).map((f) => { const g = shapeGeo(GEO.WT, GEO.baseShape(f.i), GEO.WT.TOP); return g ? {type: 'Feature', id: f.i, properties: {n: f.n}, geometry: g} : null; }).filter(Boolean)});
+    const microData = () => ({type: 'FeatureCollection', features: mkD.map((d, i) => ({type: 'Feature', id: i, properties: {n: d.n, s: sideOf(d.c), g: d.geom ? 1 : 0}, geometry: {type: 'Point', coordinates: d.ll}}))});
+    const COV = covData(), BASE = baseData(), MICROS = microData();
+    const STAT = {ms: [], last: 0, build: performance.now() - T0};
+
+    /* ----- the map ----- */
+    const map = new maplibregl.Map({
+      container: 'gmap', style: style(), center: [-GLOBE_HOME[0], -GLOBE_HOME[1]], zoom: 1.2, minZoom: 0, maxZoom: 18.5,
+      attributionControl: false, dragRotate: false, pitchWithRotate: false, renderWorldCopies: false, fadeDuration: 150
+    });
+    map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation();
+    map.addControl(new maplibregl.AttributionControl({compact: true}), 'bottom-right');
+    map.getCanvas().setAttribute('tabindex', '0');
+    window.__map = map; // handy for debugging
+
+    // radius of the globe on screen (px) at the current zoom and centre; and the zoom that gives the old globe's "k" (1 = fills the view)
+    let R0 = 330, padNow = {top: 0, bottom: 0, left: 0, right: 0};
+    const layout = () => { R0 = Math.min(wrap.clientWidth, wrap.clientHeight) / 2 - 8; };
+    layout();
+    const pxPerRad = () => { const c = map.getCenter(), lat = Math.max(-80, Math.min(80, c.lat)), a = map.project([c.lng, lat]), b = map.project([c.lng, lat + 0.5]); return Math.hypot(a.x - b.x, a.y - b.y) / (0.5 / R2D); };
+    const zoomFor = (k, lat) => { // the globe keeps the scale of a flat map at its centre latitude, so the same radius needs less zoom further from the equator
+      const c = map.getCenter(), now = pxPerRad();
+      return map.getZoom() + Math.log2((R0 * k) / now) + Math.log2(Math.cos(Math.min(85, Math.abs(lat)) / R2D) / Math.cos(Math.min(85, Math.abs(c.lat)) / R2D));
+    };
+    const syncMinZoom = () => { const z = zoomFor(0.85, map.getCenter().lat); if (isFinite(z)) map.setMinZoom(Math.max(0, z)); };
+
+    function fly(lon, lat, k, ms) {
+      const zoom = Math.max(map.getMinZoom(), Math.min(18, zoomFor(k, lat)));
+      if (ms <= 0 || reduceMotion()) map.jumpTo({center: [lon, lat], zoom, padding: padNow});
+      else map.flyTo({center: [lon, lat], zoom, padding: padNow, duration: ms, curve: 1.3, essential: true});
+    }
+    const wantPad = () => {
+      if (!S.sel) return {top: 0, bottom: 0, left: 0, right: 0};
+      if (isMobile()) return {top: 0, bottom: Math.round(Math.min($('#card').offsetHeight, innerHeight * 0.55)), left: 0, right: 0};
+      return {top: 0, bottom: 0, left: 0, right: Math.round(2 * Math.min(CARD_W / 2, Math.max(0, wrap.clientWidth / 2 - R0 * 0.7)))};
+    };
+    const syncPad = (ms) => {
+      const p = wantPad(); if (Math.abs(p.right - padNow.right) + Math.abs(p.bottom - padNow.bottom) < 1) return; padNow = p;
+      if (ms <= 0 || reduceMotion()) map.setPadding(p); else map.easeTo({padding: p, duration: ms});
+    };
+    const kFor = (area) => (area < 0.0004 ? 4.8 : area < 0.002 ? 3.4 : area < 0.008 ? 2.3 : area < 0.03 ? 1.8 : area < 0.1 ? 1.4 : 1.1);
+    function flyToCountry(name) { const d = byN.get(name) || mkD.find((x) => x.n === name); if (d) fly(d.ll[0], d.ll[1], d.area == null ? 4.8 : kFor(d.area), 900); }
+    const home = () => fly(-GLOBE_HOME[0], -GLOBE_HOME[1], 1, 900);
+
+    $('#g-in').onclick = () => map.zoomIn({duration: 220});
+    $('#g-out').onclick = () => map.zoomOut({duration: 220});
+    $('#g-eu').onclick = home;
+
+    /* ----- searched regions and towns ----- */
+    let plFor = null;
+    const regionGeo = new Map();
+    const regionPoly = (id) => { if (!regionGeo.has(id)) { const sh = GEO.regionShape(id); regionGeo.set(id, sh ? shapeGeo(GEO.UT, sh, GEO.UT.TOP) : null); } return regionGeo.get(id); };
+    let plD = {regions: [], towns: []};
+    function buildPlaces() {
+      plFor = S.hp; const R = window.REGIONS, T = window.TOWNS;
+      plD = {regions: [], towns: []};
+      if (S.hp && R && T) {
+        plD.regions = S.hp.regions.map((id) => { const r = R[id]; return {kind: 'region', id, name: r.n, code: r.c, ll: [r.x, r.y]}; });
+        plD.towns = S.hp.towns.map((id) => ({kind: 'town', id, name: T.n[id], code: T.cc[T.c[id]], ll: [T.x[id], T.y[id]], pop: T.p[id]}));
+      }
+      const feats = [], labs = [], named = new Set();
+      plD.regions.forEach((d, i) => {
+        const g = regionPoly(d.id);
+        feats.push({type: 'Feature', properties: {kind: 'region', i}, geometry: g || {type: 'Point', coordinates: d.ll}});
+        if (!g) feats.push({type: 'Feature', properties: {kind: 'town', i: -1, pop: 0}, geometry: {type: 'Point', coordinates: d.ll}});
+        labs.push({type: 'Feature', properties: {name: d.name, kind: 'region', k: i}, geometry: {type: 'Point', coordinates: d.ll}}); named.add(d.name);
+      });
+      plD.towns.forEach((d, i) => {
+        feats.push({type: 'Feature', properties: {kind: 'town', i, pop: d.pop}, geometry: {type: 'Point', coordinates: d.ll}});
+        if (!named.has(d.name)) labs.push({type: 'Feature', properties: {name: d.name, kind: 'town', k: 1000 + i}, geometry: {type: 'Point', coordinates: d.ll}});
+      });
+      if (map.getSource('pl')) { map.getSource('pl').setData({type: 'FeatureCollection', features: feats}); map.getSource('pllab').setData({type: 'FeatureCollection', features: labs.slice(0, 40)}); }
+    }
+
+    /* ----- the open country's region lines (once it is big enough on screen) and the hovered region ----- */
+    let regFor = null, regOn = false;
+    const regionsWanted = () => { const d = byN.get(S.sel); return !!d && d.own && d.nreg > 1 && GEO.hasRegions() && d.rad * pxPerRad() > REGION_PX; };
+    function syncRegions() {
+      if (!map.getSource('reg')) return;
+      const want = regionsWanted();
+      if (want && regFor !== S.sel + (GEO.isLite() ? ':l' : ':f')) { regFor = S.sel + (GEO.isLite() ? ':l' : ':f'); map.getSource('reg').setData({type: 'Feature', properties: {}, geometry: arcLines(GEO.UT, GEO.innerOf(S.sel), GEO.UT.TOP)}); }
+      if (want !== regOn) { regOn = want; map.setLayoutProperty('o-reg', 'visibility', want ? 'visible' : 'none'); if (!want) setRegion(null); }
+    }
+    function setRegion(q) {
+      if ((q && q.r) === (hrg && hrg.r)) { if (q) hrg = q; return; }
+      hrg = q; if (!map.getSource('hreg')) return;
+      const g = q ? regionPoly(q.r) : null;
+      map.getSource('hreg').setData(g ? {type: 'Feature', properties: {}, geometry: g} : EMPTY);
+    }
+
+    /* ----- dimming, hover and selection ----- */
+    let hoverN = null;
+    function setHover(n) {
+      if (S.hover === n && hoverN === n) return; S.hover = n; hoverN = n;
+      if (map.getLayer('o-hover-line')) { const f = ['==', ['get', 'n'], n && n !== S.sel ? n : '']; map.setFilter('o-hover-line', f); map.setFilter('o-hover-fill', f); }
+    }
+    function paint() {
+      if (!styleReady) return;
+      if (S.hp !== plFor) buildPlaces();
+      setD.forEach((d) => map.setFeatureState({source: 'cov', id: covId.get(d.n)}, {lv: level(d.c)}));
+      mkD.forEach((d) => map.setFeatureState({source: 'micro', id: mkId.get(d.n)}, {lv: level(d.c)}));
+      const sf = ['==', ['get', 'n'], S.sel || ''];
+      map.setFilter('o-sel-line', sf); map.setFilter('o-sel-halo', sf);
+      const hf = ['==', ['get', 'n'], S.hover && S.hover !== S.sel ? S.hover : '']; map.setFilter('o-hover-line', hf); map.setFilter('o-hover-fill', hf);
+      syncRegions();
+    }
+    const selHasPlaces = () => !!S.sel && plD.regions.concat(plD.towns).some((d) => { const c = BYC.get(d.code); return c && c.n === S.sel; });
+    function update() {
+      syncPad(450);
+      paint();
+      if (S.sel !== lastSel) { lastSel = S.sel; regFor = null; if (S.sel && !selHasPlaces()) flyToCountry(S.sel); }
+    }
+
+    /* ----- pointer ----- */
+    const popTxt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1000 ? Math.round(n / 1000) + 'k' : '');
+    const tipPlace = (d) => { const i = CLUES.pinfo(d.kind, d.id), c = BYC.get(d.code); return `<div class="h">${c ? `<span class="fl">${c.flag}</span>` : ''}${esc(d.name)}</div><div class="tp">${d.kind === 'region' ? 'Region' : 'Town'} · ${esc(i ? i.sub : '')}${d.pop >= 1000 ? ' · ' + popTxt(d.pop) : ''}${i && i.area ? ' · ☎ ' + esc(i.area) : ''}</div>`; };
+    const regionLine = (q) => {
+      const R = window.REGIONS && window.REGIONS[q.r]; if (!R || (q.c && R.c !== q.c)) return '';
+      return `<div class="tp">${esc(R.n)}${R.e && R.e !== R.n ? ' (' + esc(R.e) + ')' : ''}${R.i ? ' · ' + esc(R.i) : ''}${R.k ? ' · ☎ ' + esc(R.k) : ''}</div>`;
+    };
+    const tipOf = (c, q) => `<div class="h"><span class="fl">${c.flag}</span>${esc(c.short)}</div>${q ? regionLine(q) : ''}${S.why && S.why.get(c.n) ? `<div class="tp">${esc(S.why.get(c.n))}</div>` : ''}`;
+    const HIT = ['o-micro', 'o-plt', 'o-pl-fill', 'o-cov', 'o-base'];
+    const onGlobe = (pt) => { // past the globe's edge MapLibre still answers with the nearest point on the horizon, so ask whether the point is on the surface
+      const tr = map.transform; return !tr || typeof tr.isPointOnMapSurface !== 'function' || tr.isPointOnMapSurface(pt);
+    };
+    function hitAt(pt) {
+      if (!styleReady || !onGlobe(pt)) return null;
+      const fs = map.queryRenderedFeatures(pt, {layers: HIT}); if (!fs.length) return null;
+      const by = (id) => fs.find((f) => f.layer.id === id);
+      let f = by('o-micro'); if (f) { const d = mkD[f.id]; return d ? {k: 'mk', d} : null; }
+      f = by('o-plt'); if (f && f.properties.i >= 0) return {k: 'pl', d: plD.towns[f.properties.i]};
+      f = by('o-pl-fill'); if (f) return {k: 'pl', d: plD.regions[f.properties.i]};
+      f = by('o-cov'); if (f) { const d = setD[f.id]; return d ? {k: 'set', d} : null; }
+      f = by('o-base'); if (f) return {k: 'base', d: {n: f.properties.n}};
+      return null;
+    }
+    const regionUnder = (ll, d) => {
+      if (d.n !== S.sel || !regOn || !window.REGIONS) return null;
+      const q = GEO.regionAt(d.n, ll); return q ? Object.assign({c: d.c.code}, q) : null;
+    };
+    let moving = false;
+    map.on('movestart', () => { moving = true; }); map.on('moveend', () => { moving = false; syncRegions(); });
+    map.on('dragstart', () => { hideTip(); setHover(null); setRegion(null); });
+    map.on('mousemove', (e) => {
+      if (moving && e.originalEvent.buttons) return;
+      const h = hitAt(e.point), cv = map.getCanvas();
+      cv.style.cursor = h && h.k !== 'base' ? 'pointer' : '';
+      if (!h || (h.k !== 'mk' && h.k !== 'set')) { clearTimeout(intent); intent = 0; }
+      if (!h) { setHover(null); setRegion(null); hideTip(); return; }
+      if (h.k === 'mk' || h.k === 'set') {
+        if (!intent) intent = setTimeout(openCountryData, 500); // resting on a country: fetch its region data now
+        setHover(h.d.c.n);
+        const q = h.k === 'set' ? regionUnder([e.lngLat.lng, e.lngLat.lat], h.d) : null; setRegion(q);
+        showTip(tipOf(h.d.c, q), e.originalEvent);
+      } else {
+        setHover(null); setRegion(null);
+        showTip(h.k === 'pl' ? tipPlace(h.d) : `<div class="h">${esc(h.d.n)}</div><div class="tp">Not on the list of ${C.length} destinations</div>`, e.originalEvent);
+      }
+    });
+    map.getCanvas().addEventListener('mouseleave', () => { setHover(null); setRegion(null); hideTip(); });
+    map.on('click', (e) => {
+      const h = hitAt(e.point);
+      if (!h) { if (S.sel) { hideTip(); select(null); } return; } // a click on the open sea or off the globe closes the Key Card
+      if (h.k === 'mk' || h.k === 'set') pick(h.d.c.n, e.originalEvent);
+      else if (h.k === 'pl') { const c = BYC.get(h.d.code); if (c) pick(c.n, e.originalEvent); }
+      else { hideTip(); msg(`${h.d.n} isn't one of the ${C.length} countries on the sheet.`); }
+    });
+    map.on('zoom', () => { if (map.getZoom() > 5.5 && GEO.isLite()) GEO.loadFull(); }); // zoomed in far: fetch the finest borders now
+    map.on('render', () => { STAT.last = performance.now(); });
+
+    /* ----- tiles unreachable (offline): our own shapes become the land on a blue sea ----- */
+    map.on('sourcedata', (e) => { if (e.sourceId === 'omt' && e.tile) tilesOK = true; });
+    map.on('error', (e) => {
+      if (window.__mapDebug) console.warn('map error', e && e.sourceId, e && e.error && e.error.message);
+      if (dead || fallback || tilesOK || !e || e.sourceId === 'lc') return;
+      if (e.sourceId === 'omt' || /openfreemap/.test(String(e.error && e.error.message))) {
+        fallback = true;
+        map.setPaintProperty('b-bg', 'background-color', P.water);
+        map.setLayoutProperty('o-land-c', 'visibility', 'visible'); map.setLayoutProperty('o-land-b', 'visibility', 'visible'); map.setLayoutProperty('o-cov-line', 'visibility', 'visible');
+      }
+    });
+
+    let styleReady = false;
+    const onLoad = () => {
+      if (dead) return; styleReady = true;
+      map.getSource('cov').setData(COV); map.getSource('base').setData(BASE); map.getSource('micro').setData(MICROS);
+      syncMinZoom(); paint(); buildPlaces();
+      window.__globeReady = true;
+    };
+    map.once('style.load', onLoad); // not 'load': that waits for the tiles, which may be slow or offline
+
+    const onFull = () => { // the finest borders arrived: sharper country outlines, and the region shapes for search results
+      if (dead || !styleReady) return;
+      regionGeo.clear(); regFor = null; plFor = undefined;
+      const later = window.requestIdleCallback || ((f) => setTimeout(f, 30));
+      later(() => { if (dead) return; map.getSource('cov').setData(covData()); paint(); });
+    };
+    GEO.onFull.push(onFull);
+    GEO.warm(() => dead);
+
+
+    let ro = null;
+    if (window.ResizeObserver) { ro = new ResizeObserver(() => { layout(); map.resize(); if (styleReady) syncMinZoom(); syncPad(0); }); ro.observe(wrap); }
+
+    // arrival: spin in from the Americas on the first visit
+    padNow = wantPad(); map.setPadding(padNow);
+    map.jumpTo({zoom: zoomFor(1, -GLOBE_HOME[1])});
+    if (S.sel) { lastSel = S.sel; const d = byN.get(S.sel) || mkD.find((x) => x.n === S.sel); if (d) fly(d.ll[0], d.ll[1], d.area == null ? 4.8 : kFor(d.area), 0); }
+    else if (!X.seen && !reduceMotion()) { map.jumpTo({center: [-95, 12], zoom: zoomFor(0.9, 12)}); map.once('style.load', () => setTimeout(() => { if (!dead && !S.sel && !lastSel) fly(-GLOBE_HOME[0], -GLOBE_HOME[1], 1, 2200); }, 50)); }
+    if (!X.seen) msg(window.matchMedia('(pointer: coarse)').matches ? 'Drag to move · pinch to zoom · tap a country' : 'Drag to move · scroll to zoom · click a country', 6500);
+    X.seen = true;
+
+    let focused = false; // true while the map is zoomed to fit search results
+    let pin = null; // the red pin on a searched place
+    const dropPin = (ll, name) => {
+      if (pin) { pin.remove(); pin = null; }
+      if (!ll) return;
+      const el = document.createElement('div'); el.className = 'gpin';
+      el.innerHTML = `<svg viewBox="0 0 27 41" aria-hidden="true"><path d="M13.5 0C6 0 0 5.9 0 13.3 0 23.3 13.5 41 13.5 41S27 23.3 27 13.3C27 5.9 21 0 13.5 0z" fill="#ea4335"/><path d="M13.5 1.2c6.8 0 12.3 5.4 12.3 12.1 0 8.5-10.4 22.9-12.3 25.5C11.6 36.2 1.2 21.8 1.2 13.3 1.2 6.6 6.7 1.2 13.5 1.2z" fill="none" stroke="#b31412" stroke-width="1"/><circle cx="13.5" cy="13.5" r="4.8" fill="#b31412"/></svg>${name ? `<span>${esc(name)}</span>` : ''}`;
+      pin = new maplibregl.Marker({element: el, anchor: 'bottom'}).setLngLat(ll).addTo(map);
+    };
+    const fitTo = (pts, maxZoom, ms) => { // frame points (lon, lat) in the space left by the Key Card; false if they straddle the date line
+      let w = 180, e = -180, so = 90, n = -90; pts.forEach(([x, y]) => { w = Math.min(w, x); e = Math.max(e, x); so = Math.min(so, y); n = Math.max(n, y); });
+      if (e - w > 180) return false;
+      const pad = {top: 70 + padNow.top, bottom: 70 + padNow.bottom, left: 70 + padNow.left, right: 70 + padNow.right};
+      const cam = map.cameraForBounds([[w, so], [e, n]], {padding: pad, maxZoom});
+      if (!cam) return false;
+      const o = {center: cam.center, zoom: cam.zoom, padding: padNow};
+      if (ms <= 0 || reduceMotion()) map.jumpTo(o); else map.flyTo(Object.assign(o, {duration: ms, curve: 1.42, essential: true}));
+      return true;
+    };
+    function focusPlace(p) { // one place from the map search: its own outline if it has one (a town, a park), else close up on the spot
+      focused = true; dropPin(p.ll, p.name);
+      const ok = p.ext && p.ext.length === 4 && fitTo([[p.ext[0], p.ext[1]], [p.ext[2], p.ext[3]]], Math.max(p.zoom, 13), 1600);
+      if (!ok) map.flyTo({center: p.ll, zoom: p.zoom, padding: padNow, duration: reduceMotion() ? 0 : 1600, curve: 1.42, essential: true});
+    }
+    function focusOn(names, pl) { // turn and zoom so every match is in view: regions and towns when there are some, else countries
+      const pts = [];
+      if (pl) {
+        const R = window.REGIONS, T = window.TOWNS;
+        pl.regions.forEach((id) => { const g = GEO.regionGeom(id); if (g) { const [[w, so], [e, n]] = d3.geoBounds(g); pts.push([w, so], [e, n], [w, n], [e, so]); } else pts.push([R[id].x, R[id].y]); });
+        pl.towns.forEach((id) => pts.push([T.x[id], T.y[id]]));
+      }
+      const ds = pts.length ? [] : names.map((n) => byN.get(n) || mkD.find((x) => x.n === n)).filter(Boolean);
+      if (!pts.length && !ds.length) { dropPin(null); if (focused) { focused = false; if (!S.sel) home(); } return; }
+      focused = true;
+      if (pl && pl.towns.length === 1 && !pl.regions.length) { // one town: close up, with a pin
+        const T = window.TOWNS, id = pl.towns[0], pop = T.p[id] || 0;
+        dropPin([T.x[id], T.y[id]], T.n[id]);
+        map.flyTo({center: [T.x[id], T.y[id]], zoom: pop >= 1e6 ? 10.5 : pop >= 1e5 ? 11.5 : 13, padding: padNow, duration: reduceMotion() ? 0 : 1600, curve: 1.42, essential: true});
+        return;
+      }
+      dropPin(null);
+      if (pts.length && fitTo(pts, pl.regions.length ? 9 : 11, 1300)) return; // several towns, or regions: framed by their outlines
+      const all = pts.length ? pts : ds.map((d) => d.ll);
+      const ctr = all.length === 1 ? all[0] : d3.geoCentroid({type: 'MultiPoint', coordinates: all});
+      let th = 0; all.forEach((q) => { th = Math.max(th, d3.geoDistance(ctr, q)); });
+      const pad = pts.length ? 0.025 : ds.length === 1 && ds[0].area ? Math.sqrt(ds[0].area / Math.PI) + 0.04 : 0.07;
+      const k = clamp((pts.length ? 1.15 : 0.76) / Math.sin(Math.min(th + pad, 1.45)), 1, pts.length ? 16 * Math.min(2, 380 / R0) : 4.4);
+      fly(ctr[0], ctr[1], k, 900);
+    }
+
+    return {update, focusOn, focusPlace, home, stat: STAT, map, destroy() {
+      if (pin) pin.remove();
+      dead = true; GEO.onFull.splice(GEO.onFull.indexOf(onFull), 1); if (ro) ro.disconnect();
+      clearTimeout(msgT); clearTimeout(intent); hideTip(); map.remove(); if (window.__map === map) window.__map = null;
+    }};
+  };
+})();
