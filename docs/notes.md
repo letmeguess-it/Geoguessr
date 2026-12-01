@@ -18,6 +18,15 @@ Detail moved out of the README to keep it short. The README has the overview.
 - **Pole and bollard drawings:** poles for 98 countries and bollards for 86. Countries with no street poles or no standard bollard show a "none" tile, because the absence is a clue too.
 
 
+## What's new (December 2026)
+- **A real map instead of the drawn globe:** the globe now runs on MapLibre GL with OpenStreetMap data (tiles from OpenFreeMap). Zoomed out it is a globe; zoomed in it becomes a flat street map with roads, rivers, towns and buildings, down to street level.
+- **Google Maps colours:** sea, land, forests, deserts, roads and borders use the colours of Google Maps (the map GeoGuessr shows). The green and cream land on the zoomed-out globe comes from a world climate map (Köppen-Geiger, Rubel et al. 2016), smoothed and recoloured, in `site/landcover.js`.
+- **No driving-side colours:** countries are no longer painted blue and orange, and the filter chips lost their coloured dots. The Right / Left filter (and the search) now grey out the countries they leave out. Land off the sheet is no longer greyed; hovering it says "Not on the list".
+- **Hover fix:** pointing just past the edge of the globe no longer picks a country on the horizon (it used to show, say, Indonesia while the pointer was beside the globe).
+- **Real photos in the Key Card:** the sidebar panel moved into a Photos tab next to Routes, on every screen size. A row of sub-tabs that scrolls sideways, one per clue (number plates, bollards, utility poles, Google car and camera, houses and roofs, road lines, chevrons) plus Full guides, each with its own scrolling list of photo links.
+- **Search zooms to the exact place:** picking a town flies to that one town (not every place with the same name) with a red pin; a region is framed by its outline. Names not on our lists (a bridge, a street, a village such as Ponte Bailey) come from the OpenStreetMap place search (Photon) as "Map" results and fly to the exact spot.
+- **Smaller fixes:** the ← / → country keys no longer fire while a tab or the map has focus; country names near the globe's edge keep all their letters; without WebGL the older drawn globe loads instead.
+
 ## What's new (November 2026)
 - **New layout:** the header holds only the title, centred. A sidebar on the left holds the search line (Decode), the views (Globe, Study, Look-alikes, Table, Practice), the Right / Left filter, a GeoGuessr link and About & help. Search suggestions open wider than the sidebar, over the map. On phones the sidebar turns into rows under the title.
 - **GitHub link** in the sidebar (under Table) opens this repository in a new tab. The globe now opens facing Europe and Asia together instead of looking down on Europe.
@@ -41,12 +50,15 @@ Detail moved out of the README to keep it short. The README has the overview.
 | `scripts/refs/` | How the real-photo links in `site/refs.js` were gathered and how to rebuild them |
 | `scripts/routes/` | Builds `site/routes.js`, the route numbering maps |
 | `scripts/meta/` | Builds `site/data.js` from the sheet tables (`build_data.py`). `americas_2026_11.py` and `africa_2026_11.py` hold the Americas and Africa clue text. The pole and bollard specs are in `geocoach_2026_11.py`, `top50_2026_11.py` and `all_gaps_2026_11.py`; run them in that order, then `build_data.py`. `meta_extra.json` holds the look-alike pairs and camera notes |
+| `scripts/landcover/` | Builds `site/landcover.js`, the green and cream land colours of the zoomed-out globe, from the Köppen-Geiger climate map (`build_landcover.py`) |
 | `scripts/borders/` | Builds the country and region outlines (`site/geo.js`, `world.js`, `regions.js`); after any change to `geo.js`, run `node scripts/borders/make_geo_lite.cjs site` to rebuild `site/geo_lite.js` |
 | `docs/cheatsheets/` | Beginner, Amateur and Pro cheatsheets (PDF) |
 | `.github/workflows/` | Publishes the site to GitHub Pages: `site/` from `main` at the root, the New Version from `new-version-dashboard` under `/new/` |
 
 
 ## Known gaps
+- The street map (OpenFreeMap) and the "Map" place search (Photon) are free public services and need the internet; offline the globe keeps countries, regions and land colours, and the search keeps our own town list.
+- Land colours on the zoomed-out globe follow climate zones, a stand-in for vegetation, so they are broad and approximate.
 - Osh (city), and Tuzi and Zeta in Montenegro, have no outline yet (no open border data). A few new provinces are approximated from older districts, see `scripts/borders/README.md`.
 - Language clues and look-alike pairs cover every continent. Africa and Oceania have fewer pairs (11 and 6), because several countries there have Trekker-only coverage.
 - Number plates are drawn samples, not photos.

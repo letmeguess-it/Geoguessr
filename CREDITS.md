@@ -5,8 +5,9 @@ This project combines our own work with open data and libraries. Each keeps its 
 ## Our own work
 | What | Files | Licence |
 |---|---|---|
-| Source code | `site/index.html`, `site/app.js`, `site/search.js`, `site/render.js` | MIT, see `LICENSE` |
-| Route numbering and border build scripts | `scripts/routes/*`, `scripts/borders/*` | MIT, see `LICENSE` |
+| Source code | `site/index.html`, `site/app.js`, `site/search.js`, `site/render.js`, `site/globe.js`, `site/map.js` (the MapLibre globe, its map style and colours) | MIT, see `LICENSE` |
+| Route numbering, border and land-colour build scripts | `scripts/routes/*`, `scripts/borders/*`, `scripts/landcover/*` | MIT, see `LICENSE` |
+| Land-colour tiles (derived data) | `site/landcover.js` | Made from the Köppen-Geiger map listed below; credit it when reusing |
 | Clue content: country rows, sign and road-line specs, bollard and pole specs, language notes, hand-written search clues, route numbering rules and schematics | `site/data.js`, `site/clues.js`, `site/clues_world.js`, `site/routes.js`, `data/csv/*.csv` | CC BY 4.0, see `LICENSE-DATA` |
 
 ## Third-party data
