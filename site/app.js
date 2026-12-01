@@ -222,7 +222,7 @@ function buildChrome() {
     <p><b>Compare</b> puts two countries side by side and marks the rows where they differ: press ⇄ on a Key Card, Compare on a look-alike pair or after a wrong Practice answer, or Shift-click a second country. Every view, country and comparison has its own link, so you can share it, and the browser's Back button steps back through them. The title brings you back to the start screen.</p>
     <p><b>Study</b> is a learning path in ten steps, from driving side and scripts to poles, bollards and look-alike pairs; each step opens the matching drill. <b>Look-alikes</b> lists the confusable pairs for every continent.</p>
     <p><b>Practice</b> quizzes you on the clues: a pole, bollard, plate, road-line drawing or a language sample, and four countries to choose from (keys 1 to 4, Enter for the next one). Wrong options are look-alikes and neighbours. Questions you miss come back sooner; progress is saved in this browser only.</p>
-    <p>Data: your Geoguessr learning sheet (${C.length} countries, snapshot ${esc(D.snapshot)}) and the Beginner, Amateur and Pro cheatsheets. Script and plate groupings are derived from those sheets. Borders: Natural Earth (public domain). Regions: Natural Earth and geoBoundaries (CC BY 4.0), brought up to the current provinces and matched to the sheet's region list. Towns: GeoNames (CC BY 4.0). Map: © OpenStreetMap contributors, tiles from OpenFreeMap (OpenMapTiles), drawn with MapLibre GL (BSD); land colours from the Köppen-Geiger climate map (Rubel et al. 2016, via kgcpy, BSD). Flags: country-flag-icons (MIT). Flags and clue drawings are simplified.</p>`;
+    <p>Data: your Geoguessr learning sheet (${C.length} countries, snapshot ${esc(D.snapshot)}) and the Beginner, Amateur and Pro cheatsheets. Script and plate groupings are derived from those sheets. Borders: Natural Earth (public domain). Regions: Natural Earth and geoBoundaries (CC BY 4.0), brought up to the current provinces and matched to the sheet's region list. Towns: GeoNames (CC BY 4.0). Map: © OpenStreetMap contributors, tiles from OpenFreeMap (OpenMapTiles), drawn with MapLibre GL (BSD); place search beyond our town list by Photon (komoot) on OpenStreetMap data; land colours from the Köppen-Geiger climate map (Rubel et al. 2016, via kgcpy, BSD). Flags: country-flag-icons (MIT). Flags and clue drawings are simplified.</p>`;
 }
 function syncChrome() {
   syncLanding();
@@ -897,13 +897,37 @@ function mountSearch() {
     ['Jalan', 'Indonesian street word'], ['ถนน', 'Thai for street'], ['0361', 'phone area code'], ['Kerala', 'Indian state'], ['Mombasa', 'town in Kenya'], ['Рио', 'Cyrillic letters']];
   const tryList = () => EX.map(([k, m]) => { const r = CLUES.decode(k); return {type: 'try', k, m, cs: r ? r.items.filter((x) => x.strong || r.mode === 'script').map((x) => x.code) : []}; });
   let sug = [], act = -1, cur = null, ft = 0;
+  // places on the map (OpenStreetMap through Photon, photon.komoot.io): any named place, bridge, street or village, for names our town list lacks
+  let mapSug = {q: '', items: []}, mapT = 0, mapAbort = null;
+  const KIND = {house: 'address', street: 'street', locality: 'place', district: 'district', city: 'town', county: 'county', state: 'region', country: 'country', other: 'place'};
+  const ZOOM = {house: 17, street: 16, locality: 15, district: 14, city: 12, county: 9, state: 7, country: 5, other: 15};
+  function fetchMap(q) {
+    clearTimeout(mapT); if (mapAbort) { mapAbort.abort(); mapAbort = null; }
+    if (q.length < 3 || /^[.+0-9]/.test(q)) { mapSug = {q, items: []}; return; } // domains, phone codes and route numbers: not place names
+    mapT = setTimeout(() => {
+      const ac = new AbortController(); mapAbort = ac;
+      fetch('https://photon.komoot.io/api/?limit=6&lang=en&q=' + encodeURIComponent(q), {signal: ac.signal}).then((r) => r.json()).then((j) => {
+        if (inp.value.trim() !== q) return;
+        const seen = new Set();
+        mapSug = {q, items: (j.features || []).map((f) => {
+          const p = f.properties || {}, cc = (p.countrycode || '').toUpperCase(), c = BYC.get(cc) || (cc === 'GB' ? BYC.get('UK') : null);
+          const what = p.osm_key === 'highway' ? 'road' : p.osm_value && !['yes', 'administrative'].includes(p.osm_value) ? p.osm_value.replace(/_/g, ' ') : KIND[p.type] || 'place';
+          const where = [p.city || p.town || p.village || p.county, p.state, p.country].filter((v, i, a) => v && v !== p.name && a.indexOf(v) === i).join(', ');
+          const key = p.name + '|' + where; if (!p.name || seen.has(key)) return null; seen.add(key);
+          return {type: 'map', k: p.name, m: `${what}${where ? ' · ' + where : ''}`, cs: c ? [c.code] : [], ll: f.geometry.coordinates, ext: p.extent, zoom: ZOOM[p.type] || 14, country: p.country || '', on: !!c};
+        }).filter(Boolean)};
+        if (document.activeElement === inp) drawSug();
+      }).catch(() => {});
+    }, 380);
+  }
   const flag = (c) => `<span class="fl">${c.flag}</span>`;
   function closeSug() { sug = []; act = -1; ul.hidden = true; cl.hidden = true; inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); }
   function drawSug() {
     if (document.activeElement !== inp) { closeSug(); return; }
-    sug = inp.value.trim() ? CLUES.suggest(inp.value) : tryList(); act = -1; inp.removeAttribute('aria-activedescendant');
+    const q = inp.value.trim();
+    sug = q ? CLUES.suggest(inp.value).concat(mapSug.q === q ? mapSug.items : []) : tryList(); act = -1; inp.removeAttribute('aria-activedescendant');
     ul.hidden = !sug.length; cl.hidden = !sug.length; inp.setAttribute('aria-expanded', String(!!sug.length));
-    ul.innerHTML = sug.map((e, i) => { const cs = e.cs.map((x) => BYC.get(x)).filter(Boolean); return `<li role="option" id="so${i}" data-i="${i}" aria-selected="false"><span class="ty">${esc(e.type === 'try' ? 'Try' : (CLUES.TYPE_LABEL[e.type] || e.type))}</span><b class="k">${esc(e.k)}</b><span class="m">${esc(e.m || '')}</span><span class="fls">${cs.slice(0, 4).map(flag).join('')}${cs.length > 4 ? `<span class="more">+${cs.length - 4}</span>` : ''}</span></li>`; }).join('');
+    ul.innerHTML = sug.map((e, i) => { const cs = e.cs.map((x) => BYC.get(x)).filter(Boolean); return `<li role="option" id="so${i}" data-i="${i}" aria-selected="false"><span class="ty${e.type === 'map' ? ' ty-map' : ''}">${esc(e.type === 'try' ? 'Try' : e.type === 'map' ? 'Map' : (CLUES.TYPE_LABEL[e.type] || e.type))}</span><b class="k">${esc(e.k)}</b><span class="m">${esc(e.m || '')}</span><span class="fls">${cs.slice(0, 4).map(flag).join('')}${cs.length > 4 ? `<span class="more">+${cs.length - 4}</span>` : ''}</span></li>`; }).join('');
   }
   function mark(i) { act = i; [...ul.children].forEach((li, k) => li.setAttribute('aria-selected', String(k === i))); if (i >= 0) { inp.setAttribute('aria-activedescendant', 'so' + i); ul.children[i].scrollIntoView({block: 'nearest'}); } else inp.removeAttribute('aria-activedescendant'); }
   function placeText(P, text) { // one line saying what the globe is showing
@@ -938,11 +962,66 @@ function mountSearch() {
     if (quiet && S.view !== 'globe') return;
     clearTimeout(ft); ft = setTimeout(() => { if (VIEW && VIEW.focusOn) VIEW.focusOn(focus, pl); }, 350);
   }
-  function choose(i) { const e = sug[i]; if (!e) return; inp.value = e.type === 'try' ? e.k : CLUES.complete(inp.value, e); closeSug(); apply(); }
+  function choosePlace(e) { // a place from the map search: the exact spot, close up, with a pin
+    inp.value = e.k; xb.hidden = false; S.q = e.k; closeSug();
+    const c = e.cs.length ? BYC.get(e.cs[0]) : null;
+    S.hl = c ? new Set([c.n]) : null; S.hw = null; S.hp = null; S.hlq = e.k; S.why = c ? new Map([[c.n, e.m]]) : null; cur = null;
+    res.hidden = false; res.innerHTML = `${c ? `<span class="fls"><button data-n="${esc(c.n)}" aria-label="Open ${esc(c.short)}" title="Open the ${esc(c.short)} Key Card">${flag(c)}</button></span>` : ''}<span class="nt">${esc(e.k)} · ${esc(e.m)}${c || !e.country ? '' : ' (not on the sheet)'}</span>`;
+    S.landing = false;
+    if (S.view !== 'globe') setView('globe'); else refresh();
+    clearTimeout(ft); ft = setTimeout(() => { if (VIEW && VIEW.focusPlace) VIEW.focusPlace({name: e.k, ll: e.ll, ext: e.ext, zoom: e.zoom}); }, 120);
+  }
+  // a town or region picked from the list: show exactly that one (not every place sharing its name), close up.
+  // Picked before the town list has loaded: kept and finished once it arrives.
+  let picked = null; // {e, text, pl}
+  function resolvePick(e) {
+    if (e.place) return e.place;
+    if (e.type !== 'town' && e.type !== 'region') return null;
+    const nk = CLUES.fold(e.k), x = CLUES.suggest(e.k, 30).find((y) => y.place && CLUES.fold(y.k) === nk && (!e.cs.length || y.cs[0] === e.cs[0]));
+    return x ? x.place : null;
+  }
+  function showPick(pl, fly) {
+    const c = BYC.get(pl.code);
+    S.hp = {regions: pl.kind === 'region' ? [pl.id] : [], towns: pl.kind === 'town' ? [pl.id] : []};
+    if (c) { S.hl = new Set([c.n]); S.hw = null; }
+    res.hidden = false; res.innerHTML = `${c ? `<span class="fls"><button data-n="${esc(c.n)}" aria-label="Open ${esc(c.short)}" title="Open the ${esc(c.short)} Key Card">${flag(c)}</button></span>` : ''}<span class="nt">${esc(pl.name)} · ${pl.kind === 'region' ? 'region of ' : ''}${esc(pl.sub)}</span>`;
+    refresh();
+    clearTimeout(ft); if (fly) ft = setTimeout(() => { if (VIEW && VIEW.focusOn) VIEW.focusOn([], S.hp); }, 120);
+  }
+  const placesReady = () => !!(window.TOWNS && window.REGIONS && CLUES.pinfo('town', 0));
+  function lookupOnMap(e) { // a name on our clue list with no outline or town of its own (South Tyrol, say): ask the map search, in that country
+    picked.looked = true;
+    const want = e.cs[0], text = picked.text;
+    fetch('https://photon.komoot.io/api/?limit=8&lang=en&q=' + encodeURIComponent(e.k)).then((r) => r.json()).then((j) => {
+      if (!picked || picked.text !== text || inp.value !== text) return;
+      const f = (j.features || []).find((x) => { const cc = ((x.properties || {}).countrycode || '').toUpperCase(); return !want || cc === want || (cc === 'GB' && want === 'UK'); });
+      if (!f) return;
+      const p = f.properties;
+      const c = BYC.get(want);
+      S.hp = null; if (c) { S.hl = new Set([c.n]); S.hw = null; }
+      res.hidden = false; res.innerHTML = `${c ? `<span class="fls"><button data-n="${esc(c.n)}" aria-label="Open ${esc(c.short)}" title="Open the ${esc(c.short)} Key Card">${flag(c)}</button></span>` : ''}<span class="nt">${esc(p.name || e.k)}${p.country ? ' · ' + esc(p.country) : ''}</span>`;
+      refresh();
+      clearTimeout(ft); if (VIEW && VIEW.focusPlace) VIEW.focusPlace({name: p.name || e.k, ll: f.geometry.coordinates, ext: p.extent, zoom: ZOOM[p.type] || 9});
+    }).catch(() => {});
+  }
+  function choose(i) {
+    const e = sug[i]; if (!e) return; if (e.type === 'map') { picked = null; choosePlace(e); return; }
+    inp.value = e.type === 'try' ? e.k : CLUES.complete(inp.value, e); closeSug(); apply();
+    picked = e.type === 'town' || e.type === 'region' ? {e, text: inp.value, pl: resolvePick(e)} : null;
+    if (picked && picked.pl) showPick(picked.pl, true);
+    else if (picked && placesReady()) lookupOnMap(e);
+  }
   function setText(t) { if (t) loadPlaces(); inp.value = t; closeSug(); apply(); }
   searchSet = setText;
-  searchReapply = () => { if (inp.value) apply(true); else drawSug(); }; // runs once the region and town files have arrived
-  inp.addEventListener('input', () => { drawSug(); apply(); });
+  searchReapply = () => { // runs once the region and town files have arrived
+    if (!inp.value) { drawSug(); return; }
+    apply(true);
+    if (picked && picked.text === inp.value) {
+      const had = !!picked.pl; picked.pl = picked.pl || resolvePick(picked.e);
+      if (picked.pl) showPick(picked.pl, !had); else if (!picked.looked && placesReady()) lookupOnMap(picked.e);
+    }
+  };
+  inp.addEventListener('input', () => { picked = null; fetchMap(inp.value.trim()); drawSug(); apply(); });
   inp.addEventListener('focus', drawSug);
   inp.addEventListener('blur', closeSug);
   inp.addEventListener('keydown', (e) => {
@@ -951,6 +1030,7 @@ function mountSearch() {
     else if (e.key === 'Enter') {
       e.preventDefault();
       if (act >= 0) choose(act);
+      else if (!cur && mapSug.q === inp.value.trim() && mapSug.items.length) choosePlace(mapSug.items[0]); // nothing on our lists: the first place on the map
       else { closeSug(); if (cur && cur.main.length === 1 && cur.r.mode !== 'script') select(cur.main[0].c.n); }
     } else if (e.key === 'Escape') {
       if (!ul.hidden) { e.stopPropagation(); closeSug(); }

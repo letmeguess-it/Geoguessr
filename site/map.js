@@ -418,6 +418,29 @@
     X.seen = true;
 
     let focused = false; // true while the map is zoomed to fit search results
+    let pin = null; // the red pin on a searched place
+    const dropPin = (ll, name) => {
+      if (pin) { pin.remove(); pin = null; }
+      if (!ll) return;
+      const el = document.createElement('div'); el.className = 'gpin';
+      el.innerHTML = `<svg viewBox="0 0 27 41" aria-hidden="true"><path d="M13.5 0C6 0 0 5.9 0 13.3 0 23.3 13.5 41 13.5 41S27 23.3 27 13.3C27 5.9 21 0 13.5 0z" fill="#ea4335"/><path d="M13.5 1.2c6.8 0 12.3 5.4 12.3 12.1 0 8.5-10.4 22.9-12.3 25.5C11.6 36.2 1.2 21.8 1.2 13.3 1.2 6.6 6.7 1.2 13.5 1.2z" fill="none" stroke="#b31412" stroke-width="1"/><circle cx="13.5" cy="13.5" r="4.8" fill="#b31412"/></svg>${name ? `<span>${esc(name)}</span>` : ''}`;
+      pin = new maplibregl.Marker({element: el, anchor: 'bottom'}).setLngLat(ll).addTo(map);
+    };
+    const fitTo = (pts, maxZoom, ms) => { // frame points (lon, lat) in the space left by the Key Card; false if they straddle the date line
+      let w = 180, e = -180, so = 90, n = -90; pts.forEach(([x, y]) => { w = Math.min(w, x); e = Math.max(e, x); so = Math.min(so, y); n = Math.max(n, y); });
+      if (e - w > 180) return false;
+      const pad = {top: 70 + padNow.top, bottom: 70 + padNow.bottom, left: 70 + padNow.left, right: 70 + padNow.right};
+      const cam = map.cameraForBounds([[w, so], [e, n]], {padding: pad, maxZoom});
+      if (!cam) return false;
+      const o = {center: cam.center, zoom: cam.zoom, padding: padNow};
+      if (ms <= 0 || reduceMotion()) map.jumpTo(o); else map.flyTo(Object.assign(o, {duration: ms, curve: 1.42, essential: true}));
+      return true;
+    };
+    function focusPlace(p) { // one place from the map search: its own outline if it has one (a town, a park), else close up on the spot
+      focused = true; dropPin(p.ll, p.name);
+      const ok = p.ext && p.ext.length === 4 && fitTo([[p.ext[0], p.ext[1]], [p.ext[2], p.ext[3]]], Math.max(p.zoom, 13), 1600);
+      if (!ok) map.flyTo({center: p.ll, zoom: p.zoom, padding: padNow, duration: reduceMotion() ? 0 : 1600, curve: 1.42, essential: true});
+    }
     function focusOn(names, pl) { // turn and zoom so every match is in view: regions and towns when there are some, else countries
       const pts = [];
       if (pl) {
@@ -426,17 +449,26 @@
         pl.towns.forEach((id) => pts.push([T.x[id], T.y[id]]));
       }
       const ds = pts.length ? [] : names.map((n) => byN.get(n) || mkD.find((x) => x.n === n)).filter(Boolean);
-      if (!pts.length && !ds.length) { if (focused) { focused = false; if (!S.sel) home(); } return; }
+      if (!pts.length && !ds.length) { dropPin(null); if (focused) { focused = false; if (!S.sel) home(); } return; }
       focused = true;
+      if (pl && pl.towns.length === 1 && !pl.regions.length) { // one town: close up, with a pin
+        const T = window.TOWNS, id = pl.towns[0], pop = T.p[id] || 0;
+        dropPin([T.x[id], T.y[id]], T.n[id]);
+        map.flyTo({center: [T.x[id], T.y[id]], zoom: pop >= 1e6 ? 10.5 : pop >= 1e5 ? 11.5 : 13, padding: padNow, duration: reduceMotion() ? 0 : 1600, curve: 1.42, essential: true});
+        return;
+      }
+      dropPin(null);
+      if (pts.length && fitTo(pts, pl.regions.length ? 9 : 11, 1300)) return; // several towns, or regions: framed by their outlines
       const all = pts.length ? pts : ds.map((d) => d.ll);
       const ctr = all.length === 1 ? all[0] : d3.geoCentroid({type: 'MultiPoint', coordinates: all});
       let th = 0; all.forEach((q) => { th = Math.max(th, d3.geoDistance(ctr, q)); });
       const pad = pts.length ? 0.025 : ds.length === 1 && ds[0].area ? Math.sqrt(ds[0].area / Math.PI) + 0.04 : 0.07;
-      const k = clamp((pts.length ? 1.15 : 0.76) / Math.sin(Math.min(th + pad, 1.45)), 1, pts.length ? (pl.regions.length ? 16 : 40) * Math.min(2, 380 / R0) : 4.4);
+      const k = clamp((pts.length ? 1.15 : 0.76) / Math.sin(Math.min(th + pad, 1.45)), 1, pts.length ? 16 * Math.min(2, 380 / R0) : 4.4);
       fly(ctr[0], ctr[1], k, 900);
     }
 
-    return {update, focusOn, home, stat: STAT, map, destroy() {
+    return {update, focusOn, focusPlace, home, stat: STAT, map, destroy() {
+      if (pin) pin.remove();
       dead = true; GEO.onFull.splice(GEO.onFull.indexOf(onFull), 1); if (ro) ro.disconnect();
       clearTimeout(msgT); clearTimeout(intent); hideTip(); map.remove(); if (window.__map === map) window.__map = null;
     }};

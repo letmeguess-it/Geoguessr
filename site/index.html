@@ -123,6 +123,10 @@ h1{font-family:var(--serif);font-weight:400;font-size:1.35rem;margin:0;letter-sp
 .globewrap{position:absolute;inset:0}
 .gmap{position:absolute;inset:0;background:var(--surface)}
 .gmap .maplibregl-canvas{outline:none}
+.gpin{display:flex;flex-direction:column;align-items:center;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
+.gpin svg{width:27px;height:41px;order:2}
+.gpin span{order:1;margin-bottom:3px;background:#fff;color:#202124;font:600 12px/1.3 system-ui,sans-serif;padding:2px 7px;border-radius:6px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sug .ty.ty-map{color:#c5221f}
 .gmap .maplibregl-ctrl-attrib{font-size:10px;background:rgba(255,255,255,.75)}
 .globe{display:block;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .globe.pt{cursor:pointer}
@@ -604,8 +608,8 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 <script src="globe.js?v=2026-11-24a"></script>
 <script src="maplibre-gl.js?v=5.24.1"></script>
 <script src="landcover.js?v=2026-12-01a"></script>
-<script src="map.js?v=2026-12-01d"></script>
+<script src="map.js?v=2026-12-01e"></script>
 <script src="refs.js?v=2026-11-30a"></script>
-<script src="app.js?v=2026-12-01e"></script>
+<script src="app.js?v=2026-12-01f"></script>
 </body>
 </html>

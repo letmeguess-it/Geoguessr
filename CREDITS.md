@@ -19,6 +19,7 @@ This project combines our own work with open data and libraries. Each keeps its 
 | Towns (name, position, population) | [GeoNames](https://www.geonames.org/) via the npm package `all-the-cities` | CC BY 4.0 | **Credit required.** Data from GeoNames, https://www.geonames.org, licensed under CC BY 4.0. |
 | `all-the-cities` package (build step only) | npm | MIT | |
 | Green and cream land colours on the zoomed-out globe (`site/landcover.js`) | Köppen-Geiger climate map, Rubel et al. 2016 (doi:10.1127/metz/2016/0816), as packaged in [kgcpy](https://pypi.org/project/kgcpy/) | kgcpy: BSD-3-Clause; map freely provided by the authors at koeppen-geiger.vu-wien.ac.at | **Credit given** in the map corner and About. Recoloured to the Google Maps palette by `scripts/landcover/build_landcover.py`. |
+| Place search for names not on our town list (the search line's "Map" results) | [Photon](https://photon.komoot.io) by komoot, OpenStreetMap data | Free public service (fair use); data ODbL | **Credit given** in About. Asked only after a pause in typing, at most once per search. |
 | Street map under the globe (roads, water, land cover, place names) | [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, served as vector tiles by [OpenFreeMap](https://openfreemap.org) in the [OpenMapTiles](https://openmaptiles.org) schema | ODbL (data), free tile service | **Credit required.** Shown in the map's corner and in About. Loaded from the internet at view time; nothing is stored in this repository. |
 
 ## Third-party libraries
