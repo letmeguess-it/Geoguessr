@@ -18,11 +18,14 @@ This project combines our own work with open data and libraries. Each keeps its 
 | World base layer (countries without coverage) | [Natural Earth](https://www.naturalearthdata.com/) 10m admin-0 | Public domain | |
 | Towns (name, position, population) | [GeoNames](https://www.geonames.org/) via the npm package `all-the-cities` | CC BY 4.0 | **Credit required.** Data from GeoNames, https://www.geonames.org, licensed under CC BY 4.0. |
 | `all-the-cities` package (build step only) | npm | MIT | |
+| Street map under the globe (roads, water, land cover, place names) | [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, served as vector tiles by [OpenFreeMap](https://openfreemap.org) in the [OpenMapTiles](https://openmaptiles.org) schema | ODbL (data), free tile service | **Credit required.** Shown in the map's corner and in About. Loaded from the internet at view time; nothing is stored in this repository. |
+| Shaded relief on the zoomed-out globe | [Natural Earth](https://www.naturalearthdata.com/) II, served by OpenFreeMap | Public domain | |
 
 ## Third-party libraries
 | Library (files in `site/`) | Licence |
 |---|---|
 | [d3](https://d3js.org/) v7 | ISC |
+| [MapLibre GL JS](https://maplibre.org/) v5 (`maplibre-gl.js`, `maplibre-gl.css`, licence in `maplibre-gl.LICENSE.txt`) | BSD-3-Clause |
 | [country-flag-icons](https://gitlab.com/catamphetamine/country-flag-icons) | MIT |
 
 Keep each library's licence header in its file if you copy it.
