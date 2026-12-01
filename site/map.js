@@ -222,12 +222,16 @@
 
     // radius of the globe on screen (px) at the current zoom and centre; and the zoom that gives the old globe's "k" (1 = fills the view)
     let R0 = 330, padNow = {top: 0, bottom: 0, left: 0, right: 0};
-    const layout = () => { R0 = Math.min(wrap.clientWidth, wrap.clientHeight) / 2 - 8; };
+    const layout = () => { R0 = Math.max(50, Math.min(wrap.clientWidth, wrap.clientHeight) / 2 - 8); }; // never zero or negative: the map can start in a panel that is still opening
+    let sized = wrap.clientWidth > 0 && wrap.clientHeight > 0;
     layout();
     const pxPerRad = () => { const c = map.getCenter(), lat = Math.max(-80, Math.min(80, c.lat)), a = map.project([c.lng, lat]), b = map.project([c.lng, lat + 0.5]); return Math.hypot(a.x - b.x, a.y - b.y) / (0.5 / R2D); };
     const zoomFor = (k, lat) => { // the globe keeps the scale of a flat map at its centre latitude, so the same radius needs less zoom further from the equator
-      const c = map.getCenter(), now = pxPerRad();
-      return map.getZoom() + Math.log2((R0 * k) / now) + Math.log2(Math.cos(Math.min(85, Math.abs(lat)) / R2D) / Math.cos(Math.min(85, Math.abs(c.lat)) / R2D));
+      const c = map.getCenter(), now = pxPerRad(), cosr = Math.cos(Math.min(85, Math.abs(lat)) / R2D);
+      let z = now > 0 && isFinite(now) ? map.getZoom() + Math.log2((R0 * k) / now) + Math.log2(cosr / Math.cos(Math.min(85, Math.abs(c.lat)) / R2D))
+        : Math.log2((2 * Math.PI * R0 * k * cosr) / 512); // no size on screen yet: the globe's radius is about 512 * 2^zoom / 2π pixels
+      if (!isFinite(z)) z = isFinite(map.getZoom()) ? map.getZoom() : 1.5;
+      return Math.max(0, Math.min(18, z));
     };
     const syncMinZoom = () => { const z = zoomFor(0.85, map.getCenter().lat); if (isFinite(z)) map.setMinZoom(Math.max(0, z)); };
 
@@ -407,12 +411,21 @@
 
 
     let ro = null;
-    if (window.ResizeObserver) { ro = new ResizeObserver(() => { layout(); map.resize(); if (styleReady) syncMinZoom(); syncPad(0); }); ro.observe(wrap); }
+    const arrive = () => { // the starting view: the open country, else the home view
+      const d = S.sel && (byN.get(S.sel) || mkD.find((x) => x.n === S.sel));
+      if (d) fly(d.ll[0], d.ll[1], d.area == null ? 4.8 : kFor(d.area), 0); else map.jumpTo({center: [-GLOBE_HOME[0], -GLOBE_HOME[1]], zoom: zoomFor(1, -GLOBE_HOME[1])});
+    };
+    if (window.ResizeObserver) { ro = new ResizeObserver(() => {
+      layout(); map.resize();
+      const has = wrap.clientWidth > 0 && wrap.clientHeight > 0;
+      if (has && !sized) { sized = true; padNow = wantPad(); map.setPadding(padNow); if (!focused) arrive(); } // first real size: place the view now
+      if (styleReady && has) syncMinZoom(); syncPad(0);
+    }); ro.observe(wrap); }
 
     // arrival: spin in from the Americas on the first visit
     padNow = wantPad(); map.setPadding(padNow);
     map.jumpTo({zoom: zoomFor(1, -GLOBE_HOME[1])});
-    if (S.sel) { lastSel = S.sel; const d = byN.get(S.sel) || mkD.find((x) => x.n === S.sel); if (d) fly(d.ll[0], d.ll[1], d.area == null ? 4.8 : kFor(d.area), 0); }
+    if (S.sel) { lastSel = S.sel; arrive(); }
     else if (!X.seen && !reduceMotion()) { map.jumpTo({center: [-95, 12], zoom: zoomFor(0.9, 12)}); map.once('style.load', () => setTimeout(() => { if (!dead && !S.sel && !lastSel) fly(-GLOBE_HOME[0], -GLOBE_HOME[1], 1, 2200); }, 50)); }
     if (!X.seen) msg(window.matchMedia('(pointer: coarse)').matches ? 'Drag to move · pinch to zoom · tap a country' : 'Drag to move · scroll to zoom · click a country', 6500);
     X.seen = true;

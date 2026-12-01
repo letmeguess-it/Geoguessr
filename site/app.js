@@ -1671,9 +1671,9 @@ function placeChrome() {
   if (PHONE.matches) {
     if (!slide) { slide = document.createElement('div'); slide.className = 'mslide'; slide.id = 'mslide'; side.prepend(slide); }
     slide.append(nav, ...extra);
-  } else if (slide) {
-    side.insertBefore(nav, $('.sgn'));
+  } else if (slide) { // back from the phone layout: Sign in, GeoGuessr and About first, so the views can go before Sign in
     extra.forEach((x) => side.insertBefore(x, $('#about')));
+    side.insertBefore(nav, $('.sgn'));
     slide.remove();
   }
 }
