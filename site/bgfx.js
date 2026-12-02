@@ -25,7 +25,7 @@
     const ro = window.ResizeObserver ? new ResizeObserver(size) : null; if (ro) ro.observe(wrap);
 
     function spawn(now) { // one round: the answer, then one or two guesses round it
-      const x = rnd(40, W - 40), y = rnd(50, H - 40), duel = Math.random() < 0.7, g = [];
+      const x = rnd(40, W - 40), y = rnd(50, H - 40), duel = Math.random() < 0.545, g = []; // rounds come ~1.54x as often as at first: guesses and 5,000s +40%, duels +20%
       const n = duel ? 2 : 1;
       for (let i = 0; i < n; i++) {
         const perfect = Math.random() < 0.07, a = rnd(0, Math.PI * 2), r = perfect ? 0 : rnd(40, 170); // now and then: right on the flag
@@ -65,7 +65,7 @@
       for (let y = -28 + off * 0.5; y < H + 28; y += 28) for (let x = -28 + off; x < W + 28; x += 28) { ctx.beginPath(); ctx.arc(x, y, 1.1, 0, Math.PI * 2); ctx.fill(); }
       if (reduce) { // one still round, nothing moving
         if (!rounds.length) { spawn(now - 3000); }
-      } else if (now >= nextAt) { spawn(now); nextAt = now + rnd(1200, 2000); }
+      } else if (now >= nextAt) { spawn(now); nextAt = now + rnd(780, 1300); } // always something playing somewhere
       rounds = rounds.filter((r) => now < r.end);
       ctx.save(); ctx.globalAlpha = dk ? 0.55 : 0.6;
       for (const r of rounds) {

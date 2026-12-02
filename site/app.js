@@ -231,7 +231,9 @@ function wirePctEdit() {
   const open = (e) => {
     if (e) { e.preventDefault(); e.stopPropagation(); }
     if (out.parentNode.querySelector('.gzi')) return;
-    const inp = document.createElement('input'); inp.type = 'number'; inp.min = 0; inp.max = 100; inp.step = 1; inp.className = 'gzi'; inp.inputMode = 'numeric';
+    const inp = document.createElement('input'); inp.type = 'text'; inp.maxLength = 3; inp.className = 'gzi'; inp.inputMode = 'numeric'; inp.autocomplete = 'off'; // the same box as the number: no arrows, no stretch
+    let ok = inp.value;
+    inp.addEventListener('input', () => { const d = inp.value.replace(/\D/g, '').slice(0, 3); inp.value = +d > 100 ? ok : d; ok = inp.value; }); // digits only, 0 to 100: a key that would pass 100 is ignored
     inp.value = Math.round(+zs.value); inp.setAttribute('aria-label', 'Zoom, in percent (0 to 100)');
     out.hidden = true; out.after(inp); inp.focus(); inp.select();
     let done = false;
