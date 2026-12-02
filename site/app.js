@@ -391,12 +391,12 @@ const GEO = (() => {
       tot += a; const k = find(i); if (!pieces.has(k)) pieces.set(k, {a: 0, polys: []}); const q = pieces.get(k); q.a += a; q.polys.push(pl);
     });
     let best = null; pieces.forEach((q) => { if (!best || q.a > best.a) best = q; });
-    // the frame to zoom to when the country opens: its biggest piece and every piece of at least 3% of the area within ~30° of it
+    // the frame to zoom to when the country opens: its biggest piece and every piece of at least 1% of the area within ~30° of it
     // (Japan's four islands, Indonesia's, Papua included; Alaska, Hawaii and far-off islands left out)
     let fb = null;
     if (best) {
       const bc = d3.geoCentroid({type: 'MultiPolygon', coordinates: best.polys}), keep = [];
-      pieces.forEach((q) => { if (q === best || (q.a >= 0.03 * tot && d3.geoDistance(d3.geoCentroid({type: 'MultiPolygon', coordinates: q.polys}), bc) < 0.55)) keep.push(...q.polys); });
+      pieces.forEach((q) => { if (q === best || (q.a >= 0.01 * tot && d3.geoDistance(d3.geoCentroid({type: 'MultiPolygon', coordinates: q.polys}), bc) < 0.55)) keep.push(...q.polys); });
       fb = d3.geoBounds({type: 'MultiPolygon', coordinates: keep});
     }
     return {area: best ? best.a : 0, tot, fb, cb: toLL(sh.cap), cr: sh.cap[3] + 0.04, ll: best ? d3.geoCentroid({type: 'MultiPolygon', coordinates: best.polys}) : toLL(sh.cap)};
