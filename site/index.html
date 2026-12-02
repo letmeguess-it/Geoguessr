@@ -631,7 +631,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .kc-h{background:color-mix(in srgb,var(--surface) 72%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 .body.immersive .side{position:absolute;top:10px;left:10px;bottom:10px;border-radius:18px;animation:glassIn .28s ease}
 .body.immersive .stage.on-globe #view{top:0}
-.body.immersive .stage.on-globe .ttl{top:10px;height:46px;left:284px}
+.body.immersive .stage.on-globe .ttl{top:10px;height:46px;left:274px;right:382px} /* centred between the glass sidebar (274px) and the Key Card (372px + 10px) */
 .body.immersive .ttl .home{border-radius:999px;padding:7px 16px 6px}
 .body.immersive .card{top:10px;right:10px;max-height:calc(100% - 20px);border-radius:18px}
 @keyframes glassIn{from{opacity:.6;transform:translateX(-6px)}to{opacity:1;transform:none}}
@@ -696,6 +696,27 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .kc-l2 .pill{flex:none;font-size:.7rem;padding:0 8px 0 5px;line-height:1.55}
 .kc-l2 .pill svg{width:18px;height:11px}
 .kc-l2 .pill.call{padding:0 8px}
+/* the title: no globe icon */
+.ttl .hico{display:none}
+/* the search box: one ✕ clears the text and closes the list (no separate Close button) */
+.scl{display:none!important}
+/* the foot of the Key Card: a compass to the nearest country north, east, south and west, and Compare */
+.kc-foot{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:4px;padding-top:8px;border-top:1px solid var(--line)}
+.cmpass{position:relative;width:78px;height:78px;border-radius:50%;flex:none;
+  background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--surface) 92%,transparent) 0 58%,color-mix(in srgb,var(--s1) 12%,var(--surface-2)) 59%);
+  border:1px solid var(--line-2);box-shadow:inset 0 1px 0 var(--glass-hi),0 2px 6px rgb(0 0 0 / .08)}
+.cp{position:absolute;width:26px;height:26px;border-radius:50%;border:1px solid var(--line-2);background:var(--surface);color:var(--text);font-size:.8rem;font-weight:800;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;transition:background .12s,transform .12s}
+.cp:hover,.cp:focus-visible{background:var(--s1);color:#fff;border-color:var(--s1)}
+.cp:active{transform:scale(.92)}
+.cp:disabled{opacity:.3;cursor:default;background:var(--surface);color:var(--muted)}
+.cp-n{left:26px;top:2px}.cp-s{left:26px;bottom:2px}.cp-w{left:2px;top:26px}.cp-e{right:2px;top:26px}
+.cp-c{position:absolute;left:35px;top:35px;width:8px;height:8px;border-radius:50%;background:var(--s1)}
+.kc-nb{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px;font-size:.7rem;color:var(--text-2);min-width:0}
+.kc-nb>span{display:flex;align-items:center;gap:4px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kc-nb b{font-weight:800;color:var(--s1);width:10px;flex:none}
+.kc-nb i{color:var(--muted)}
+.kc-nb .fl{width:16px;height:11px}
+.cmp-b{white-space:nowrap;font-size:.76rem;padding:6px 10px}
 @media (max-width: 430px){ .dchip{padding:4px 8px} .slab{display:none} }
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
@@ -746,8 +767,8 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 <script src="globe.js?v=2026-11-24a"></script>
 <script src="maplibre-gl.js?v=5.24.1"></script>
 <script src="landcover.js?v=2026-12-01a"></script>
-<script src="map.js?v=2026-12-02q"></script>
+<script src="map.js?v=2026-12-02r"></script>
 <script src="refs.js?v=2026-11-30a"></script>
-<script src="app.js?v=2026-12-02r"></script>
+<script src="app.js?v=2026-12-02v"></script>
 </body>
 </html>

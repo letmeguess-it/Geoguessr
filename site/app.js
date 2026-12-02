@@ -613,7 +613,7 @@ function mountCanvasGlobe(host) {
     // searched regions and towns
     for (const d of plD.regions) {
       d.p = null;
-      if (d.sh) { const p = new Path2D(); if (FG.shapePath(UT, VU, F, d.sh, p, d3path)) d.p = p; } // a language's or a clue's regions: zoomed to, not coloured
+      if (d.sh) { const p = new Path2D(); if (FG.shapePath(UT, VU, F, d.sh, p, d3path)) { d.p = p; strokeWith(COL.text, 2.2, 1, () => FG.arcLines(UT, VU, F, d.sh.border, ctx, 0)); } } // a selected state: its own border, no fill
       else if (d3.geoDistance(d.ll, ctr) < 1.5) { const q = proj(d.ll); if (q) { const p = new Path2D(); p.arc(q[0], q[1], 4.5, 0, 2 * Math.PI); d.p = p; ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fill(p); ctx.strokeStyle = COL.text; ctx.lineWidth = 1.7; ctx.stroke(p); } }
     }
     for (const d of plD.towns) {
@@ -940,6 +940,39 @@ function mountTwins(host) {
 }
 
 /* ---------- KEY CARD ---------- */
+// the compass: where each country is (the middle of its main land, or its capital), and the nearest one in each direction
+let CENTRES = null, SIZES = null, REFS = null;
+function centreOf(c) {
+  if (!CENTRES) {
+    CENTRES = new Map((window.CAPITALS || []).map((x) => [x[0], [x[2], x[3]]])); SIZES = new Map();
+    C.forEach((k) => { const sh = GEO.countryShape(k.n); if (sh && sh.rings.length) { const i = GEO.info(GEO.UT, GEO.countryGeoms(k.n), sh); if (i && i.ll) { CENTRES.set(k.n, i.ll); SIZES.set(k.n, i.tot || 0); } } });
+  }
+  return CENTRES.get(c.n);
+}
+// a country's reference points: its centre, plus the middle of each of its states once those are loaded,
+// so a big neighbour counts wherever its land is (China lies north of Nepal through Tibet and Xinjiang)
+function refsOf(c) {
+  const o = centreOf(c), RG = window.REGIONS; if (!RG) return o ? [o] : [];
+  if (!REFS) { REFS = new Map(); RG.forEach((r) => { if (!REFS.has(r.c)) REFS.set(r.c, []); REFS.get(r.c).push([r.x, r.y]); }); }
+  return (o ? [o] : []).concat(REFS.get(c.code === 'UK' ? 'GB' : c.code) || []);
+}
+function compassFrom(c) {
+  const o = centreOf(c), out = {}; if (!o) return out;
+  const R2 = Math.PI / 180, brg = (a, b) => { const y = Math.sin((b[0] - a[0]) * R2) * Math.cos(b[1] * R2), x = Math.cos(a[1] * R2) * Math.sin(b[1] * R2) - Math.sin(a[1] * R2) * Math.cos(b[1] * R2) * Math.cos((b[0] - a[0]) * R2); return (Math.atan2(y, x) / R2 + 360) % 360; };
+  [['n', 0], ['e', 90], ['s', 180], ['w', 270]].forEach(([k, b0]) => {
+    let best = null, bs = Infinity;
+    C.forEach((x) => {
+      if (x === c) return; const tiny = (SIZES.get(x.n) || 0) < 0.0004 ? 4 : 1; // a micro-state only wins when nothing bigger is near
+      refsOf(x).forEach((ll) => {
+        const d = d3.geoDistance(o, ll); if (d < 1e-4 || (tiny > 1 && d < 0.06)) return; // a micro-state inside or against it (San Marino in Italy) is not 'the next country'
+        const diff = Math.abs(((brg(o, ll) - b0 + 540) % 360) - 180); if (diff > 50) return; // within 50° of the direction
+        const sc = d * (1 + diff / 60) * tiny; if (sc < bs) { bs = sc; best = x; } // close and roughly straight ahead wins
+      });
+    });
+    if (best) out[k] = best;
+  });
+  return out;
+}
 // Key Card dropdowns (the language list and Visible text clues): one open at a time, floating over what is below.
 // When a list reaches past the end of the card, the card grows to fit it (up to the height of the map, then it scrolls).
 function ddClose(except) { document.querySelectorAll('#card details.dd[open]').forEach((d) => { if (d !== except) d.open = false; }); }
@@ -999,7 +1032,7 @@ function mountSearch() {
           const what = p.osm_key === 'highway' ? 'road' : p.osm_value && !['yes', 'administrative'].includes(p.osm_value) ? p.osm_value.replace(/_/g, ' ') : KIND[p.type] || 'place';
           const where = [p.city || p.town || p.village || p.county, p.state, p.country].filter((v, i, a) => v && v !== p.name && a.indexOf(v) === i).join(', ');
           const key = p.name + '|' + where; if (!p.name || seen.has(key)) return null; seen.add(key);
-          return {type: 'map', k: p.name, m: `${what}${where ? ' · ' + where : ''}`, cs: c ? [c.code] : [], ll: f.geometry.coordinates, ext: p.extent, zoom: ZOOM[p.type] || 14, country: p.country || '', on: !!c};
+          return {type: 'map', k: p.name, m: `${what}${where ? ' · ' + where : ''}`, cs: c ? [c.code] : [], ll: f.geometry.coordinates, ext: p.extent, zoom: ZOOM[p.type] || 14, country: p.country || '', on: !!c, pt: p.type, ov: p.osm_value || ''};
         }).filter(Boolean)};
         mapCache.set(key, mapSug.items); if (mapCache.size > 200) mapCache.delete(mapCache.keys().next().value);
         if (document.activeElement === inp) drawSug();
@@ -1011,7 +1044,8 @@ function mountSearch() {
   function drawSug() {
     if (document.activeElement !== inp) { closeSug(); return; }
     const q = inp.value.trim();
-    sug = q ? CLUES.suggest(inp.value).concat(mapSug.q === q ? mapSug.items : mapWait === q ? [{type: 'wait', k: 'Searching the map…', m: '', cs: []}] : []) : tryList(); act = -1; inp.removeAttribute('aria-activedescendant');
+    const PLACE = new Set(['country', 'region', 'town']); // the search finds places; clue words, letters and codes are not suggested
+    sug = q ? CLUES.suggest(inp.value).filter((e) => PLACE.has(e.type)).concat(mapSug.q === q ? mapSug.items : mapWait === q ? [{type: 'wait', k: 'Searching the map…', m: '', cs: []}] : []) : []; act = -1; inp.removeAttribute('aria-activedescendant');
     ul.hidden = !sug.length; cl.hidden = !sug.length; inp.setAttribute('aria-expanded', String(!!sug.length));
     ul.innerHTML = sug.map((e, i) => { const cs = e.cs.map((x) => BYC.get(x)).filter(Boolean); return `<li role="option" id="so${i}" data-i="${i}" aria-selected="false"><span class="ty${e.type === 'map' || e.type === 'wait' ? ' ty-map' : ''}">${esc(e.type === 'try' ? 'Try' : e.type === 'map' || e.type === 'wait' ? 'Map' : (CLUES.TYPE_LABEL[e.type] || e.type))}</span><b class="k">${esc(e.k)}</b><span class="m">${esc(e.m || '')}</span><span class="fls">${cs.slice(0, 4).map(flag).join('')}${cs.length > 4 ? `<span class="more">+${cs.length - 4}</span>` : ''}</span></li>`; }).join('');
   }
@@ -1051,7 +1085,21 @@ function mountSearch() {
     if (quiet && S.view !== 'globe') return;
     clearTimeout(ft); ft = setTimeout(() => { if (VIEW && VIEW.focusOn) VIEW.focusOn(focus, pl); }, 350);
   }
-  function choosePlace(e) { // a place from the map search: the exact spot, close up, with a pin
+  // a state, province, territory or island from the map search that is one of our regions: which one (by name, else by where it is)
+  function regionFor(e, c) {
+    const RG = window.REGIONS; if (!RG || !c) return -1;
+    const code = c.code === 'UK' ? 'GB' : c.code, nk = CLUES.fold(e.k), mine = [];
+    RG.forEach((r, i) => { if (r.c === code) mine.push(i); });
+    const byName = mine.find((i) => { const r = RG[i]; return [r.n, r.n.replace(/ \(.*\)$/, ''), ...(r.a || '').split('|')].some((x) => x && CLUES.fold(x) === nk); });
+    if (byName != null) return byName;
+    if (['state', 'county'].includes(e.pt) || ['island', 'archipelago', 'state', 'province', 'region', 'territory'].includes(e.ov)) { const q = GEO.regionAt(c.n, e.ll); if (q) return q.r; }
+    return -1;
+  }
+  function choosePlace(e) { // a place from the map search: a country or a state is selected; anything else gets a pin, close up
+    const c0 = e.cs.length ? BYC.get(e.cs[0]) : null;
+    if (c0 && (e.pt === 'country' || e.ov === 'country')) { inp.value = ''; S.q = ''; xb.hidden = true; closeSug(); S.hp = null; S.hl = null; res.hidden = true; select(c0.n); return; }
+    const ri = c0 && e.pt !== 'house' && e.pt !== 'street' ? regionFor(e, c0) : -1;
+    if (ri >= 0 && searchRegion) { closeSug(); searchRegion(ri); if (S.sel !== c0.n) select(c0.n); return; }
     inp.value = e.k; xb.hidden = false; S.q = e.k; closeSug();
     const c = e.cs.length ? BYC.get(e.cs[0]) : null;
     S.hl = c ? new Set([c.n]) : null; S.hw = null; S.hp = null; S.hlq = e.k; S.why = c ? new Map([[c.n, e.m]]) : null; cur = null;
@@ -1095,9 +1143,11 @@ function mountSearch() {
   }
   function choose(i) {
     const e = sug[i]; if (!e || e.type === 'wait') return; if (e.type === 'map') { picked = null; choosePlace(e); return; }
+    if (e.type === 'country' && e.cs.length && BYC.get(e.cs[0])) { inp.value = ''; S.q = ''; xb.hidden = true; closeSug(); S.hl = S.hp = null; res.hidden = true; select(BYC.get(e.cs[0]).n); return; } // a country: open it
     inp.value = e.type === 'try' ? e.k : CLUES.complete(inp.value, e); closeSug(); apply();
     picked = e.type === 'town' || e.type === 'region' ? {e, text: inp.value, pl: resolvePick(e)} : null;
-    if (picked && picked.pl) showPick(picked.pl, true);
+    if (picked && picked.pl && picked.pl.kind === 'region') { const pl = picked.pl, c = BYC.get(pl.code); showPick(pl, true, true); if (c && S.sel !== c.n) select(c.n); } // a state: selected, its country opened
+    else if (picked && picked.pl) showPick(picked.pl, true);
     else if (picked && placesReady()) lookupOnMap(e);
   }
   function setText(t) { if (t) loadPlaces(); shown = null; inp.value = t; closeSug(); apply(); }
@@ -1518,6 +1568,12 @@ function renderCard() {
   const signs = K.sign.map((w) => wd(w)).join('');
   const isGv = (ch) => (CLUES.CH.get(ch) || []).length <= 3;
   const letters = K.letters.map((ch) => { const cs = CLUES.CH.get(ch) || []; return `<span class="wd lt${cs.length <= 3 ? ' gv' : ''}" tabindex="0"${q(ch)} data-ti="${ti(tp(ch, (cs.length <= 3 ? `Giveaway letter: only ${cs.length === 1 ? c.short : 'in ' + where(cs.concat(c.code)).concat(c.short).filter((v, i, a) => a.indexOf(v) === i).join(', ')}.` : also(cs)) + CLICK))}">${esc(ch)}</span>`; }).join('');
+  // the compass: the nearest country on the sheet to the north, east, south and west, one press away; Compare beside it
+  const nb = compassFrom(c), DIRS = [['n', 'North', '↑'], ['e', 'East', '→'], ['s', 'South', '↓'], ['w', 'West', '←']];
+  const cpBtn = ([k, name, ar]) => nb[k] ? `<button class="cp cp-${k}" data-go="${esc(nb[k].n)}" aria-label="${name}: ${esc(nb[k].short)}" data-ti="${ti(tp(`${name}: ${nb[k].short}`, 'Open its Key Card.'))}">${ar}</button>` : `<button class="cp cp-${k}" disabled aria-label="${name}: no country on the sheet">${ar}</button>`;
+  const foot = `<div class="kc-foot"><div class="cmpass" role="group" aria-label="Neighbouring countries by direction">${DIRS.map(cpBtn).join('')}<span class="cp-c" aria-hidden="true"></span></div>
+    <div class="kc-nb">${DIRS.map(([k, name]) => `<span><b>${name[0]}</b>${nb[k] ? `<span class="fl">${nb[k].flag}</span>${esc(nb[k].short)}` : '<i>none</i>'}</span>`).join('')}</div>
+    <button class="btn cmp-b" data-a="cmp" title="Compare side by side (or Shift-click another country)"><span aria-hidden="true">⇄</span> Compare</button></div>`;
   // Roadside clues: Poles, Bollards and Road lines in one sub-panel (no scrolling); closed, it shows the three drawings small
   const chevR = '<svg class="rv" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const thumbs = [['Poles', c.po && draw('pole', c.po), pole], ['Bollards', c.bo && draw('bollard', c.bo), boll], ['Road lines', c.ro && draw('road', c.ro), road]].filter((x) => x[1]);
@@ -1550,13 +1606,13 @@ function renderCard() {
   el.innerHTML = `<div class="kc-h"><div class="kc-flag" role="img" aria-label="Flag of ${esc(c.short)}">${c.flag}</div>
       <div class="kc-id"><div class="kc-l1"><span class="kc-name" title="${esc(c.short)}">${esc(c.short)}</span><span class="kc-dom">${esc(c.dom)}</span></div>
       <div class="kc-l2"><span class="pill" tabindex="0" data-ti="${ti(tp(dl))}">${carSvg(c.side === 'L')}${c.side === 'L' ? 'Left' : 'Right'}</span><span class="pill call" tabindex="0" data-ti="${ti(tp('Calling code', 'Phone numbers from abroad start with ' + c.call + '.'))}">☎ ${esc(c.call)}</span></div></div><span class="sp"></span>
-      <button class="ib" data-a="cmp" aria-label="Compare ${esc(c.short)} side by side with a look-alike" title="Compare side by side (Shift-click another country)">⇄</button><button class="ib" data-a="prev" aria-label="Previous country" title="Previous">‹</button><button class="ib" data-a="next" aria-label="Next country" title="Next">›</button><button class="ib" data-a="close" aria-label="Close Key Card" title="Close (Esc)">✕</button></div>
+      <button class="ib" data-a="close" aria-label="Close Key Card" title="Close (Esc)">✕</button></div>
     <div class="kc-tabs" role="tablist" aria-label="Key Card sections"><button class="kc-tab" role="tab" data-tab="clues" id="kct-c" aria-controls="kcp-c">Clues</button><button class="kc-tab" role="tab" data-tab="routes" id="kct-r" aria-controls="kcp-r">Routes</button><button class="kc-tab" role="tab" data-tab="photos" id="kct-p" aria-controls="kcp-p">Photos</button></div>
     <div class="kc-p" id="kcp-p" role="tabpanel" aria-labelledby="kct-p" hidden>${refsHTML(c)}</div>
     <div class="kc-r" id="kcp-r" role="tabpanel" aria-labelledby="kct-r" hidden>${routePane(c)}</div>
     <div class="kc-b" id="kcp-c" role="tabpanel" aria-labelledby="kct-c"><div class="g2">${plate}${lang}</div>${roadside}
       ${reads}
-      ${camChip ? `<div class="meta">${camChip}</div>` : ''}${houses}${twins}</div>`;
+      ${camChip ? `<div class="meta">${camChip}</div>` : ''}${houses}${twins}${foot}</div>`;
   el.scrollTop = 0;
   const kb = el.querySelector('.kc-b');
   el.querySelectorAll('details.dd').forEach((d) => d.addEventListener('toggle', () => { hideTip(); if (d.open) ddClose(d); ddFit(kb); }));

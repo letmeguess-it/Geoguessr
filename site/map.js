@@ -77,7 +77,7 @@
       {id: 'o-sel-halo', type: 'line', source: 'cov', filter: ['==', ['get', 'n'], ''], layout: {'line-join': 'round'}, paint: {'line-color': '#ffffff', 'line-width': Z(2, 5, 10, 6.5), 'line-opacity': 0.8}},
       {id: 'o-sel-line', type: 'line', source: 'cov', filter: ['==', ['get', 'n'], ''], layout: {'line-join': 'round'}, paint: {'line-color': P.ink, 'line-width': Z(2, 2.6, 10, 3.4)}},
       {id: 'o-pl-fill', type: 'fill', source: 'pl', filter: ['==', ['geometry-type'], 'Polygon'], paint: {'fill-color': '#ffffff', 'fill-opacity': 0}}, // regions picked (a language, a clue, a search) are zoomed to, not coloured; the fill only answers the pointer
-      {id: 'o-pl-line', type: 'line', source: 'pl', filter: ['==', ['geometry-type'], 'Polygon'], layout: {'line-join': 'round', visibility: 'none'}, paint: {'line-color': P.ink, 'line-width': 1.7}},
+      {id: 'o-pl-line', type: 'line', source: 'pl', filter: ['==', ['geometry-type'], 'Polygon'], layout: {'line-join': 'round'}, paint: {'line-color': P.ink, 'line-width': Z(3, 1.8, 8, 2.6)}}, // a state selected: its own border, no fill
       {id: 'o-micro', type: 'circle', source: 'micro', filter: ['any', ['==', ['get', 'g'], 0], ['<', ['zoom'], 4.6]],
         paint: {'circle-radius': 4, 'circle-color': '#ffffff', 'circle-stroke-color': '#5f6368', 'circle-stroke-width': 1.6,
           'circle-opacity': ['step', ['zoom'], 0, 4, LV], 'circle-stroke-opacity': ['step', ['zoom'], 0, 4, LV]}}, // hidden at globe zoom; still hover- and clickable
@@ -106,7 +106,7 @@
         paint: {'text-color': '#202124', 'text-halo-color': 'rgba(255,255,255,.9)', 'text-halo-width': 1.6}},
       // the open country's states and provinces, named (and nothing else) while the country fills the view
       {id: 'o-rname', type: 'symbol', source: 'rname', layout: {visibility: 'none', 'text-field': ['get', 't'], 'text-font': BOLD, 'text-size': Z(3, 10.5, 7, 13), 'text-transform': 'uppercase',
-          'text-letter-spacing': 0.06, 'text-max-width': 8, 'symbol-sort-key': ['get', 'o'], 'text-padding': 2, 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'},
+          'text-letter-spacing': 0.06, 'text-max-width': 8, 'symbol-sort-key': ['get', 'o'], 'text-padding': 1, 'text-variable-anchor': ['center', 'top', 'bottom', 'left', 'right'], 'text-radial-offset': 0.4, 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'},
         paint: {'text-color': '#3d3a4a', 'text-halo-color': 'rgba(255,255,255,.92)', 'text-halo-width': 1.6}},
       {id: 'b-country-name', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 4, maxzoom: 8, filter: cls('', ['country']),
         layout: {'text-field': NAME, 'text-font': BOLD, 'text-size': Z(4, 12.5, 7, 15), 'text-max-width': 7, 'symbol-sort-key': ['get', 'rank'], 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'},
@@ -579,6 +579,9 @@
     function queueNames() { if (!cnRaf) cnRaf = requestAnimationFrame(syncCountryNames); }
     /* ----- the open country fills the view: only its states' and provinces' names (and its capital) ----- */
     var selZoom = 0, rnFor = null, viewMode = null;
+    // union territories and federal capital districts: not named in the country view (they sit over the states around them)
+    var TERRITORIES = new Set(['IN-AN', 'IN-CH', 'IN-DH', 'IN-DL', 'IN-JK', 'IN-LA', 'IN-LD', 'IN-PY', 'US-DC', 'BR-DF', 'MX-CMX', 'AU-ACT', 'MY-14', 'MY-15', 'MY-16',
+      'NG-FC', 'AR-C', 'PK-IS', 'RU-MOW', 'RU-SPE', 'CO-DC', 'PE-CAL']);
     var BASE_LABELS = ['b-water-name', 'b-road-name', 'b-village', 'b-town', 'b-city', 'b-state-name', 'b-country-name', 'o-cname'];
     function syncCountryView() {
       if (!map.getLayer('o-rname')) return;
@@ -587,7 +590,12 @@
       if (on && rnFor !== S.sel) {
         rnFor = S.sel; const code = d.c.code === 'UK' ? 'GB' : d.c.code, caps = new Set(capNames), f = [];
         const capTxt = capNames.join(' | ').toLowerCase();
-        RG.forEach((r, i) => { if (r.c !== code) return; const t = r.n.replace(/ \(.*\)$/, ''); if (caps.has(t) || capTxt.includes(t.toLowerCase())) return; /* Delhi under New Delhi: named once */ f.push({type: 'Feature', properties: {t, o: f.length}, geometry: {type: 'Point', coordinates: [r.x, r.y]}}); });
+        RG.forEach((r, i) => {
+          if (r.c !== code || TERRITORIES.has(r.i)) return;
+          const t = r.n.replace(/ \(.*\)$/, ''); if (caps.has(t) || capTxt.includes(t.toLowerCase())) return; // Delhi under New Delhi: named once
+          const g = GEO.regionGeom(i); f.push({type: 'Feature', properties: {t, a: g ? d3.geoArea(g) : 0}, geometry: {type: 'Point', coordinates: [r.x, r.y]}});
+        });
+        f.sort((x, y) => y.properties.a - x.properties.a).forEach((x, o) => { x.properties.o = o; }); // the biggest states are placed first, so every state keeps its name
         map.getSource('rname').setData({type: 'FeatureCollection', features: f});
       }
       if (on === viewMode) return; viewMode = on;
