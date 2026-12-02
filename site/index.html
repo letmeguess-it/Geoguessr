@@ -13,7 +13,7 @@
   --s1:#2a78d6; --s2:#eb6834;
   --sea:#eef3f7; --ctx:#e3e1da; --focus:#0b0b0b;
   --pop:#ffffff; --shadow:0 8px 28px rgb(0 0 0 / .16);
-  --glass-a:75%; /* how solid the glass panels are: 25% see-through */ --glass-hi:rgb(255 255 255 / .7); --glass-edge:rgb(255 255 255 / .55);
+  --glass-a:60%; /* how solid the glass panels are: 40% see-through */ --glass-hi:rgb(255 255 255 / .7); --glass-edge:rgb(255 255 255 / .55);
   --brand:#e8323b; /* the red of the GeoGuessr pin, for the link to the official game */
   --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
   --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -653,7 +653,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 @media (max-width:760px){.gzs input{width:96px}.gctl{bottom:44px}.gmsg{bottom:88px}} /* above the map's credit line */
 /* Poles, Bollards, Road lines: one full-width row each; the drawing keeps its size, the name | description and detail sit beside it */
 .g3.rows{display:flex;flex-direction:column;gap:6px}
-.g3.rows .t{display:grid;grid-template-columns:100px minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:10px;row-gap:2px;align-items:start;padding:6px 8px}
+.g3.rows .t{display:grid;grid-template-columns:112px minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:10px;row-gap:2px;align-items:start;padding:6px 8px}
 .g3.rows .t .art{grid-column:1;grid-row:1/3;min-height:0;align-self:center}
 .g3.rows .t .th{grid-column:2;grid-row:1;-webkit-line-clamp:1}
 .g3.rows .tdx{grid-column:2;grid-row:2;font-size:.72rem;line-height:1.35;color:var(--text-2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -663,6 +663,21 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .g3.rows .t.na{display:flex;align-items:center;gap:8px}
 /* a clue clicked on the Key Card, shown on the globe: its name and a button to clear it, under the (empty) search box */
 .sres .sclr{width:22px;height:22px;font-size:.7rem;margin-left:auto;flex:none}
+/* the three drawings in equal frames: 112 x 84, sky above and ground below, so a pole, a bollard and a road line line up */
+.g3.rows .t .art,.rs-th .fr{width:112px;height:84px;flex:none;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;border-radius:6px;background:linear-gradient(#dfe8ef 93%,#b7c2a5 93%)}
+.g3.rows .t .art>*,.rs-th .fr>*{height:100%;width:auto;max-width:100%}
+.g3.rows .t .art .draw-road,.rs-th .fr .draw-road{width:100%;height:100%;aspect-ratio:auto}
+.g3.rows .t .art svg,.rs-th .fr svg{display:block;height:100%;width:auto;max-width:100%}
+.g3.rows .t .art .draw-road svg,.rs-th .fr .draw-road svg{width:100%;height:100%}
+/* Roadside clues: the sub-panel shows all three at once, no scrolling */
+.rs-p{max-height:none;overflow:visible;padding:8px}
+.rs-pv{display:flex;gap:8px;align-items:flex-end}
+.rs-th{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;flex:1}
+.rs-th .fr{width:100%;max-width:100px;height:56px}
+.rs-th i{font-style:normal;font-size:.66rem;font-weight:600;color:var(--text-2)}
+/* the meta names inside the Key Card: very bold, in the accent colour, so they stand apart from the text */
+.kc-b .tk,.vt-t,.vt-h,.houses b,.rt-k,.ph-k,.tlet-k{font-weight:800!important;letter-spacing:.09em;color:var(--s1)!important;font-size:.64rem}
+.kc-b .th .tds{font-weight:700}
 @media (max-width: 430px){ .dchip{padding:4px 8px} .slab{display:none} }
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
@@ -704,6 +719,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 <script src="data.js?v=2026-11-30b"></script>
 <script src="welcome.js?v=2026-12-02b"></script>
 <script src="capitals.js?v=2026-12-02a"></script>
+<script src="region_capitals.js?v=2026-12-02a"></script>
 <script src="geo_lite.js?v=2026-11-24a"></script>
 <script src="world.js?v=2026-11-24a"></script>
 <script src="clues.js?v=2026-11-24a"></script>
@@ -712,8 +728,8 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 <script src="globe.js?v=2026-11-24a"></script>
 <script src="maplibre-gl.js?v=5.24.1"></script>
 <script src="landcover.js?v=2026-12-01a"></script>
-<script src="map.js?v=2026-12-02k"></script>
+<script src="map.js?v=2026-12-02m"></script>
 <script src="refs.js?v=2026-11-30a"></script>
-<script src="app.js?v=2026-12-02k"></script>
+<script src="app.js?v=2026-12-02l"></script>
 </body>
 </html>

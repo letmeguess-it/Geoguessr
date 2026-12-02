@@ -224,6 +224,13 @@ function buildChrome() {
     <p><b>Practice</b> quizzes you on the clues: a pole, bollard, plate, road-line drawing or a language sample, and four countries to choose from (keys 1 to 4, Enter for the next one). Wrong options are look-alikes and neighbours. Questions you miss come back sooner; progress is saved in this browser only.</p>
     <p>Data: your Geoguessr learning sheet (${C.length} countries, snapshot ${esc(D.snapshot)}) and the Beginner, Amateur and Pro cheatsheets. Script and plate groupings are derived from those sheets. Borders: Natural Earth (public domain). Regions: Natural Earth and geoBoundaries (CC BY 4.0), brought up to the current provinces and matched to the sheet's region list. Towns: GeoNames (CC BY 4.0). Map: © OpenStreetMap contributors, tiles from OpenFreeMap (OpenMapTiles), drawn with MapLibre GL (BSD); place search beyond our town list by Photon (komoot) on OpenStreetMap data; land colours from the Köppen-Geiger climate map (Rubel et al. 2016, via kgcpy, BSD). Flags: country-flag-icons (MIT). Flags and clue drawings are simplified.</p>`;
 }
+// the ⟲ button: everything back as it was. The Key Card and comparison close, the search, the clue shown and the language highlight clear
+function resetAll() {
+  if (S.cmp) closeCompare();
+  LANG_SEL = {n: null, i: 0}; hideTip();
+  if (searchSet) searchSet(''); S.hl = S.hw = S.why = S.hp = null; S.hlq = '';
+  if (S.sel) select(null); else refresh();
+}
 // liquid glass: with a country open on the globe (desktop), the map fills the page behind the sidebar and the Key Card
 const immersive = () => document.querySelector('.body').classList.contains('immersive');
 function syncImmersive() { document.querySelector('.body').classList.toggle('immersive', !!S.sel && S.view === 'globe' && !S.landing && !S.cmp && !isMobile()); }
@@ -465,7 +472,7 @@ const GEO = (() => {
 // the globe: the real map (map.js, MapLibre) where WebGL works, else the canvas globe below
 function mountGlobe(host) {
   if (window.mountMapGlobe) {
-    const X = {$, esc, GEO, C, BY, BYC, S, MICRO, LABEL_AT, GLOBE_HOME, MICRO_AREA, REGION_PX, CARD_W, CLUES, sideOf, level, pick, select, hideTip, showTip, openCountryData, isMobile, reduceMotion, clamp, immersive, freeSpace,
+    const X = {$, esc, GEO, C, BY, BYC, S, MICRO, LABEL_AT, GLOBE_HOME, MICRO_AREA, REGION_PX, CARD_W, CLUES, sideOf, level, pick, select, hideTip, showTip, openCountryData, isMobile, reduceMotion, clamp, immersive, freeSpace, resetAll,
       get seen() { return GLOBE_SEEN; }, set seen(v) { GLOBE_SEEN = v; }};
     try { const v = window.mountMapGlobe(host, X); if (v) return v; } catch (e) { console.warn('Map failed, using the canvas globe', e); } }
   return mountCanvasGlobe(host);
@@ -606,7 +613,7 @@ function mountCanvasGlobe(host) {
     // searched regions and towns
     for (const d of plD.regions) {
       d.p = null;
-      if (d.sh) { const p = new Path2D(); if (FG.shapePath(UT, VU, F, d.sh, p, d3path)) { d.p = p; if (S.hp && S.hp.lang) { ctx.fillStyle = COL.s1; ctx.globalAlpha = 0.38; } else ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fill(p, 'evenodd'); ctx.globalAlpha = 1; strokeWith(COL.text, 1.7, 1, () => FG.arcLines(UT, VU, F, d.sh.border, ctx, 0)); } }
+      if (d.sh) { const p = new Path2D(); if (FG.shapePath(UT, VU, F, d.sh, p, d3path)) d.p = p; } // a language's or a clue's regions: zoomed to, not coloured
       else if (d3.geoDistance(d.ll, ctr) < 1.5) { const q = proj(d.ll); if (q) { const p = new Path2D(); p.arc(q[0], q[1], 4.5, 0, 2 * Math.PI); d.p = p; ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fill(p); ctx.strokeStyle = COL.text; ctx.lineWidth = 1.7; ctx.stroke(p); } }
     }
     for (const d of plD.towns) {
@@ -737,7 +744,7 @@ function mountCanvasGlobe(host) {
   syncZoomUI = () => { if (kDrag || kTarget != null) return; const p = toPct(K); if (Math.abs(p - lastPct) > 0.05) showPct(p); }; // called after every frame
   $('#g-in').onclick = () => zoomBy(1.5);
   $('#g-out').onclick = () => zoomBy(1 / 1.5);
-  $('#g-eu').onclick = home;
+  $('#g-eu').onclick = () => { resetAll(); home(); };
 
   // hover and click: the canvas is one element, so the pointer is matched against what the last frame drew (topmost first)
   function setRegion(q) { if ((q && q.r) !== (hrg && hrg.r)) { hrg = q; schedule(); } else if (q) hrg = q; }
@@ -1504,6 +1511,10 @@ function renderCard() {
   const signs = K.sign.map((w) => wd(w)).join('');
   const isGv = (ch) => (CLUES.CH.get(ch) || []).length <= 3;
   const letters = K.letters.map((ch) => { const cs = CLUES.CH.get(ch) || []; return `<span class="wd lt${cs.length <= 3 ? ' gv' : ''}" tabindex="0"${q(ch)} data-ti="${ti(tp(ch, (cs.length <= 3 ? `Giveaway letter: only ${cs.length === 1 ? c.short : 'in ' + where(cs.concat(c.code)).concat(c.short).filter((v, i, a) => a.indexOf(v) === i).join(', ')}.` : also(cs)) + CLICK))}">${esc(ch)}</span>`; }).join('');
+  // Roadside clues: Poles, Bollards and Road lines in one sub-panel (no scrolling); closed, it shows the three drawings small
+  const chevR = '<svg class="rv" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const thumbs = [['Poles', c.po && draw('pole', c.po)], ['Bollards', c.bo && draw('bollard', c.bo)], ['Road lines', c.ro && draw('road', c.ro)]].filter((x) => x[1]);
+  const roadside = `<details class="dd rs"><summary class="vt-b"><span class="vt-r"><span class="vt-t">Roadside clues</span><span class="vt-c">Poles · Bollards · Road lines</span>${chevR}</span>${thumbs.length ? `<span class="rs-pv">${thumbs.map(([k, a]) => `<span class="rs-th" title="${k}"><span class="fr">${a}</span><i>${k}</i></span>`).join('')}</span>` : ''}</summary><div class="dd-p rs-p"><div class="g3 rows">${pole}${boll}${road}</div></div></details>`;
   // Language: "Welcome to <country>" in each official language; the letters to look for live in its tooltip
   const WL = (window.WELCOME || {})[c.n] || [];
   if (LANG_SEL.n !== c.n) LANG_SEL = {n: c.n, i: 0};
@@ -1533,7 +1544,7 @@ function renderCard() {
     <div class="kc-tabs" role="tablist" aria-label="Key Card sections"><button class="kc-tab" role="tab" data-tab="clues" id="kct-c" aria-controls="kcp-c">Clues</button><button class="kc-tab" role="tab" data-tab="routes" id="kct-r" aria-controls="kcp-r">Routes</button><button class="kc-tab" role="tab" data-tab="photos" id="kct-p" aria-controls="kcp-p">Photos</button></div>
     <div class="kc-p" id="kcp-p" role="tabpanel" aria-labelledby="kct-p" hidden>${refsHTML(c)}</div>
     <div class="kc-r" id="kcp-r" role="tabpanel" aria-labelledby="kct-r" hidden>${routePane(c)}</div>
-    <div class="kc-b" id="kcp-c" role="tabpanel" aria-labelledby="kct-c"><div class="g2">${plate}${lang}</div><div class="g3 rows">${pole}${boll}${road}</div>
+    <div class="kc-b" id="kcp-c" role="tabpanel" aria-labelledby="kct-c"><div class="g2">${plate}${lang}</div>${roadside}
       ${reads}
       <div class="meta"><span class="chip" tabindex="0" data-ti="${ti(tp('Calling code', 'Phone numbers from abroad start with ' + c.call + '.'))}">☎ ${esc(c.call)}</span>${camChip}</div>${houses}${twins}</div>`;
   el.scrollTop = 0;
@@ -1573,7 +1584,12 @@ function renderCard() {
 }
 (() => { // one delegated tooltip handler for the whole card
   const card = $('#card');
-  const tipEl = (e) => { if (!e.target.closest) return null; const t = e.target.closest('[data-ti]'), d = e.target.closest('details.dd'); return t && !(d && t.contains(d)) ? t : null; };
+  const tipEl = (e) => {
+    if (!e.target.closest) return null;
+    const t = e.target.closest('[data-ti]'), d = e.target.closest('details.dd'), open = document.querySelector('#card details.dd[open]');
+    if (open && !(t && open.querySelector('.dd-p').contains(t))) return null; // a dropdown is open: only what is inside its panel shows a tooltip
+    return t && !(d && t.contains(d)) ? t : null; // the language list sits inside its tile: no tile tooltip over it
+  };
   card.addEventListener('pointerdown', (e) => { lastPT = e.pointerType; });
   card.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; const t = tipEl(e); if (t) showTipFor(t, TIPS[t.dataset.ti]); });
   card.addEventListener('pointerout', (e) => { if (e.pointerType !== 'mouse') return; const t = tipEl(e); if (t && !t.contains(e.relatedTarget)) hideTip(); });
