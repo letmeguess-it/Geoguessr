@@ -181,7 +181,7 @@
   window.mountMapGlobe = function (host, X) {
     if (!window.maplibregl || !webgl()) return null;
     lcProtocol();
-    const {$, esc, GEO, C, BY, BYC, S, MICRO, LABEL_AT, GLOBE_HOME, MICRO_AREA, REGION_PX, CARD_W, CLUES, sideOf, level, pick, select, hideTip, showTip, openCountryData, isMobile, reduceMotion, clamp} = X;
+    const {$, esc, GEO, C, BY, BYC, S, MICRO, LABEL_AT, GLOBE_HOME, MICRO_AREA, REGION_PX, CARD_W, CLUES, sideOf, level, pick, select, hideTip, showTip, openCountryData, isMobile, reduceMotion, clamp, immersive, freeSpace} = X;
     host.innerHTML = `<div class="globewrap" id="gwrap"><div class="gmap" id="gmap" role="application" aria-label="Map. Drag to move, scroll or pinch to zoom, click a country to open its Key Card. The search line above the map gives keyboard access."></div>
       <div class="gctl"><button class="ib" id="g-in" aria-label="Zoom in" title="Zoom in">+</button><button class="ib" id="g-out" aria-label="Zoom out" title="Zoom out">−</button><button class="ib" id="g-eu" aria-label="Reset the view to Europe and Asia" title="Reset the view">⟲</button></div>
       <div class="gmsg hide" id="gmsg" role="status" aria-live="polite"></div></div>`;
@@ -243,6 +243,7 @@
     const wantPad = () => {
       if (!S.sel) return {top: 0, bottom: 0, left: 0, right: 0};
       if (isMobile()) return {top: 0, bottom: Math.round(Math.min($('#card').offsetHeight, innerHeight * 0.55)), left: 0, right: 0};
+      if (immersive && immersive()) { const f = freeSpace(); return {top: 0, bottom: 0, left: f.l, right: f.r}; } // the map runs under the glass panels: frame between them
       return {top: 0, bottom: 0, left: 0, right: Math.round(2 * Math.min(CARD_W / 2, Math.max(0, wrap.clientWidth / 2 - R0 * 0.7)))};
     };
     const syncPad = (ms) => {
@@ -331,6 +332,7 @@
     }
     const selHasPlaces = () => !!S.sel && plD.regions.concat(plD.towns).some((d) => { const c = BYC.get(d.code); return c && c.n === S.sel; });
     function update() {
+      if (Math.abs(map.getCanvas().clientWidth - wrap.clientWidth) > 1 || Math.abs(map.getCanvas().clientHeight - wrap.clientHeight) > 1) { layout(); map.resize(); } // the page layout changed (glass mode on or off): resize before framing
       syncPad(450);
       paint();
       if (S.sel !== lastSel) { lastSel = S.sel; regFor = null; if (S.sel && !selHasPlaces()) flyToCountry(S.sel); }

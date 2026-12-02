@@ -13,6 +13,7 @@
   --s1:#2a78d6; --s2:#eb6834;
   --sea:#eef3f7; --ctx:#e3e1da; --focus:#0b0b0b;
   --pop:#ffffff; --shadow:0 8px 28px rgb(0 0 0 / .16);
+  --glass-a:90%; /* how solid the glass panels are: about 10% see-through */ --glass-hi:rgb(255 255 255 / .7); --glass-edge:rgb(255 255 255 / .55);
   --brand:#e8323b; /* the red of the GeoGuessr pin, for the link to the official game */
   --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
   --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -25,6 +26,7 @@
     --s1:#3987e5; --s2:#d95926;
     --sea:#1f2327; --ctx:#2a2a28; --focus:#f0efec;
     --pop:#2a2927; --shadow:0 8px 28px rgb(0 0 0 / .5);
+    --glass-hi:rgb(255 255 255 / .08); --glass-edge:rgb(255 255 255 / .12);
   }
 }
 :root[data-theme="dark"]{
@@ -34,6 +36,7 @@
   --s1:#3987e5; --s2:#d95926;
   --sea:#1f2327; --ctx:#2a2a28; --focus:#f0efec;
   --pop:#2a2927; --shadow:0 8px 28px rgb(0 0 0 / .5);
+  --glass-hi:rgb(255 255 255 / .08); --glass-edge:rgb(255 255 255 / .12);
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;background:var(--surface);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.4}
@@ -43,7 +46,7 @@ button:focus-visible,input:focus-visible,.t:focus-visible,.chip:focus-visible{ou
 
 /* no top bar: a sidebar on the left (search, driving-side filter, views, then sign-in, GeoGuessr and About at the bottom); the title sits above the globe */
 h1{font-family:var(--serif);font-weight:400;font-size:1.35rem;margin:0;letter-spacing:-.01em;white-space:nowrap}
-.body{flex:1;min-height:0;display:flex}
+.body{flex:1;min-height:0;display:flex;position:relative}
 .side{flex:none;width:264px;display:flex;flex-direction:column;gap:14px;padding:12px 10px;border-right:1px solid var(--line);background:var(--surface);position:relative;z-index:50;overflow:visible}
 .slab{display:block;font-size:.64rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px 4px}
 .abt{display:flex;align-items:center;gap:8px;border:0;background:transparent;padding:6px 6px;border-radius:9px;cursor:pointer;color:var(--text-2);font-size:.85rem;text-align:left}
@@ -611,6 +614,23 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
   .card.open{transform:none}
   .stage.shrink #view{right:0}
 }
+/* ---------- liquid glass: a country open on the globe (desktop) ----------
+   The map fills the whole page; the sidebar, the Key Card and the title float over it as frosted glass,
+   about 10% see-through over a heavy blur, so the map shows behind them without disturbing what they say. */
+.card,.body.immersive .side,.body.immersive .ttl .home{
+  background:color-mix(in srgb,var(--surface) var(--glass-a),transparent);
+  -webkit-backdrop-filter:blur(30px) saturate(175%);backdrop-filter:blur(30px) saturate(175%);
+  border:1px solid var(--glass-edge);
+  box-shadow:var(--shadow),inset 0 1px 0 var(--glass-hi);
+}
+.kc-h{background:color-mix(in srgb,var(--surface) 72%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.body.immersive .side{position:absolute;top:10px;left:10px;bottom:10px;border-radius:18px;animation:glassIn .28s ease}
+.body.immersive .stage.on-globe #view{top:0}
+.body.immersive .stage.on-globe .ttl{top:10px;height:46px;left:284px}
+.body.immersive .ttl .home{border-radius:999px;padding:7px 16px 6px}
+.body.immersive .card{top:10px;right:10px;max-height:calc(100% - 20px);border-radius:18px}
+@keyframes glassIn{from{opacity:.6;transform:translateX(-6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-transparency: reduce){.card,.body.immersive .side,.body.immersive .ttl .home{--glass-a:100%}}
 @media (max-width: 430px){ .dchip{padding:4px 8px} .slab{display:none} }
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
@@ -659,8 +679,8 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 <script src="globe.js?v=2026-11-24a"></script>
 <script src="maplibre-gl.js?v=5.24.1"></script>
 <script src="landcover.js?v=2026-12-01a"></script>
-<script src="map.js?v=2026-12-02c"></script>
+<script src="map.js?v=2026-12-02e"></script>
 <script src="refs.js?v=2026-11-30a"></script>
-<script src="app.js?v=2026-12-02d"></script>
+<script src="app.js?v=2026-12-02e"></script>
 </body>
 </html>

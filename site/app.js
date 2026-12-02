@@ -224,7 +224,17 @@ function buildChrome() {
     <p><b>Practice</b> quizzes you on the clues: a pole, bollard, plate, road-line drawing or a language sample, and four countries to choose from (keys 1 to 4, Enter for the next one). Wrong options are look-alikes and neighbours. Questions you miss come back sooner; progress is saved in this browser only.</p>
     <p>Data: your Geoguessr learning sheet (${C.length} countries, snapshot ${esc(D.snapshot)}) and the Beginner, Amateur and Pro cheatsheets. Script and plate groupings are derived from those sheets. Borders: Natural Earth (public domain). Regions: Natural Earth and geoBoundaries (CC BY 4.0), brought up to the current provinces and matched to the sheet's region list. Towns: GeoNames (CC BY 4.0). Map: © OpenStreetMap contributors, tiles from OpenFreeMap (OpenMapTiles), drawn with MapLibre GL (BSD); place search beyond our town list by Photon (komoot) on OpenStreetMap data; land colours from the Köppen-Geiger climate map (Rubel et al. 2016, via kgcpy, BSD). Flags: country-flag-icons (MIT). Flags and clue drawings are simplified.</p>`;
 }
+// liquid glass: with a country open on the globe (desktop), the map fills the page behind the sidebar and the Key Card
+const immersive = () => document.querySelector('.body').classList.contains('immersive');
+function syncImmersive() { document.querySelector('.body').classList.toggle('immersive', !!S.sel && S.view === 'globe' && !S.landing && !S.cmp && !isMobile()); }
+function freeSpace() { // the part of the map not under a panel, in map pixels: {l, r} insets from the left and right
+  if (!S.sel) return {l: 0, r: 0};
+  if (immersive()) return {l: Math.round($('.side').getBoundingClientRect().right) + 12, r: $('#card').offsetWidth + 22};
+  return {l: 0, r: isMobile() ? 0 : $('#card').offsetWidth + 16};
+}
+window.addEventListener('resize', () => { const was = immersive(); syncImmersive(); if (was !== immersive() && VIEW && VIEW.update) VIEW.update(); });
 function syncChrome() {
+  syncImmersive();
   syncLanding();
   document.querySelectorAll('.tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === S.view)));
   document.querySelectorAll('.dchip').forEach((b) => b.setAttribute('aria-pressed', String(S.drive === b.dataset.d)));
@@ -455,7 +465,7 @@ const GEO = (() => {
 // the globe: the real map (map.js, MapLibre) where WebGL works, else the canvas globe below
 function mountGlobe(host) {
   if (window.mountMapGlobe) {
-    const X = {$, esc, GEO, C, BY, BYC, S, MICRO, LABEL_AT, GLOBE_HOME, MICRO_AREA, REGION_PX, CARD_W, CLUES, sideOf, level, pick, select, hideTip, showTip, openCountryData, isMobile, reduceMotion, clamp,
+    const X = {$, esc, GEO, C, BY, BYC, S, MICRO, LABEL_AT, GLOBE_HOME, MICRO_AREA, REGION_PX, CARD_W, CLUES, sideOf, level, pick, select, hideTip, showTip, openCountryData, isMobile, reduceMotion, clamp, immersive, freeSpace,
       get seen() { return GLOBE_SEEN; }, set seen(v) { GLOBE_SEEN = v; }};
     try { const v = window.mountMapGlobe(host, X); if (v) return v; } catch (e) { console.warn('Map failed, using the canvas globe', e); } }
   return mountCanvasGlobe(host);
@@ -660,6 +670,7 @@ function mountCanvasGlobe(host) {
   const wantShift = () => {
     if (!S.sel) return {x: 0, y: 0};
     if (isMobile()) return {x: 0, y: Math.round(Math.min($('#card').offsetHeight, innerHeight * 0.55) / 2)};
+    if (immersive()) { const f = freeSpace(); return {x: Math.round((f.r - f.l) / 2), y: 0}; } // between the glass sidebar and the Key Card
     return {x: Math.min(CARD_W / 2, Math.max(0, GW / 2 - R0 * 0.7)), y: 0};
   };
   const kFor = (area) => (area < 0.0004 ? 4.8 : area < 0.002 ? 3.4 : area < 0.008 ? 2.3 : area < 0.03 ? 1.8 : area < 0.1 ? 1.4 : 1.1);
@@ -669,7 +680,7 @@ function mountCanvasGlobe(host) {
     let [[w, so], [e, n]] = d.fb; if (e < w) e += 360; // across the date line
     const ctr = [((w + e) / 2 + 540) % 360 - 180, (so + n) / 2];
     let th = 0; [[w, so], [e, n], [w, n], [e, so], [ctr[0], so], [ctr[0], n]].forEach((q) => { th = Math.max(th, d3.geoDistance(ctr, q)); });
-    const room = isMobile() ? Math.min(GW, GH - 2 * wantShift().y) / 2 : Math.min(GW - 2 * wantShift().x, GH) / 2; // pixels from the centre of the free space to its nearest edge
+    const f = freeSpace(), room = isMobile() ? Math.min(GW, GH - 2 * wantShift().y) / 2 : immersive() ? Math.min(GW - f.l - f.r, GH) / 2 : Math.min(GW - 2 * wantShift().x, GH) / 2; // pixels from the centre of the free space to its nearest edge
     fly(ctr[0], ctr[1], clamp(0.86 * room / (R0 * Math.sin(Math.min(th, 1.45))), 1, KMAX), 750);
   }
   const home = () => fly(-GLOBE_HOME[0], -GLOBE_HOME[1], 1, 750);
@@ -1413,6 +1424,7 @@ function renderCard() {
   el.classList.toggle('open', !!c); el.inert = !c; el.setAttribute('aria-hidden', String(!c));
   $('#stage').classList.toggle('shrink', !!c && S.view !== 'globe');
   if (S.hp && S.hp.lang && (!c || S.hp.lang !== c.n)) S.hp = null; // a language's regions belong to its own country
+  syncImmersive();
   if (!c) { hideTip(); return; } // keep the content so it can slide out
   TIPS = [];
   const ti = (html) => { TIPS.push(html); return TIPS.length - 1; };
