@@ -70,7 +70,7 @@
         layout: {'line-join': 'round'}, paint: {'line-color': P.border, 'line-width': Z(1, 0.6, 4, 0.9, 10, 1.8)}},
       // our lines: country borders (zoomed out), the open country's regions, the hovered region, hover and selection outlines, searched places
       {id: 'o-cov-line', type: 'line', source: 'cov', maxzoom: 8, layout: {'line-join': 'round', visibility: 'none'}, paint: {'line-color': P.border, 'line-width': Z(1, 0.6, 5, 1)}},
-      {id: 'o-reg', type: 'line', source: 'reg', layout: {'line-join': 'round', visibility: 'none'}, paint: {'line-color': '#5f6368', 'line-width': Z(3, 0.7, 10, 1.3), 'line-opacity': 0.75, 'line-dasharray': [3, 2]}},
+      {id: 'o-reg', type: 'line', source: 'reg', layout: {'line-join': 'round', visibility: 'none'}, paint: {'line-color': '#4a4e53', 'line-width': Z(3, 0.9, 10, 1.6), 'line-opacity': 0.85, 'line-dasharray': [3, 2]}},
       {id: 'o-hreg-fill', type: 'fill', source: 'hreg', paint: {'fill-color': '#ffffff', 'fill-opacity': 0.32}},
       {id: 'o-hreg-line', type: 'line', source: 'hreg', layout: {'line-join': 'round'}, paint: {'line-color': P.ink, 'line-width': 1.6}},
       {id: 'o-hover-line', type: 'line', source: 'cov', filter: ['==', ['get', 'n'], ''], layout: {'line-join': 'round'}, paint: {'line-color': P.ink, 'line-width': 1.8, 'line-opacity': 0.85}},
@@ -198,7 +198,7 @@
       const own = GEO.countryShape(c.n), T = own ? GEO.UT : GEO.WT, sh = own || (baseOf.has(c.n) ? GEO.baseShape(baseOf.get(c.n)) : null);
       if (!sh || !sh.rings.length) { const ll = MICRO[c.n] || dotAt[c.n]; if (ll) mkD.push({n: c.n, c, ll, geom: false}); return; }
       const i = GEO.info(T, own ? GEO.countryGeoms(c.n) : GEO.baseGeoms(baseOf.get(c.n)), sh);
-      const d = {n: c.n, c, sh, T, own: !!own, area: i.area, tot: i.tot, ll: MICRO[c.n] || LABEL_AT[c.n] || i.ll, rad: Math.sqrt(i.area / Math.PI), nreg: GEO.regionCount(c.n)};
+      const d = {n: c.n, c, sh, T, own: !!own, area: i.area, tot: i.tot, fb: i.fb, ll: MICRO[c.n] || LABEL_AT[c.n] || i.ll, rad: Math.sqrt(i.area / Math.PI), nreg: GEO.regionCount(c.n)};
       setD.push(d);
       if (MICRO[c.n] || i.tot < MICRO_AREA) mkD.push({n: c.n, c, ll: d.ll, geom: true, rad: d.rad});
     });
@@ -250,7 +250,21 @@
       if (ms <= 0 || reduceMotion()) map.setPadding(p); else map.easeTo({padding: p, duration: ms});
     };
     const kFor = (area) => (area < 0.0004 ? 4.8 : area < 0.002 ? 3.4 : area < 0.008 ? 2.3 : area < 0.03 ? 1.8 : area < 0.1 ? 1.4 : 1.1);
-    function flyToCountry(name) { const d = byN.get(name) || mkD.find((x) => x.n === name); if (d) fly(d.ll[0], d.ll[1], d.area == null ? 4.8 : kFor(d.area), 900); }
+    function flyToCountry(name) { // frame the whole country beside the Key Card, close enough for its region lines to show
+      const d = byN.get(name) || mkD.find((x) => x.n === name); if (!d) return;
+      if (d.fb && !MICRO[d.n]) { // worked out from the country's own size: the globe's cameraForBounds misjudges a country on the far side
+        let [[w, so], [e, n]] = d.fb; if (e < w) e += 360;
+        const lat = (so + n) / 2, lon = ((w + e) / 2 + 540) % 360 - 180;
+        const hw = Math.min(1.45, ((e - w) / 2 / R2D) * Math.cos(lat / R2D)), hh = Math.min(1.45, (n - so) / 2 / R2D); // half the width and height, in radians
+        const m = isMobile() ? 0.86 : 0.8, aw = wrap.clientWidth - padNow.left - padNow.right, ah = wrap.clientHeight - padNow.top - padNow.bottom;
+        const k = Math.min(aw * m / 2 / (R0 * Math.sin(Math.max(hw, 0.004))), ah * m / 2 / (R0 * Math.sin(Math.max(hh, 0.004))));
+        const zoom = Math.max(map.getMinZoom(), Math.min(11, zoomFor(Math.max(0.85, k), lat)));
+        const o = {center: [lon, lat], zoom, padding: padNow};
+        if (reduceMotion()) map.jumpTo(o); else map.flyTo(Object.assign(o, {duration: 1100, curve: 1.42, essential: true}));
+        return;
+      }
+      fly(d.ll[0], d.ll[1], d.area == null ? 4.8 : kFor(d.area), 900);
+    }
     const home = () => fly(-GLOBE_HOME[0], -GLOBE_HOME[1], 1, 900);
 
     $('#g-in').onclick = () => map.zoomIn({duration: 220});
@@ -442,7 +456,8 @@
     const fitTo = (pts, maxZoom, ms) => { // frame points (lon, lat) in the space left by the Key Card; false if they straddle the date line
       let w = 180, e = -180, so = 90, n = -90; pts.forEach(([x, y]) => { w = Math.min(w, x); e = Math.max(e, x); so = Math.min(so, y); n = Math.max(n, y); });
       if (e - w > 180) return false;
-      const pad = {top: 70 + padNow.top, bottom: 70 + padNow.bottom, left: 70 + padNow.left, right: 70 + padNow.right};
+      const m = isMobile() ? 24 : 60; // breathing room round the frame
+      const pad = {top: m + padNow.top, bottom: m + padNow.bottom, left: m + padNow.left, right: m + padNow.right};
       const cam = map.cameraForBounds([[w, so], [e, n]], {padding: pad, maxZoom});
       if (!cam) return false;
       const o = {center: cam.center, zoom: cam.zoom, padding: padNow};
@@ -480,7 +495,7 @@
       fly(ctr[0], ctr[1], k, 900);
     }
 
-    return {update, focusOn, focusPlace, home, stat: STAT, map, destroy() {
+    return {update, focusOn, focusPlace, home, fitCountry: flyToCountry, stat: STAT, map, destroy() {
       if (pin) pin.remove();
       dead = true; GEO.onFull.splice(GEO.onFull.indexOf(onFull), 1); if (ro) ro.disconnect();
       clearTimeout(msgT); clearTimeout(intent); hideTip(); map.remove(); if (window.__map === map) window.__map = null;

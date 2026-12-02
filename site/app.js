@@ -391,7 +391,15 @@ const GEO = (() => {
       tot += a; const k = find(i); if (!pieces.has(k)) pieces.set(k, {a: 0, polys: []}); const q = pieces.get(k); q.a += a; q.polys.push(pl);
     });
     let best = null; pieces.forEach((q) => { if (!best || q.a > best.a) best = q; });
-    return {area: best ? best.a : 0, tot, cb: toLL(sh.cap), cr: sh.cap[3] + 0.04, ll: best ? d3.geoCentroid({type: 'MultiPolygon', coordinates: best.polys}) : toLL(sh.cap)};
+    // the frame to zoom to when the country opens: its biggest piece and every piece of at least 3% of the area within ~30° of it
+    // (Japan's four islands, Indonesia's, Papua included; Alaska, Hawaii and far-off islands left out)
+    let fb = null;
+    if (best) {
+      const bc = d3.geoCentroid({type: 'MultiPolygon', coordinates: best.polys}), keep = [];
+      pieces.forEach((q) => { if (q === best || (q.a >= 0.03 * tot && d3.geoDistance(d3.geoCentroid({type: 'MultiPolygon', coordinates: q.polys}), bc) < 0.55)) keep.push(...q.polys); });
+      fb = d3.geoBounds({type: 'MultiPolygon', coordinates: keep});
+    }
+    return {area: best ? best.a : 0, tot, fb, cb: toLL(sh.cap), cr: sh.cap[3] + 0.04, ll: best ? d3.geoCentroid({type: 'MultiPolygon', coordinates: best.polys}) : toLL(sh.cap)};
   };
   const regionGeom = (id) => memo(rGeo, id, () => { // outline of one region at full detail: one polygon per ring, each turned outward
     const sh = regionShape(id); if (!sh) return null;
@@ -501,7 +509,7 @@ function mountCanvasGlobe(host) {
   C.forEach((c) => {
     const own = GEO.countryShape(c.n), T = own ? GEO.UT : GEO.WT, sh = own || (baseOf.has(c.n) ? GEO.baseShape(baseOf.get(c.n)) : null);
     if (!sh || !sh.rings.length) { const ll = MICRO[c.n] || dotAt[c.n]; if (ll) mkD.push({n: c.n, c, ll, geom: false}); return; }
-    const i = GEO.info(T, own ? GEO.countryGeoms(c.n) : GEO.baseGeoms(baseOf.get(c.n)), sh), d = {n: c.n, sh, T, own: !!own, c, area: i.area, tot: i.tot, cb: i.cb, cr: i.cr, ll: MICRO[c.n] || LABEL_AT[c.n] || i.ll, rad: Math.sqrt(i.area / Math.PI), nreg: GEO.regionCount(c.n)};
+    const i = GEO.info(T, own ? GEO.countryGeoms(c.n) : GEO.baseGeoms(baseOf.get(c.n)), sh), d = {n: c.n, sh, T, own: !!own, c, area: i.area, tot: i.tot, fb: i.fb, cb: i.cb, cr: i.cr, ll: MICRO[c.n] || LABEL_AT[c.n] || i.ll, rad: Math.sqrt(i.area / Math.PI), nreg: GEO.regionCount(c.n)};
     setD.push(d);
     if (MICRO[c.n] || i.tot < MICRO_AREA) mkD.push({n: c.n, c, ll: d.ll, geom: true, rad: d.rad});
   });
@@ -655,9 +663,14 @@ function mountCanvasGlobe(host) {
     return {x: Math.min(CARD_W / 2, Math.max(0, GW / 2 - R0 * 0.7)), y: 0};
   };
   const kFor = (area) => (area < 0.0004 ? 4.8 : area < 0.002 ? 3.4 : area < 0.008 ? 2.3 : area < 0.03 ? 1.8 : area < 0.1 ? 1.4 : 1.1);
-  function flyToCountry(name) {
-    const d = byN.get(name) || mkD.find((x) => x.n === name);
-    if (d) fly(d.ll[0], d.ll[1], d.area == null ? 4.8 : kFor(d.area), 750);
+  function flyToCountry(name) { // turn and zoom until the whole country fills the space beside the Key Card, its region lines showing
+    const d = byN.get(name) || mkD.find((x) => x.n === name); if (!d) return;
+    if (!d.fb || MICRO[d.n]) { fly(d.ll[0], d.ll[1], d.area == null ? 4.8 : kFor(d.area), 750); return; }
+    let [[w, so], [e, n]] = d.fb; if (e < w) e += 360; // across the date line
+    const ctr = [((w + e) / 2 + 540) % 360 - 180, (so + n) / 2];
+    let th = 0; [[w, so], [e, n], [w, n], [e, so], [ctr[0], so], [ctr[0], n]].forEach((q) => { th = Math.max(th, d3.geoDistance(ctr, q)); });
+    const room = isMobile() ? Math.min(GW, GH - 2 * wantShift().y) / 2 : Math.min(GW - 2 * wantShift().x, GH) / 2; // pixels from the centre of the free space to its nearest edge
+    fly(ctr[0], ctr[1], clamp(0.86 * room / (R0 * Math.sin(Math.min(th, 1.45))), 1, KMAX), 750);
   }
   const home = () => fly(-GLOBE_HOME[0], -GLOBE_HOME[1], 1, 750);
   let d0 = null;
@@ -786,7 +799,7 @@ function mountCanvasGlobe(host) {
     const k = clamp((pts.length ? 1.15 : 0.76) / Math.sin(Math.min(th + pad, 1.45)), 1, pts.length ? (pl.regions.length ? 16 : 9) * Math.min(2, 380 / R0) : 4.4); // small screens can zoom further for the same picture
     fly(ctr[0], ctr[1], k, 800);
   }
-  return {update, focusOn, home, stat: STAT, destroy() { dead = true; GEO.onFull.splice(GEO.onFull.indexOf(onFull), 1); if (ro) ro.disconnect(); if (mq.removeEventListener) mq.removeEventListener('change', onScheme); sel3.interrupt(); sel3.interrupt('shift'); clearTimeout(msgT); clearTimeout(settleT); if (raf) cancelAnimationFrame(raf); hideTip(); }};
+  return {update, focusOn, home, fitCountry: flyToCountry, stat: STAT, destroy() { dead = true; GEO.onFull.splice(GEO.onFull.indexOf(onFull), 1); if (ro) ro.disconnect(); if (mq.removeEventListener) mq.removeEventListener('change', onScheme); sel3.interrupt(); sel3.interrupt('shift'); clearTimeout(msgT); clearTimeout(settleT); if (raf) cancelAnimationFrame(raf); hideTip(); }};
 }
 
 /* ---------- TABLE ---------- */
@@ -902,12 +915,14 @@ document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#card d
 let LANG_SEL = {n: null, i: 0};
 function langHighlight(c, L) {
   const toks = L && L[2] ? L[2].split(' ') : [];
-  if (!toks.length) { if (S.hp && S.hp.lang) { S.hp = null; refresh(); } return; }
+  if (!toks.length) { if (S.hp && S.hp.lang) { S.hp = null; refresh(); } if (VIEW && VIEW.fitCountry) VIEW.fitCountry(c.n); return; } // spoken nationwide: back to the whole country
   const apply = () => {
     const RG = window.REGIONS; if (!RG || !window.TOWNS) return false;
     if (S.sel !== c.n) return true; // the card moved on while the map files loaded
     const ids = []; toks.forEach((t) => RG.forEach((r, i) => { if ((t.includes('-') ? r.i === t : r.n === t && r.i.slice(0, 2) === c.code) && !ids.includes(i)) ids.push(i); }));
-    S.hp = ids.length ? {regions: ids, towns: [], lang: c.n} : null; refresh(); return true;
+    S.hp = ids.length ? {regions: ids, towns: [], lang: c.n} : null; refresh();
+    if (S.hp && VIEW && VIEW.focusOn) VIEW.focusOn([], S.hp); // zoom to where it is spoken
+    return true;
   };
   if (!apply()) { loadPlaces(); let n = 0; const iv = setInterval(() => { if (apply() || ++n > 60) clearInterval(iv); }, 250); }
 }
@@ -1406,18 +1421,19 @@ function renderCard() {
   const clip = (t, n) => (t.length > n ? t.slice(0, n - 1).replace(/[\s,;:.]+\S*$/, '') + '…' : t);
   const txtTile = (label, title, text, tag) => { // the sheet has words for this clue but no drawing yet
     const t = String(text || '').trim(); if (!t) return na(label);
-    return `<div class="t" tabindex="0" data-ti="${ti(tp(title, t.charAt(0).toUpperCase() + t.slice(1)))}"><span class="tk">${label}</span><div class="art"><div class="ttxt">${esc(clip(t.charAt(0).toUpperCase() + t.slice(1), 90))}</div></div><div class="tl"><b>${esc(tag || 'Text only')}</b></div></div>`;
+    return `<div class="t" tabindex="0" data-ti="${ti(tp(title, t.charAt(0).toUpperCase() + t.slice(1)))}">${hd(label, tag || 'Text only')}<div class="art"><div class="ttxt">${esc(clip(t.charAt(0).toUpperCase() + t.slice(1), 90))}</div></div></div>`;
   };
   const cat = (id) => catOf(LBY[id], c);
+  const hd = (label, desc) => `<div class="th"><span class="tk">${label}</span>${desc ? `<span class="tsep" aria-hidden="true">|</span><span class="tds">${esc(desc)}</span>` : ''}</div>`;
 
   const pi = c.plate ? c.plate.indexOf(':') : -1;
   const ptag = pi > 0 ? c.plate.slice(0, pi).trim() : '', pdesc = pi > 0 ? c.plate.slice(pi + 1).trim() : (c.plate || '');
-  const plate = c.ps ? `<div class="t" tabindex="0" data-ti="${ti(tp(`Number plate · ${cat('plate').label}`, `${ptag ? ptag + ': ' : ''}${pdesc}`, draw('plate', c.ps)))}"><div class="th"><span class="tk">Plate</span><span class="tsep" aria-hidden="true">|</span><span class="tds">${esc(cat('plate').label)}</span></div><div class="art">${draw('plate', c.ps)}</div></div>` : txtTile('Plate', `Number plate${ptag ? ' · ' + ptag.toLowerCase() : ''}`, pdesc, ptag ? ptag.toLowerCase() : '');
+  const plate = c.ps ? `<div class="t" tabindex="0" data-ti="${ti(tp(`Number plate · ${cat('plate').label}`, `${ptag ? ptag + ': ' : ''}${pdesc}`, draw('plate', c.ps)))}">${hd('Plate', cat('plate').label)}<div class="art">${draw('plate', c.ps)}</div></div>` : txtTile('Plate', `Number plate${ptag ? ' · ' + ptag.toLowerCase() : ''}`, pdesc, ptag ? ptag.toLowerCase() : '');
   const sc = cat('script');
-  const pole = c.po ? `<div class="t" tabindex="0" data-ti="${ti(tp(`Utility pole · ${cat('pole').label}`, strip(c, c.pot || c.pos), draw('pole', c.po)))}"><span class="tk">Poles</span><div class="art">${draw('pole', c.po)}</div><div class="tl"><b>${esc(cat('pole').label)}</b></div></div>` : txtTile('Poles', 'Utility poles', strip(c, c.pot || c.pos));
-  const boll = c.bo ? `<div class="t" tabindex="0" data-ti="${ti(tp(`Bollard · ${cat('boll').label}`, strip(c, c.bot || c.bos), draw('bollard', c.bo)))}"><span class="tk">Bollards</span><div class="art">${draw('bollard', c.bo)}</div><div class="tl"><b>${esc(cat('boll').label)}</b></div></div>` : txtTile('Bollards', 'Bollards', strip(c, c.bot || c.bos));
+  const pole = c.po ? `<div class="t" tabindex="0" data-ti="${ti(tp(`Utility pole · ${cat('pole').label}`, strip(c, c.pot || c.pos), draw('pole', c.po)))}">${hd('Poles', cat('pole').label)}<div class="art">${draw('pole', c.po)}</div></div>` : txtTile('Poles', 'Utility poles', strip(c, c.pot || c.pos));
+  const boll = c.bo ? `<div class="t" tabindex="0" data-ti="${ti(tp(`Bollard · ${cat('boll').label}`, strip(c, c.bot || c.bos), draw('bollard', c.bo)))}">${hd('Bollards', cat('boll').label)}<div class="art">${draw('bollard', c.bo)}</div></div>` : txtTile('Bollards', 'Bollards', strip(c, c.bot || c.bos));
   const rc = cat('road'), wc = cat('warn');
-  const road = c.ro ? `<div class="t" tabindex="0" data-ti="${ti(tp(`Road lines & signs${rc ? ' · ' + rc.label : ''}`, [strip(c, c.ros), roadDesc(c)].filter(Boolean).join(' '), draw('road', c.ro)))}"><span class="tk">Road lines</span><div class="art">${draw('road', c.ro)}</div><div class="tl"><b>${esc(rc ? rc.label : 'Road signs')}</b>${wc ? `<span>${esc(wc.label)}</span>` : ''}</div></div>` : txtTile('Road lines', 'Road lines & signs', strip(c, c.ros));
+  const road = c.ro ? `<div class="t" tabindex="0" data-ti="${ti(tp(`Road lines & signs${rc ? ' · ' + rc.label : ''}`, [wc ? `Warning signs: ${wc.label.charAt(0).toLowerCase() + wc.label.slice(1)}.` : '', strip(c, c.ros), roadDesc(c)].filter(Boolean).join(' '), draw('road', c.ro)))}">${hd('Road lines', rc ? rc.label : 'Road signs')}<div class="art">${draw('road', c.ro)}</div></div>` : txtTile('Road lines', 'Road lines & signs', strip(c, c.ros));
 
   const cam = D.cam[c.n];
   const camLab = !cam ? '' : /^sky/i.test(cam) ? 'Sky rift' : /^low/i.test(cam) ? 'Low camera' : (cam.match(/^([^:]{3,20}):/) || [, 'Camera quirk'])[1]; // label = text before the colon (Google car, Follow car, No car, Coverage)
@@ -1439,21 +1455,29 @@ function renderCard() {
   const roads = K.route.map((w) => wd(w)).join('') + K.prefix.map(pf).join('');
   const streets = K.street.map((w) => wd(w)).join('');
   const signs = K.sign.map((w) => wd(w)).join('');
+  const isGv = (ch) => (CLUES.CH.get(ch) || []).length <= 3;
+  const letters = K.letters.map((ch) => { const cs = CLUES.CH.get(ch) || []; return `<span class="wd lt${cs.length <= 3 ? ' gv' : ''}" tabindex="0"${q(ch)} data-ti="${ti(tp(ch, (cs.length <= 3 ? `Giveaway letter: only ${cs.length === 1 ? c.short : 'in ' + where(cs.concat(c.code)).concat(c.short).filter((v, i, a) => a.indexOf(v) === i).join(', ')}.` : also(cs)) + CLICK))}">${esc(ch)}</span>`; }).join('');
   // Language: "Welcome to <country>" in each official language; the letters to look for live in its tooltip
   const WL = (window.WELCOME || {})[c.n] || [];
   if (LANG_SEL.n !== c.n) LANG_SEL = {n: c.n, i: 0};
   const L0 = WL[LANG_SEL.i] || WL[0];
   const letTip = K.letters.length ? `<div class="tlet"><div class="tlet-k">Letters to look for</div><div class="tlet-l">${K.letters.map((ch) => { const cs = CLUES.CH.get(ch) || []; return `<span class="${cs.length <= 3 ? 'gv' : ''}">${esc(ch)}</span>`; }).join('')}</div>${K.letters.some((ch) => (CLUES.CH.get(ch) || []).length <= 3) ? '<div class="tlet-n">Bold: a giveaway, only used here or in two or three countries.</div>' : ''}</div>` : '';
-  const langTip = `${tp(`${c.lang} · ${sc.label}`, strip(c, c.note) || 'Look for these letters and words on signs.')}${c.script ? `<div class="tp"><b>On signs:</b> ${esc(c.script)}</div>` : ''}${letTip}`;
+  const RO = window.WELCOME_ROMAN || {};
+  const langTipFor = (L) => `${tp(`${c.lang} · ${sc.label}`, strip(c, c.note) || 'Look for these letters and words on signs.')}${L && RO[L[1]] ? `<div class="tp"><b>Say it:</b> <i>${esc(RO[L[1]])}</i> (${esc(L[0])})</div>` : ''}${c.script ? `<div class="tp"><b>On signs:</b> ${esc(c.script)}</div>` : ''}${letTip}`;
+  const LT = ti(langTipFor(L0));
   const chev = '<svg class="rv" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const lgOpt = (L, i) => `<button type="button" class="lg-o" role="option" data-lgi="${i}" aria-selected="${L === L0}"><b dir="auto">${esc(L[1])}</b><span>${esc(L[0])}${L[3] ? ` · ${esc(L[3])}` : L[2] ? '' : ' · nationwide'}</span></button>`;
-  const lang = !c.lang ? na('Language') : `<div class="t lgt" tabindex="0" data-ti="${ti(langTip)}"><div class="th"><span class="tk">Language</span><span class="tsep" aria-hidden="true">|</span><span class="tds">${esc(sc.label)}</span></div>
+  const lgOpt = (L, i) => `<button type="button" class="lg-o" role="option" data-lgi="${i}" aria-selected="${L === L0}"><b dir="auto">${esc(L[1])}</b>${RO[L[1]] ? `<em>${esc(RO[L[1]])}</em>` : ''}<span>${esc(L[0])}${L[3] ? ` · ${esc(L[3])}` : L[2] ? '' : ' · nationwide'}</span></button>`;
+  const lang = !c.lang ? na('Language') : `<div class="t lgt" tabindex="0" data-ti="${LT}">${hd('Language', sc.label)}
       <div class="lg-s" dir="auto">${esc(L0 ? L0[1] : c.script)}</div>
       ${WL.length > 1 ? `<details class="dd lg"><summary class="lg-b" aria-label="Language: ${esc(L0[0])}. ${WL.length} languages, pick one to light up where it is spoken"><span class="lg-n">${esc(L0[0])}</span><span class="lg-c">${WL.length}</span>${chev}</summary><div class="dd-p lg-p" role="listbox" aria-label="Languages of ${esc(c.short)}">${WL.map(lgOpt).join('')}</div></details>` : `<div class="lg-n">${esc(L0 ? L0[0] : c.lang)}</div>`}</div>`;
   // Visible text clues: Streets, Roads, Regions and Signs behind one button; the list floats over the rest of the card
-  const groups = [['Streets', streets, K.street.length], ['Roads', roads, K.route.length + K.prefix.length], ['Regions', regs, K.regions.length], ['Signs', signs, K.sign.length]].filter((g) => g[1]);
+  const groups = [['Letters', letters, K.letters.length], ['Streets', streets, K.street.length], ['Roads', roads, K.route.length + K.prefix.length], ['Regions', regs, K.regions.length], ['Signs', signs, K.sign.length]].filter((g) => g[1]);
   const nVT = groups.reduce((a, g) => a + g[2], 0);
-  const reads = groups.length ? `<details class="dd vt"><summary class="vt-b"><span class="vt-t">Visible text clues</span><span class="vt-c">${groups.map((g) => esc(g[0])).join(' · ')}</span><span class="rn">${nVT}</span>${chev}</summary><div class="dd-p vt-p">${groups.map((g) => `<div class="vt-g"><div class="vt-h">${g[0]}<span class="rn">${g[2]}</span></div><div class="chs">${g[1]}</div></div>`).join('')}</div></details>` : '';
+  // what tells this country apart, readable without opening anything: its letters (giveaways first, in bold), then its street words
+  const pvL = K.letters.slice().sort((a, b) => isGv(b) - isGv(a)).slice(0, 8).map((ch) => `<i class="pv-l${isGv(ch) ? ' gv' : ''}">${esc(ch)}</i>`).join('');
+  const pvW = (K.street.length ? K.street : K.route).slice(0, 5).map((w) => `<i class="pv-w">${esc(w.k)}</i>`).join('');
+  const preview = pvL || pvW ? `<span class="vt-pv">${pvL}${pvL && pvW ? '<i class="pv-s" aria-hidden="true"></i>' : ''}${pvW}</span>` : '';
+  const reads = groups.length ? `<details class="dd vt"><summary class="vt-b"><span class="vt-r"><span class="vt-t">Visible text clues</span><span class="vt-c">${groups.map((g) => esc(g[0])).join(' · ')}</span><span class="rn">${nVT}</span>${chev}</span>${preview}</summary><div class="dd-p vt-p">${groups.map((g) => `<div class="vt-g"><div class="vt-h">${g[0]}<span class="rn">${g[2]}</span></div><div class="chs">${g[1]}</div></div>`).join('')}</div></details>` : '';
 
   el.innerHTML = `<div class="kc-h"><div class="kc-flag" role="img" aria-label="Flag of ${esc(c.short)}">${c.flag}</div><span class="kc-name">${esc(c.short)}</span><span class="kc-dom">${esc(c.dom)}</span>
       <span class="pill" tabindex="0" data-ti="${ti(tp(dl, 'Calling code ' + c.call))}">${carSvg(c.side === 'L')}${c.side === 'L' ? 'Left' : 'Right'}</span><span class="sp"></span>
@@ -1471,7 +1495,7 @@ function renderCard() {
     const i = +b.dataset.lgi, L = WL[i]; LANG_SEL = {n: c.n, i};
     el.querySelector('.lg-s').textContent = L[1]; el.querySelector('.lg-b .lg-n').textContent = L[0];
     el.querySelectorAll('.lg-o').forEach((o) => o.setAttribute('aria-selected', String(o === b)));
-    ddClose(); langHighlight(c, L);
+    TIPS[LT] = langTipFor(L); ddClose(); langHighlight(c, L);
   }));
   const setTab = (t) => {
     CARD_TAB = t;
