@@ -224,6 +224,31 @@ function buildChrome() {
     <p><b>Practice</b> quizzes you on the clues: a pole, bollard, plate, road-line drawing or a language sample, and four countries to choose from (keys 1 to 4, Enter for the next one). Wrong options are look-alikes and neighbours. Questions you miss come back sooner; progress is saved in this browser only.</p>
     <p>Data: your Geoguessr learning sheet (${C.length} countries, snapshot ${esc(D.snapshot)}) and the Beginner, Amateur and Pro cheatsheets. Script and plate groupings are derived from those sheets. Borders: Natural Earth (public domain). Regions: Natural Earth and geoBoundaries (CC BY 4.0), brought up to the current provinces and matched to the sheet's region list. Towns: GeoNames (CC BY 4.0). Map: © OpenStreetMap contributors, tiles from OpenFreeMap (OpenMapTiles), drawn with MapLibre GL (BSD); place search beyond our town list by Photon (komoot) on OpenStreetMap data; land colours from the Köppen-Geiger climate map (Rubel et al. 2016, via kgcpy, BSD). Flags: country-flag-icons (MIT). Flags and clue drawings are simplified.</p>`;
 }
+/* ---------- the zoom percentage: click or double-tap it to type a number from 0 to 100 ---------- */
+function wirePctEdit() {
+  const out = $('#g-zp'), zs = $('#g-zs'); if (!out || !zs || out.dataset.edit) return;
+  out.dataset.edit = '1'; out.tabIndex = 0; out.setAttribute('role', 'button'); out.title = 'Type a zoom (0–100%)'; out.setAttribute('aria-label', 'Zoom level; press to type a number');
+  const open = (e) => {
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    if (out.parentNode.querySelector('.gzi')) return;
+    const inp = document.createElement('input'); inp.type = 'number'; inp.min = 0; inp.max = 100; inp.step = 1; inp.className = 'gzi'; inp.inputMode = 'numeric';
+    inp.value = Math.round(+zs.value); inp.setAttribute('aria-label', 'Zoom, in percent (0 to 100)');
+    out.hidden = true; out.after(inp); inp.focus(); inp.select();
+    let done = false;
+    const close = (apply) => {
+      if (done) return; done = true;
+      const v = Math.max(0, Math.min(100, Math.round(+inp.value)));
+      inp.remove(); out.hidden = false;
+      if (apply && !isNaN(v)) { zs.value = v; zs.dispatchEvent(new Event('input')); zs.dispatchEvent(new Event('change')); } // the slider glides there, as if dragged
+      out.focus();
+    };
+    inp.addEventListener('keydown', (k) => { k.stopPropagation(); if (k.key === 'Enter') close(true); else if (k.key === 'Escape') close(false); });
+    inp.addEventListener('blur', () => close(true));
+  };
+  out.addEventListener('click', open); out.addEventListener('dblclick', open);
+  out.addEventListener('keydown', (k) => { if (k.key === 'Enter' || k.key === ' ') open(k); });
+  out.closest('label').addEventListener('click', (e) => { if (e.target === out) e.preventDefault(); }); // a click on the number does not move the slider
+}
 /* ---------- Back: one step at a time (a country, a state, a language, a clue shown, a comparison), camera included ---------- */
 const HIST = []; let histCur = null, histT = 0, restoring = false;
 const histKey = () => [S.view, S.sel || '', S.hp ? S.hp.regions.join(',') + '/' + S.hp.towns.join(',') : '', S.cmp ? S.cmp.join(',') : '', !$('#sq').value ? S.hlq || '' : ''].join('|');
@@ -302,6 +327,7 @@ function mountView() {
   setTimeout(showActiveTab, 0);
   VIEW = ({globe: mountGlobe, study: mountStudy, 'look-alikes': mountTwins, table: mountTable, practice: mountPractice}[S.view])(host);
   if (S.view === 'globe' && window.BGFX) window.BGFX.attach($('#gwrap')); // pins, guesses and duels playing out round the globe
+  if (S.view === 'globe') wirePctEdit();
   renderCard();
   syncChrome();
   if (VIEW.update) VIEW.update();
@@ -570,7 +596,7 @@ function mountCanvasGlobe(host) {
   const KMAX = 28;
   let plD = {regions: [], towns: []}, plFor = null;
   const popTxt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1000 ? Math.round(n / 1000) + 'k' : '');
-  const tipPlace = (d) => { const i = CLUES.pinfo(d.kind, d.id), c = BYC.get(d.code); return `<div class="h">${c ? `<span class="fl">${c.flag}</span>` : ''}${esc(d.name)}</div><div class="tp">${d.kind === 'region' ? 'Region' : 'Town'} · ${esc(i ? i.sub : '')}${d.pop >= 1000 ? ' · ' + popTxt(d.pop) : ''}${i && i.area ? ' · ☎ ' + esc(i.area) : ''}</div>`; };
+  const tipPlace = (d) => { const i = CLUES.pinfo(d.kind, d.id), c = BYC.get(d.code); return `<div class="h">${c ? `<span class="fl">${c.flag}</span>` : ''}${esc(d.name)}</div><div class="tp">${d.kind === 'region' ? 'Region' : 'Town'} · ${esc(i ? i.sub : '')}${i && i.area && d.kind === 'town' ? ' · ☎ ' + esc(i.area) : ''}</div>`; }; // no calling code on a state, no population
   function buildPlaces() {
     plFor = S.hp; const R = window.REGIONS, T = window.TOWNS;
     plD = {regions: [], towns: []};
@@ -781,7 +807,7 @@ function mountCanvasGlobe(host) {
   function setHover(n) { if (S.hover !== n) { S.hover = n; schedule(); } }
   const regionLine = (q) => { // what the sheet says about the region under the pointer
     const R = window.REGIONS && window.REGIONS[q.r]; if (!R || (q.c && R.c !== q.c)) return ''; // never label a region of another country
-    return `<div class="tp">${esc(R.n)}${R.e && R.e !== R.n ? ' (' + esc(R.e) + ')' : ''}${R.i ? ' · ' + esc(R.i) : ''}${R.k ? ' · ☎ ' + esc(R.k) : ''}</div>`;
+    return `<div class="tp">${esc(R.n)}${R.e && R.e !== R.n ? ' (' + esc(R.e) + ')' : ''}${R.i ? ' · ' + esc(R.i) : ''}</div>`;
   };
   const tipOf = (c, q) => `<div class="h"><span class="fl">${c.flag}</span>${esc(c.short)}</div>${q ? regionLine(q) : ''}${S.why && S.why.get(c.n) ? `<div class="tp">${esc(S.why.get(c.n))}</div>` : ''}`;
   const regionUnder = (ll, d) => { // the region under the pointer: only in the open country, once it is big enough on screen for regions to be readable

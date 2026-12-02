@@ -21,6 +21,10 @@
   const NAME = ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name:latin'], ['get', 'name']];
   const REG = ['Noto Sans Regular'], BOLD = ['Noto Sans Bold'], ITAL = ['Noto Sans Italic'];
   const Z = (...stops) => ['interpolate', ['linear'], ['zoom'], ...stops];
+  // names of countries, states and capitals: the same size for all at a given zoom (8 at the globe view), growing as you zoom
+  const NAME_STOPS = [1.5, 8, 3, 9, 4.5, 10, 6, 11, 8, 12, 11, 13.5, 14, 15];
+  const NAME_SIZE = Z(...NAME_STOPS);
+  const sizeAt = (z) => { const a = NAME_STOPS; if (z <= a[0]) return a[1]; for (let i = 2; i < a.length; i += 2) if (z <= a[i]) return a[i - 1] + (a[i + 1] - a[i - 1]) * (z - a[i - 2]) / (a[i] - a[i - 2]); return a[a.length - 1]; };
   const ZX = (...stops) => ['interpolate', ['exponential', 1.6], ['zoom'], ...stops];
   // dimmed by the search or the Right / Left filter: feature-state lv (0 dimmed, 1 half, 2 or unset full)
   const LV = ['case', ['==', ['feature-state', 'lv'], 0], 0.3, ['==', ['feature-state', 'lv'], 1], 0.6, 1];
@@ -101,11 +105,11 @@
       // every country's name at globe zoom: our own layer (o-cname, below) shows only the names that sit fully inside the globe's
       // circle, so none spill past its edge; from zoom 4 the map's own names take over
       {id: 'o-cname', type: 'symbol', source: 'cname', maxzoom: 4,
-        layout: {'text-field': ['get', 't'], 'text-font': BOLD, 'text-size': Z(0, 9.5, 3, 11.5), 'text-max-width': 7, 'symbol-sort-key': ['get', 'o'], 'text-padding': 3,
+        layout: {'text-field': ['get', 't'], 'text-font': REG, 'text-size': NAME_SIZE, 'text-max-width': ['get', 'mw'], 'text-line-height': 1.1, 'symbol-sort-key': ['get', 'o'], 'text-padding': 2,
           'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'},
-        paint: {'text-color': '#202124', 'text-halo-color': 'rgba(255,255,255,.9)', 'text-halo-width': 1.6}},
+        paint: {'text-color': '#1f2328', 'text-halo-color': 'rgba(255,255,255,.92)', 'text-halo-width': 1.5}},
       // the open country's states and provinces, named (and nothing else) while the country fills the view
-      {id: 'o-rname', type: 'symbol', source: 'rname', layout: {visibility: 'none', 'text-field': ['get', 't'], 'text-font': BOLD, 'text-size': ['get', 'fs'], 'text-transform': 'uppercase', 'text-line-height': 1.1,
+      {id: 'o-rname', type: 'symbol', source: 'rname', layout: {visibility: 'none', 'text-field': ['get', 't'], 'text-font': REG, 'text-size': NAME_SIZE, 'text-transform': 'uppercase', 'text-line-height': 1.1,
           'text-letter-spacing': 0.04, 'text-max-width': ['get', 'mw'], 'symbol-sort-key': ['get', 'o'], 'text-padding': 0, 'text-allow-overlap': true, /* each name already fits inside its own border: show them all */ 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'},
         paint: {'text-color': '#3d3a4a', 'text-halo-color': 'rgba(255,255,255,.92)', 'text-halo-width': 1.6}},
       {id: 'b-country-name', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 4, maxzoom: 8, filter: cls('', ['country']),
@@ -114,16 +118,16 @@
       // the capital of the open country, and of a state or province picked (a language, a region clue, a search): a ringed
       // dot and the name larger, bolder and darker than every other name. Placed first, so the map's own label for it gives way
       {id: 'o-cap-dot', type: 'circle', source: 'cap',
-        paint: {'circle-radius': ['case', ['get', 'nat'], 5.5, 4.5], 'circle-color': '#ffffff', 'circle-stroke-color': P.ink, 'circle-stroke-width': ['case', ['get', 'nat'], 2.6, 2.2]}},
+        paint: {'circle-radius': ['case', ['get', 'nat'], 4.5, 3.8], 'circle-color': '#ffffff', 'circle-stroke-color': P.ink, 'circle-stroke-width': ['case', ['get', 'nat'], 2.2, 1.9]}},
       {id: 'o-cap-lab', type: 'symbol', source: 'cap',
-        layout: {'text-field': ['get', 'name'], 'text-font': BOLD, 'text-size': ['case', ['get', 'nat'], 17, 15], 'text-anchor': 'bottom', 'text-offset': [0, -0.7], 'text-max-width': 10,
+        layout: {'text-field': ['get', 'name'], 'text-font': BOLD, 'text-size': NAME_SIZE, 'text-anchor': 'bottom', 'text-offset': [0, -0.7], 'text-max-width': 10,
           'text-allow-overlap': true, 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport', 'symbol-z-order': 'source'},
         paint: {'text-color': '#000000', 'text-halo-color': 'rgba(255,255,255,.96)', 'text-halo-width': 2.6}},
       // our dots and names, on top: small countries, searched towns, names of searched places
       {id: 'o-plt', type: 'circle', source: 'pl', filter: ['==', ['get', 'kind'], 'town'],
         paint: {'circle-radius': ['case', ['>=', ['get', 'pop'], 100000], 5, 4], 'circle-color': '#ffffff', 'circle-stroke-color': P.ink, 'circle-stroke-width': 2}},
       {id: 'o-pl-label', type: 'symbol', source: 'pllab',
-        layout: {'text-field': ['get', 'name'], 'text-font': BOLD, 'text-size': 12, 'text-offset': ['case', ['==', ['get', 'kind'], 'town'], ['literal', [0, -1.1]], ['literal', [0, 0]]],
+        layout: {'text-field': ['get', 'name'], 'text-font': REG, 'text-size': NAME_SIZE, 'text-offset': ['case', ['==', ['get', 'kind'], 'town'], ['literal', [0, -1.1]], ['literal', [0, 0]]],
           'symbol-sort-key': ['get', 'k'], 'text-max-width': 9, 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'},
         paint: {'text-color': P.ink, 'text-halo-color': '#ffffff', 'text-halo-width': 2}}
     ];
@@ -233,8 +237,8 @@
     const COV = covData(), BASE = baseData(), MICROS = microData();
     // every country's name and label spot (ours and the rest of the world), biggest first (they win when names collide)
     const NAMES = (() => {
-      const out = setD.map((d) => ({t: d.c.short, ll: d.ll, a: d.tot || d.area || 0}));
-      GEO.world().filter((f) => !BY.has(f.n)).forEach((f) => { const sh = GEO.baseShape(f.i); if (!sh || !sh.rings.length) return; const i = GEO.info(GEO.WT, GEO.baseGeoms(f.i), sh); out.push({t: f.n, ll: i.ll, a: i.tot || 0}); });
+      const out = setD.map((d) => ({t: d.c.short, ll: d.ll, a: d.tot || d.area || 0, bb: d.fb}));
+      GEO.world().filter((f) => !BY.has(f.n)).forEach((f) => { const sh = GEO.baseShape(f.i); if (!sh || !sh.rings.length) return; const i = GEO.info(GEO.WT, GEO.baseGeoms(f.i), sh); out.push({t: f.n, ll: i.ll, a: i.tot || 0, bb: i.fb}); });
       return out.sort((a, b) => b.a - a.a);
     })();
     const STAT = {ms: [], last: 0, build: performance.now() - T0};
@@ -409,10 +413,10 @@
 
     /* ----- pointer ----- */
     const popTxt = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1000 ? Math.round(n / 1000) + 'k' : '');
-    const tipPlace = (d) => { const i = CLUES.pinfo(d.kind, d.id), c = BYC.get(d.code); return `<div class="h">${c ? `<span class="fl">${c.flag}</span>` : ''}${esc(d.name)}</div><div class="tp">${d.kind === 'region' ? 'Region' : 'Town'} · ${esc(i ? i.sub : '')}${d.pop >= 1000 ? ' · ' + popTxt(d.pop) : ''}${i && i.area ? ' · ☎ ' + esc(i.area) : ''}</div>`; };
+    const tipPlace = (d) => { const i = CLUES.pinfo(d.kind, d.id), c = BYC.get(d.code); return `<div class="h">${c ? `<span class="fl">${c.flag}</span>` : ''}${esc(d.name)}</div><div class="tp">${d.kind === 'region' ? 'Region' : 'Town'} · ${esc(i ? i.sub : '')}${i && i.area && d.kind === 'town' ? ' · ☎ ' + esc(i.area) : ''}</div>`; }; // a state shows no calling code (it is only one of its towns'); no population
     const regionLine = (q) => {
       const R = window.REGIONS && window.REGIONS[q.r]; if (!R || (q.c && R.c !== q.c)) return '';
-      return `<div class="tp">${esc(R.n)}${R.e && R.e !== R.n ? ' (' + esc(R.e) + ')' : ''}${R.i ? ' · ' + esc(R.i) : ''}${R.k ? ' · ☎ ' + esc(R.k) : ''}</div>`;
+      return `<div class="tp">${esc(R.n)}${R.e && R.e !== R.n ? ' (' + esc(R.e) + ')' : ''}${R.i ? ' · ' + esc(R.i) : ''}</div>`; // no calling code for a state: districts will carry their own
     };
     const tipOf = (c, q) => `<div class="h"><span class="fl">${c.flag}</span>${esc(c.short)}</div>${q ? regionLine(q) : ''}${S.why && S.why.get(c.n) ? `<div class="tp">${esc(S.why.get(c.n))}</div>` : ''}`;
     const HIT = ['o-micro', 'o-plt', 'o-pl-fill', 'o-cov', 'o-base'];
@@ -436,7 +440,7 @@
     };
     let moving = false;
     map.on('movestart', () => { moving = true; }); map.on('moveend', () => { moving = false; syncRegions(); syncCountryView(); queueNames(); });
-    map.on('move', () => queueNames()); map.on('zoomend', () => { syncCountryView(); if (viewMode && Math.abs(map.getZoom() - rnZoom) > 0.15) fitStateNames(); }); // (defined further down)
+    map.on('move', () => { queueNames(); queueBgv(); }); map.on('zoomend', () => { syncCountryView(); if (viewMode && Math.abs(map.getZoom() - rnZoom) > 0.15) fitStateNames(); }); // (defined further down)
     map.on('moveend', () => { if (X.onCam) { const c = map.getCenter(); X.onCam({c: [c.lng, c.lat], z: map.getZoom()}); } }); // the Back button returns here
     map.on('dragstart', () => { hideTip(); setHover(null); setRegion(null); });
     map.on('mousemove', (e) => {
@@ -569,14 +573,24 @@
     function syncCountryNames() {
       cnRaf = 0; if (!map.getSource('cname')) return;
       const z = map.getZoom(); if (z >= 4) { if (cnKey !== '-') { cnKey = '-'; map.getSource('cname').setData(EMPTY); } return; }
-      const c = map.getCenter(), cp = map.project(c), Rp = pxPerRad(), keep = [];
+      const c = map.getCenter(), cp = map.project(c), Rp = pxPerRad(), keep = [], fs = sizeAt(z), mws = [];
       NAMES.forEach((q, o) => {
         if (d3.geoDistance([c.lng, c.lat], q.ll) > 1.45) return; // round the back, or right at the edge
-        const p = map.project(q.ll), lines = q.t.length > 12 && q.t.includes(' ') ? 2 : 1, w = Math.min(q.t.length, lines > 1 ? Math.ceil(q.t.length / 2) + 1 : 99) * 3.7 + 3, h = lines * 7 + 3;
-        if (Math.hypot(Math.abs(p.x - cp.x) + w, Math.abs(p.y - cp.y) + h) <= Rp - 4) keep.push(o);
+        let mw = 8; // wrap within the country's width on screen
+        if (q.bb) { let [[w0], [e0]] = q.bb; if (e0 < w0) e0 += 360; mw = Math.max(1, Math.min(10, (e0 - w0) / R2D * Math.cos(q.ll[1] / R2D) * Rp * 0.9 / fs / 0.8)); }
+        const full = q.t.length * fs * 0.55, lineW = Math.min(full, mw * fs * 0.8 + fs), lines = Math.ceil(full / Math.max(lineW, 1));
+        const p = map.project(q.ll), w = lineW / 2 + 2, h = lines * fs * 0.6 + 2;
+        if (Math.hypot(Math.abs(p.x - cp.x) + w, Math.abs(p.y - cp.y) + h) <= Rp - 4) { keep.push(o); mws[o] = Math.round(mw * 4) / 4; }
       });
-      const key = keep.join(','); if (key === cnKey) return; cnKey = key;
-      map.getSource('cname').setData({type: 'FeatureCollection', features: keep.map((o) => ({type: 'Feature', properties: {t: NAMES[o].t, o}, geometry: {type: 'Point', coordinates: NAMES[o].ll}}))});
+      const key = keep.map((o) => o + ':' + mws[o]).join(','); if (key === cnKey) return; cnKey = key;
+      map.getSource('cname').setData({type: 'FeatureCollection', features: keep.map((o) => ({type: 'Feature', properties: {t: NAMES[o].t, o, mw: mws[o]}, geometry: {type: 'Point', coordinates: NAMES[o].ll}}))});
+    }
+    var bgvRaf = 0;
+    function queueBgv() { if (!bgvRaf) bgvRaf = requestAnimationFrame(syncBgv); }
+    function syncBgv() { // is any of the page round the globe left uncovered (a corner, an edge)? the background plays only then
+      bgvRaf = 0; const c = map.getCenter(), cp = map.project(c), Rp = pxPerRad(), W = wrap.clientWidth, H = wrap.clientHeight;
+      const far = Math.max(...[[0, 0], [W, 0], [0, H], [W, H]].map(([x, y]) => Math.hypot(x - cp.x, y - cp.y)));
+      wrap.dataset.bgv = far > Rp + 2 ? '1' : '0';
     }
     function queueNames() { if (!cnRaf) cnRaf = requestAnimationFrame(syncCountryNames); }
     /* ----- the open country fills the view: only its states' and provinces' names (and its capital) ----- */
@@ -594,10 +608,7 @@
         let w = b[0], e = b[2]; if (e < w) e += 360; const lat = ft.geometry.coordinates[1];
         const a = map.project([w, lat]), c = map.project([e, lat]), n = map.project([ft.geometry.coordinates[0], b[3]]), so = map.project([ft.geometry.coordinates[0], b[1]]);
         const pw = Math.abs(c.x - a.x) * 0.82, ph = Math.abs(so.y - n.y) * 0.82; // the border's width and height on screen, with a margin
-        const longest = Math.max(...p.t.toUpperCase().split(/\s+/).map((x) => x.length)), words = p.t.split(/\s+/).length;
-        let fs = Math.min(13, pw / (longest * 0.74)); // its longest word fits across
-        fs = Math.min(fs, ph / (Math.min(words, 4) * 1.25)); // and its lines fit top to bottom
-        p.fs = Math.round(Math.max(7, fs) * 10) / 10; p.mw = Math.max(2, pw / p.fs / 0.74 / 1.1); // wrap at the border's width (in ems)
+        p.mw = Math.max(1, pw / sizeAt(rnZoom) / 0.8); // one size for all: a name longer than its state's width wraps onto more lines (width in ems)
       });
       map.getSource('rname').setData({type: 'FeatureCollection', features: rnFeats});
     }
