@@ -717,10 +717,16 @@ function mountCanvasGlobe(host) {
   const zoomBy = (f) => fly(-rot[0], -rot[1], clamp(K * f, 0.85, KMAX), 220);
   // zoom slider: 0% = the whole globe, 100% = the closest zoom; log scale, glided towards the thumb frame by frame
   const ZS = $('#g-zs'), ZP = $('#g-zp'), kLo = 0.85, toPct = (k) => clamp(100 * Math.log(k / kLo) / Math.log(KMAX / kLo), 0, 100), toK = (p) => kLo * Math.pow(KMAX / kLo, p / 100);
-  let kTarget = null, kRaf = 0, kDrag = false, lastPct = -1;
+  let kTarget = null, kRaf = 0, kDrag = false, lastPct = -1, kAnchor = null;
+  const kFocus = () => { const RG = window.REGIONS; if (S.hp && RG && S.hp.regions.length) { const r = RG[S.hp.regions[0]]; return [r.x, r.y]; } const d = S.sel && (byN.get(S.sel) || mkD.find((x) => x.n === S.sel)); return d ? d.ll : null; };
   const showPct = (p) => { ZS.value = p.toFixed(1); ZP.textContent = Math.round(p) + '%'; ZS.style.setProperty('--p', p.toFixed(1) + '%'); lastPct = p; };
-  const kStep = () => { kRaf = 0; if (kTarget == null) return; const d = kTarget - K; if (Math.abs(d) < K * 0.002 || reduceMotion()) { K = kTarget; kTarget = null; } else { K += d * 0.38; kRaf = requestAnimationFrame(kStep); } lastAnim = performance.now(); render(); };
-  ZS.addEventListener('input', () => { const p = +ZS.value; showPct(p); sel3.interrupt(); kTarget = toK(p); if (!kRaf) kRaf = requestAnimationFrame(kStep); });
+  const kStep = () => {
+    kRaf = 0; if (kTarget == null) return; const d = kTarget - K;
+    if (kAnchor) { const t0 = [-kAnchor[0], -kAnchor[1]], dl = ((((t0[0] - rot[0] + 540) % 360) + 360) % 360) - 180; rot = [rot[0] + dl * 0.38, rot[1] + (t0[1] - rot[1]) * 0.38, 0]; }
+    if (Math.abs(d) < K * 0.002 || reduceMotion()) { K = kTarget; kTarget = null; } else { K += d * 0.38; kRaf = requestAnimationFrame(kStep); }
+    lastAnim = performance.now(); render();
+  };
+  ZS.addEventListener('input', () => { const p = +ZS.value; showPct(p); sel3.interrupt(); if (kTarget == null) kAnchor = kFocus(); kTarget = toK(p); if (!kRaf) kRaf = requestAnimationFrame(kStep); });
   ZS.addEventListener('keydown', (e) => { // keys move in useful steps (the fine 0.1% step is for dragging)
     const st = {ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5, PageUp: 20, PageDown: -20, Home: -100, End: 100}[e.key]; if (st == null) return;
     e.preventDefault(); e.stopPropagation(); ZS.value = clamp(+ZS.value + st, 0, 100); ZS.dispatchEvent(new Event('input'));
@@ -956,7 +962,7 @@ function langHighlight(c, L) {
 let TIPS = [], lastPT = 'mouse';
 function twinsOf(c) { return TW.filter((t) => t.a === c || t.b === c).map((t) => ({o: t.a === c ? t.b : t.a, k: t.k, t: t.t})); }
 /* ---------- SEARCH LINE (Decode): type what you read, the globe lights up the countries it could be ---------- */
-let searchSet = null, searchReapply = null;
+let searchSet = null, searchReapply = null, searchShow = null;
 function mountSearch() {
   const inp = $('#sq'), xb = $('#sx'), ul = $('#ssug'), res = $('#sres'), cl = $('#scl');
   const EX = [['Kungsgatan', 'Swedish street word'], ['ß', 'German letter'], ['M25', 'route code'], ['.pl', 'country domain'], ['Tyrol', 'region'], ['Innsbruck', 'town'], ['Neustadt', 'a town name found in many places'], ['Rruga', 'Albanian street'],
@@ -964,15 +970,21 @@ function mountSearch() {
   const tryList = () => EX.map(([k, m]) => { const r = CLUES.decode(k); return {type: 'try', k, m, cs: r ? r.items.filter((x) => x.strong || r.mode === 'script').map((x) => x.code) : []}; });
   let sug = [], act = -1, cur = null, ft = 0;
   // places on the map (OpenStreetMap through Photon, photon.komoot.io): any named place, bridge, street or village, for names our town list lacks
-  let mapSug = {q: '', items: []}, mapT = 0, mapAbort = null;
+  let mapSug = {q: '', items: []}, mapT = 0, mapAbort = null, mapWait = '';
+  const mapCache = new Map(), mapOK = (q) => q.length >= 3 && !/^[.+0-9]/.test(q);
   const KIND = {house: 'address', street: 'street', locality: 'place', district: 'district', city: 'town', county: 'county', state: 'region', country: 'country', other: 'place'};
   const ZOOM = {house: 17, street: 16, locality: 15, district: 14, city: 12, county: 9, state: 7, country: 5, other: 15};
   function fetchMap(q) {
     clearTimeout(mapT); if (mapAbort) { mapAbort.abort(); mapAbort = null; }
-    if (q.length < 3 || /^[.+0-9]/.test(q)) { mapSug = {q, items: []}; return; } // domains, phone codes and route numbers: not place names
+    if (!mapOK(q)) { mapSug = {q, items: []}; mapWait = ''; return; } // domains, phone codes and route numbers: not place names
+    const b = VIEW && VIEW.bias ? VIEW.bias() : null, key = q + (b ? '@' + b.map((v) => v.toFixed(0)).join(',') : '');
+    if (mapCache.has(key)) { mapSug = {q, items: mapCache.get(key)}; mapWait = ''; return; }
+    mapWait = q;
     mapT = setTimeout(() => {
       const ac = new AbortController(); mapAbort = ac;
-      fetch('https://photon.komoot.io/api/?limit=6&lang=en&q=' + encodeURIComponent(q), {signal: ac.signal}).then((r) => r.json()).then((j) => {
+      const near = b ? `&lat=${b[1].toFixed(3)}&lon=${b[0].toFixed(3)}&zoom=${Math.round(b[2])}&location_bias_scale=0.25` : ''; // a street name you just saw: places near the map's view come first
+      fetch('https://photon.komoot.io/api/?limit=6&lang=en' + near + '&q=' + encodeURIComponent(q), {signal: ac.signal}).then((r) => r.json()).then((j) => {
+        if (mapWait === q) mapWait = '';
         if (inp.value.trim() !== q) return;
         const seen = new Set();
         mapSug = {q, items: (j.features || []).map((f) => {
@@ -982,18 +994,19 @@ function mountSearch() {
           const key = p.name + '|' + where; if (!p.name || seen.has(key)) return null; seen.add(key);
           return {type: 'map', k: p.name, m: `${what}${where ? ' · ' + where : ''}`, cs: c ? [c.code] : [], ll: f.geometry.coordinates, ext: p.extent, zoom: ZOOM[p.type] || 14, country: p.country || '', on: !!c};
         }).filter(Boolean)};
+        mapCache.set(key, mapSug.items); if (mapCache.size > 200) mapCache.delete(mapCache.keys().next().value);
         if (document.activeElement === inp) drawSug();
-      }).catch(() => {});
-    }, 380);
+      }).catch(() => { if (mapWait === q) { mapWait = ''; if (document.activeElement === inp) drawSug(); } });
+    }, 140);
   }
   const flag = (c) => `<span class="fl">${c.flag}</span>`;
   function closeSug() { sug = []; act = -1; ul.hidden = true; cl.hidden = true; inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); }
   function drawSug() {
     if (document.activeElement !== inp) { closeSug(); return; }
     const q = inp.value.trim();
-    sug = q ? CLUES.suggest(inp.value).concat(mapSug.q === q ? mapSug.items : []) : tryList(); act = -1; inp.removeAttribute('aria-activedescendant');
+    sug = q ? CLUES.suggest(inp.value).concat(mapSug.q === q ? mapSug.items : mapWait === q ? [{type: 'wait', k: 'Searching the map…', m: '', cs: []}] : []) : tryList(); act = -1; inp.removeAttribute('aria-activedescendant');
     ul.hidden = !sug.length; cl.hidden = !sug.length; inp.setAttribute('aria-expanded', String(!!sug.length));
-    ul.innerHTML = sug.map((e, i) => { const cs = e.cs.map((x) => BYC.get(x)).filter(Boolean); return `<li role="option" id="so${i}" data-i="${i}" aria-selected="false"><span class="ty${e.type === 'map' ? ' ty-map' : ''}">${esc(e.type === 'try' ? 'Try' : e.type === 'map' ? 'Map' : (CLUES.TYPE_LABEL[e.type] || e.type))}</span><b class="k">${esc(e.k)}</b><span class="m">${esc(e.m || '')}</span><span class="fls">${cs.slice(0, 4).map(flag).join('')}${cs.length > 4 ? `<span class="more">+${cs.length - 4}</span>` : ''}</span></li>`; }).join('');
+    ul.innerHTML = sug.map((e, i) => { const cs = e.cs.map((x) => BYC.get(x)).filter(Boolean); return `<li role="option" id="so${i}" data-i="${i}" aria-selected="false"><span class="ty${e.type === 'map' || e.type === 'wait' ? ' ty-map' : ''}">${esc(e.type === 'try' ? 'Try' : e.type === 'map' || e.type === 'wait' ? 'Map' : (CLUES.TYPE_LABEL[e.type] || e.type))}</span><b class="k">${esc(e.k)}</b><span class="m">${esc(e.m || '')}</span><span class="fls">${cs.slice(0, 4).map(flag).join('')}${cs.length > 4 ? `<span class="more">+${cs.length - 4}</span>` : ''}</span></li>`; }).join('');
   }
   function mark(i) { act = i; [...ul.children].forEach((li, k) => li.setAttribute('aria-selected', String(k === i))); if (i >= 0) { inp.setAttribute('aria-activedescendant', 'so' + i); ul.children[i].scrollIntoView({block: 'nearest'}); } else inp.removeAttribute('aria-activedescendant'); }
   function placeText(P, text) { // one line saying what the globe is showing
@@ -1004,9 +1017,12 @@ function mountSearch() {
     if (ts.length > 1) { const n = new Set(ts.map((t) => t.code)).size; return `${ts[0].name}: ${ts.length} places` + (n > 1 ? ` in ${n} countries` : ` in ${ts[0].sub.split(', ').pop()}`); }
     return rs.length === 1 ? `${rs[0].name} · region of ${rs[0].sub}` : `${rs[0].name} and ${rs.length - 1} more regions`;
   }
-  function apply(quiet) { // quiet: a background refresh (the town index arrived), which must not switch the view
-    xb.hidden = !inp.value; S.q = inp.value;
-    const r = CLUES.decode(inp.value); cur = null;
+  let shown = null; // a clue clicked on the Key Card: shown on the globe, the search box left as it was
+  function apply(quiet, text) { // quiet: a background refresh (the town index arrived), which must not switch the view
+    if (text == null && shown != null && !inp.value) text = shown;
+    const q = text != null ? text : inp.value;
+    xb.hidden = !inp.value; S.q = text != null ? '' : inp.value;
+    const r = CLUES.decode(q); cur = null;
     let focus = [], pl = null;
     if (!r || r.mode === 'empty') {
       S.hl = S.hw = S.why = S.hp = null; S.hlq = '';
@@ -1014,16 +1030,16 @@ function mountSearch() {
     } else {
       const items = r.items.map((x) => Object.assign({c: BYC.get(x.code)}, x)).filter((x) => x.c);
       const main = items.filter((x) => x.strong || r.mode === 'script'), rest = items.filter((x) => !main.includes(x));
-      S.hl = new Set(main.map((x) => x.c.n)); S.hw = new Set(rest.map((x) => x.c.n)); S.hlq = inp.value.trim();
+      S.hl = new Set(main.map((x) => x.c.n)); S.hw = new Set(rest.map((x) => x.c.n)); S.hlq = q.trim();
       S.why = new Map(items.map((x) => [x.c.n, x.why.join(' · ')]));
       pl = r.places || null; S.hp = pl;
       cur = {main, rest, r};
       const txt = pl ? placeText(pl, S.hlq) : r.mode === 'script' ? `No clear clue: ${items.length} countries use this alphabet` : `${main.length} likely${rest.length ? ` · ${rest.length} possible` : ''}`;
       const fl = r.mode === 'script' ? '' : `<span class="fls">${main.slice(0, 8).map((x) => `<button data-n="${esc(x.c.n)}" aria-label="${esc(x.c.short)}" title="${esc(x.c.short + (x.why.length ? ': ' + x.why.join(' · ') : ''))}">${flag(x.c)}</button>`).join('')}${main.length > 8 ? `<span class="more">+${main.length - 8}</span>` : ''}</span>`;
-      res.hidden = false; res.innerHTML = `${fl}<span class="nt">${esc(txt)}</span>`;
+      res.hidden = false; res.innerHTML = `${fl}<span class="nt">${text != null ? `<b>${esc(q)}</b> · ` : ''}${esc(txt)}</span>${text != null ? '<button class="ib sclr" data-clr="1" aria-label="Clear this from the globe" title="Clear">✕</button>' : ''}`;
       if (r.mode !== 'script') focus = [...S.hl];
     }
-    if (inp.value.trim()) S.landing = false;
+    if (q.trim()) S.landing = false;
     if (S.view !== 'globe' && !quiet) setView('globe'); else refresh();
     if (quiet && S.view !== 'globe') return;
     clearTimeout(ft); ft = setTimeout(() => { if (VIEW && VIEW.focusOn) VIEW.focusOn(focus, pl); }, 350);
@@ -1071,24 +1087,26 @@ function mountSearch() {
     }).catch(() => {});
   }
   function choose(i) {
-    const e = sug[i]; if (!e) return; if (e.type === 'map') { picked = null; choosePlace(e); return; }
+    const e = sug[i]; if (!e || e.type === 'wait') return; if (e.type === 'map') { picked = null; choosePlace(e); return; }
     inp.value = e.type === 'try' ? e.k : CLUES.complete(inp.value, e); closeSug(); apply();
     picked = e.type === 'town' || e.type === 'region' ? {e, text: inp.value, pl: resolvePick(e)} : null;
     if (picked && picked.pl) showPick(picked.pl, true);
     else if (picked && placesReady()) lookupOnMap(e);
   }
-  function setText(t) { if (t) loadPlaces(); inp.value = t; closeSug(); apply(); }
+  function setText(t) { if (t) loadPlaces(); shown = null; inp.value = t; closeSug(); apply(); }
   searchSet = setText;
+  searchShow = (t) => { loadPlaces(); picked = null; shown = t; inp.value = ''; closeSug(); apply(false, t); }; // a Key Card clue: the globe only
   searchReapply = () => { // runs once the region and town files have arrived
-    if (!inp.value) { drawSug(); return; }
+    if (!inp.value) { if (shown != null) apply(true); else if (document.activeElement === inp && inp.value) drawSug(); return; }
     apply(true);
     if (picked && picked.text === inp.value) {
       const had = !!picked.pl; picked.pl = picked.pl || resolvePick(picked.e);
       if (picked.pl) showPick(picked.pl, !had); else if (!picked.looked && placesReady()) lookupOnMap(picked.e);
     }
   };
-  inp.addEventListener('input', () => { picked = null; fetchMap(inp.value.trim()); drawSug(); apply(); });
-  inp.addEventListener('focus', drawSug);
+  let quietFocus = false;
+  inp.addEventListener('input', () => { picked = null; shown = null; const q = inp.value.trim(); fetchMap(q); if (q) drawSug(); else closeSug(); apply(); }); // emptied: no suggestions pop up
+  inp.addEventListener('focus', () => { if (!quietFocus) drawSug(); });
   inp.addEventListener('blur', closeSug);
   inp.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); if (!sug.length) drawSug(); if (sug.length) mark((act + 1) % sug.length); }
@@ -1105,7 +1123,7 @@ function mountSearch() {
   });
   ul.addEventListener('mousedown', (e) => e.preventDefault()); // keep the caret in the box
   ul.addEventListener('click', (e) => { const li = e.target.closest('li'); if (li) { choose(+li.dataset.i); inp.focus(); } });
-  xb.onclick = () => { setText(''); inp.focus(); };
+  xb.onclick = () => { setText(''); quietFocus = true; inp.focus(); quietFocus = false; }; // cleared: the caret stays, the list does not pop up
   // Close: hides the suggestions but keeps what was typed; clicking the box again brings them back
   cl.addEventListener('mousedown', (e) => e.preventDefault());
   cl.onclick = () => closeSug();
@@ -1113,7 +1131,7 @@ function mountSearch() {
   // a press anywhere outside the search box (the globe, the map, the sidebar, the page) closes the suggestions. The globe's
   // drag handler stops the input from losing focus, so blur alone is not enough; listen early, before it can.
   document.addEventListener('pointerdown', (e) => { if (!ul.hidden && !e.target.closest('#sbox')) closeSug(); }, true);
-  res.addEventListener('click', (e) => { const b = e.target.closest('[data-n]'); if (b) pick(b.dataset.n); });
+  res.addEventListener('click', (e) => { if (e.target.closest('[data-clr]')) { setText(''); return; } const b = e.target.closest('[data-n]'); if (b) pick(b.dataset.n); });
 }
 // Region names (regions.js, 1 MB) and towns (places.js, 4 MB) are only fetched when needed: region names when a country is
 // opened (its region hover names them), both as soon as the search line is used (they feed its index). geo.js comes with them.
@@ -1452,16 +1470,17 @@ function renderCard() {
     return `<div class="t" tabindex="0" data-ti="${ti(tp(title, t.charAt(0).toUpperCase() + t.slice(1)))}">${hd(label, tag || 'Text only')}<div class="art"><div class="ttxt">${esc(clip(t.charAt(0).toUpperCase() + t.slice(1), 90))}</div></div></div>`;
   };
   const cat = (id) => catOf(LBY[id], c);
+  const cap0 = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : '');
   const hd = (label, desc) => `<div class="th"><span class="tk">${label}</span>${desc ? `<span class="tsep" aria-hidden="true">|</span><span class="tds">${esc(desc)}</span>` : ''}</div>`;
 
   const pi = c.plate ? c.plate.indexOf(':') : -1;
   const ptag = pi > 0 ? c.plate.slice(0, pi).trim() : '', pdesc = pi > 0 ? c.plate.slice(pi + 1).trim() : (c.plate || '');
   const plate = c.ps ? `<div class="t" tabindex="0" data-ti="${ti(tp(`Number plate · ${cat('plate').label}`, `${ptag ? ptag + ': ' : ''}${pdesc}`, draw('plate', c.ps)))}">${hd('Plate', cat('plate').label)}<div class="art">${draw('plate', c.ps)}</div></div>` : txtTile('Plate', `Number plate${ptag ? ' · ' + ptag.toLowerCase() : ''}`, pdesc, ptag ? ptag.toLowerCase() : '');
   const sc = cat('script');
-  const pole = c.po ? `<div class="t" tabindex="0" data-ti="${ti(tp(`Utility pole · ${cat('pole').label}`, strip(c, c.pot || c.pos), draw('pole', c.po)))}">${hd('Poles', cat('pole').label)}<div class="art">${draw('pole', c.po)}</div></div>` : txtTile('Poles', 'Utility poles', strip(c, c.pot || c.pos));
-  const boll = c.bo ? `<div class="t" tabindex="0" data-ti="${ti(tp(`Bollard · ${cat('boll').label}`, strip(c, c.bot || c.bos), draw('bollard', c.bo)))}">${hd('Bollards', cat('boll').label)}<div class="art">${draw('bollard', c.bo)}</div></div>` : txtTile('Bollards', 'Bollards', strip(c, c.bot || c.bos));
+  const pole = c.po ? `<div class="t" tabindex="0" data-ti="${ti(tp(`Utility pole · ${cat('pole').label}`, strip(c, c.pot || c.pos), draw('pole', c.po)))}">${hd('Poles', cat('pole').label)}<div class="art">${draw('pole', c.po)}</div><div class="tdx">${esc(clip(cap0(strip(c, c.pot || c.pos)), 150))}</div></div>` : txtTile('Poles', 'Utility poles', strip(c, c.pot || c.pos));
+  const boll = c.bo ? `<div class="t" tabindex="0" data-ti="${ti(tp(`Bollard · ${cat('boll').label}`, strip(c, c.bot || c.bos), draw('bollard', c.bo)))}">${hd('Bollards', cat('boll').label)}<div class="art">${draw('bollard', c.bo)}</div><div class="tdx">${esc(clip(cap0(strip(c, c.bot || c.bos)), 150))}</div></div>` : txtTile('Bollards', 'Bollards', strip(c, c.bot || c.bos));
   const rc = cat('road'), wc = cat('warn');
-  const road = c.ro ? `<div class="t" tabindex="0" data-ti="${ti(tp(`Road lines & signs${rc ? ' · ' + rc.label : ''}`, [wc ? `Warning signs: ${wc.label.charAt(0).toLowerCase() + wc.label.slice(1)}.` : '', strip(c, c.ros), roadDesc(c)].filter(Boolean).join(' '), draw('road', c.ro)))}">${hd('Road lines', rc ? rc.label : 'Road signs')}<div class="art">${draw('road', c.ro)}</div></div>` : txtTile('Road lines', 'Road lines & signs', strip(c, c.ros));
+  const road = c.ro ? `<div class="t" tabindex="0" data-ti="${ti(tp(`Road lines & signs${rc ? ' · ' + rc.label : ''}`, [wc ? `Warning signs: ${wc.label.charAt(0).toLowerCase() + wc.label.slice(1)}.` : '', strip(c, c.ros), roadDesc(c)].filter(Boolean).join(' '), draw('road', c.ro)))}">${hd('Road lines', rc ? rc.label : 'Road signs')}<div class="art">${draw('road', c.ro)}</div><div class="tdx">${esc(clip(cap0([wc ? `Warning signs: ${wc.label.charAt(0).toLowerCase() + wc.label.slice(1)}.` : '', strip(c, c.ros)].filter(Boolean).join(' ')), 150))}</div></div>` : txtTile('Road lines', 'Road lines & signs', strip(c, c.ros));
 
   const cam = D.cam[c.n];
   const camLab = !cam ? '' : /^sky/i.test(cam) ? 'Sky rift' : /^low/i.test(cam) ? 'Low camera' : (cam.match(/^([^:]{3,20}):/) || [, 'Camera quirk'])[1]; // label = text before the colon (Google car, Follow car, No car, Coverage)
@@ -1494,7 +1513,8 @@ function renderCard() {
   const langTipFor = (L) => `${tp(`${c.lang} · ${sc.label}`, strip(c, c.note) || 'Look for these letters and words on signs.')}${L && RO[L[1]] ? `<div class="tp"><b>Say it:</b> <i>${esc(RO[L[1]])}</i> (${esc(L[0])})</div>` : ''}${c.script ? `<div class="tp"><b>On signs:</b> ${esc(c.script)}</div>` : ''}${letTip}`;
   const LT = ti(langTipFor(L0));
   const chev = '<svg class="rv" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const lgOpt = (L, i) => `<button type="button" class="lg-o" role="option" data-lgi="${i}" aria-selected="${L === L0}"><b dir="auto">${esc(L[1])}</b>${RO[L[1]] ? `<em>${esc(RO[L[1]])}</em>` : ''}<span>${esc(L[0])}${L[3] ? ` · ${esc(L[3])}` : L[2] ? '' : ' · nationwide'}</span></button>`;
+  // each language: the welcome line and how to say it | the language and where it is spoken (two lines, split by a rule)
+  const lgOpt = (L, i) => { const area = L[3] || (L[2] ? '' : 'Nationwide'); return `<button type="button" class="lg-o" role="option" data-lgi="${i}" aria-selected="${L === L0}" title="${esc(L[0] + (area ? ' · ' + area : ''))}"><span class="lg-l"><b dir="auto">${esc(L[1])}</b>${RO[L[1]] ? `<em>${esc(RO[L[1]])}</em>` : ''}</span><span class="lg-r"><span class="lg-ln">${esc(L[0])}</span>${area ? `<span class="lg-a">${esc(area)}</span>` : ''}</span></button>`; };
   const lang = !c.lang ? na('Language') : `<div class="t lgt" tabindex="0" data-ti="${LT}">${hd('Language', sc.label)}
       <div class="lg-s" dir="auto">${esc(L0 ? L0[1] : c.script)}</div>
       ${WL.length > 1 ? `<details class="dd lg"><summary class="lg-b" aria-label="Language: ${esc(L0[0])}. ${WL.length} languages, pick one to light up where it is spoken"><span class="lg-n">${esc(L0[0])}</span><span class="lg-c">${WL.length}</span>${chev}</summary><div class="dd-p lg-p" role="listbox" aria-label="Languages of ${esc(c.short)}">${WL.map(lgOpt).join('')}</div></details>` : `<div class="lg-n">${esc(L0 ? L0[0] : c.lang)}</div>`}</div>`;
@@ -1513,7 +1533,7 @@ function renderCard() {
     <div class="kc-tabs" role="tablist" aria-label="Key Card sections"><button class="kc-tab" role="tab" data-tab="clues" id="kct-c" aria-controls="kcp-c">Clues</button><button class="kc-tab" role="tab" data-tab="routes" id="kct-r" aria-controls="kcp-r">Routes</button><button class="kc-tab" role="tab" data-tab="photos" id="kct-p" aria-controls="kcp-p">Photos</button></div>
     <div class="kc-p" id="kcp-p" role="tabpanel" aria-labelledby="kct-p" hidden>${refsHTML(c)}</div>
     <div class="kc-r" id="kcp-r" role="tabpanel" aria-labelledby="kct-r" hidden>${routePane(c)}</div>
-    <div class="kc-b" id="kcp-c" role="tabpanel" aria-labelledby="kct-c"><div class="g2">${plate}${lang}</div><div class="g3">${pole}${boll}${road}</div>
+    <div class="kc-b" id="kcp-c" role="tabpanel" aria-labelledby="kct-c"><div class="g2">${plate}${lang}</div><div class="g3 rows">${pole}${boll}${road}</div>
       ${reads}
       <div class="meta"><span class="chip" tabindex="0" data-ti="${ti(tp('Calling code', 'Phone numbers from abroad start with ' + c.call + '.'))}">☎ ${esc(c.call)}</span>${camChip}</div>${houses}${twins}</div>`;
   el.scrollTop = 0;
@@ -1538,7 +1558,7 @@ function renderCard() {
   wirePhotos(el.querySelector('.kc-p'));
   el.querySelectorAll('[data-go]').forEach((b) => { b.onclick = (e) => { hideTip(); if (e.shiftKey) openCompare(S.sel, b.dataset.go); else select(b.dataset.go); }; });
   el.querySelectorAll('[data-q]').forEach((b) => {
-    b.onclick = () => { hideTip(); if (searchSet) searchSet(b.dataset.q); };
+    b.onclick = () => { hideTip(); if (searchShow) searchShow(b.dataset.q); };
     b.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); b.click(); } };
   });
   el.querySelectorAll('[data-a]').forEach((b) => {

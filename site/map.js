@@ -89,15 +89,26 @@
       {id: 'b-village', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 11, filter: cls('', ['village', 'hamlet', 'suburb', 'neighbourhood']),
         layout: {'text-field': NAME, 'text-font': REG, 'text-size': Z(11, 10, 16, 13), 'text-max-width': 8, 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'}, paint: {'text-color': P.textSoft, 'text-halo-color': P.halo, 'text-halo-width': 1.4}},
       {id: 'b-town', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 8, filter: cls('', ['town']),
-        layout: {'text-field': NAME, 'text-font': REG, 'text-size': Z(8, 10.5, 14, 14), 'text-max-width': 8, 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'}, paint: {'text-color': P.text, 'text-halo-color': P.halo, 'text-halo-width': 1.5}},
+        layout: {'text-field': NAME, 'text-font': ['case', ['in', ['get', 'capital'], ['literal', [2, 3, 4]]], ['literal', BOLD], ['literal', REG]], 'text-size': Z(8, 10.5, 14, 14), 'text-max-width': 8, 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'}, paint: {'text-color': P.text, 'text-halo-color': P.halo, 'text-halo-width': 1.5}},
+      // capitals in bold, every other place in regular type: national capitals (capital 2) also larger and darker, state and
+      // province capitals (3, 4) bold at their usual size
       {id: 'b-city', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 4, filter: cls('', ['city']),
-        layout: {'text-field': NAME, 'text-font': ['step', ['zoom'], ['literal', REG], 8, ['literal', BOLD]], 'text-size': Z(4, 10.5, 8, 13, 14, 17), 'text-max-width': 8, 'symbol-sort-key': ['get', 'rank'], 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'},
-        paint: {'text-color': P.text, 'text-halo-color': P.halo, 'text-halo-width': 1.6}},
+        layout: {'text-field': NAME, 'text-font': ['case', ['in', ['get', 'capital'], ['literal', [2, 3, 4]]], ['literal', BOLD], ['literal', REG]],
+          'text-size': ['interpolate', ['linear'], ['zoom'], 4, ['case', ['==', ['get', 'capital'], 2], 12.5, 10.5], 8, ['case', ['==', ['get', 'capital'], 2], 15.5, 13], 14, ['case', ['==', ['get', 'capital'], 2], 19.5, 17]], 'text-max-width': 8, 'symbol-sort-key': ['get', 'rank'], 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'},
+        paint: {'text-color': ['case', ['==', ['get', 'capital'], 2], P.ink, P.text], 'text-halo-color': P.halo, 'text-halo-width': ['case', ['==', ['get', 'capital'], 2], 2, 1.6]}},
       {id: 'b-state-name', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 4, maxzoom: 8, filter: cls('', ['state', 'province']),
         layout: {'text-field': NAME, 'text-font': REG, 'text-size': Z(4, 9.5, 8, 11.5), 'text-transform': 'uppercase', 'text-letter-spacing': 0.1, 'text-max-width': 8, 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'}, paint: {'text-color': '#8a8299', 'text-halo-color': P.halo, 'text-halo-width': 1.2}},
       {id: 'b-country-name', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 1.5, maxzoom: 8, filter: cls('', ['country']),
         layout: {'text-field': NAME, 'text-font': BOLD, 'text-size': Z(1.5, 10, 4, 12.5, 7, 15), 'text-max-width': 7, 'symbol-sort-key': ['get', 'rank'], 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'},
         paint: {'text-color': '#202124', 'text-halo-color': 'rgba(255,255,255,.9)', 'text-halo-width': 1.6}},
+      // the capital of every country on the sheet, in bold with a ringed dot, at globe zoom; from zoom 4 the map's own
+      // place names take over (capitals bold there too)
+      {id: 'o-cap-dot', type: 'circle', source: 'cap', maxzoom: 4,
+        paint: {'circle-radius': Z(0, 2.6, 4, 3.6), 'circle-color': '#ffffff', 'circle-stroke-color': P.ink, 'circle-stroke-width': 1.6}},
+      {id: 'o-cap-lab', type: 'symbol', source: 'cap', maxzoom: 4,
+        layout: {'text-field': ['get', 'name'], 'text-font': BOLD, 'text-size': Z(0, 10, 4, 12.5), 'text-anchor': 'top', 'text-offset': [0, 0.55], 'text-max-width': 8,
+          'text-optional': true, 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'},
+        paint: {'text-color': P.ink, 'text-halo-color': 'rgba(255,255,255,.95)', 'text-halo-width': 1.8}},
       // our dots and names, on top: small countries, searched towns, names of searched places
       {id: 'o-plt', type: 'circle', source: 'pl', filter: ['==', ['get', 'kind'], 'town'],
         paint: {'circle-radius': ['case', ['>=', ['get', 'pop'], 100000], 5, 4], 'circle-color': '#ffffff', 'circle-stroke-color': P.ink, 'circle-stroke-width': 2}},
@@ -113,7 +124,8 @@
       sources: {
         omt: {type: 'vector', url: TILES, attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'},
         lc: {type: 'raster', tiles: ['lc://{z}/{x}/{y}'], tileSize: 512, maxzoom: 3, attribution: 'Land colours: Köppen-Geiger climate map, Rubel et al. 2016'},
-        cov: gj(), base: gj(), micro: gj(), reg: gj(), hreg: gj(), pl: gj(), pllab: gj()
+        cov: gj(), base: gj(), micro: gj(), reg: gj(), hreg: gj(), pl: gj(), pllab: gj(),
+        cap: {type: 'geojson', data: {type: 'FeatureCollection', features: (window.CAPITALS || []).map(([c, name, x, y]) => ({type: 'Feature', properties: {name, c}, geometry: {type: 'Point', coordinates: [x, y]}}))}}
       },
       layers: L
     };
@@ -186,6 +198,7 @@
       <div class="gctl"><button class="ib" id="g-out" aria-label="Zoom out" title="Zoom out">−</button><label class="gzs" title="Zoom: drag, or use the arrow keys"><input type="range" id="g-zs" min="0" max="100" step="0.1" value="0" aria-label="Zoom level, in percent"><output id="g-zp" for="g-zs">0%</output></label><button class="ib" id="g-in" aria-label="Zoom in" title="Zoom in">+</button><button class="ib" id="g-eu" aria-label="Reset the view to Europe and Asia" title="Reset the view">⟲</button></div>
       <div class="gmsg hide" id="gmsg" role="status" aria-live="polite"></div></div>`;
     const wrap = $('#gwrap'), msgEl = $('#gmsg');
+    const Z_TOP = 16; // the zoom at 100% on the zoom slider
     let dead = false, msgT = 0, lastSel = null, hrg = null, intent = 0, fallback = false, tilesOK = false;
     const msg = (t, ms = 5000) => { msgEl.textContent = t; msgEl.classList.remove('hide'); clearTimeout(msgT); msgT = setTimeout(() => msgEl.classList.add('hide'), ms); };
 
@@ -253,36 +266,44 @@
     const kFor = (area) => (area < 0.0004 ? 4.8 : area < 0.002 ? 3.4 : area < 0.008 ? 2.3 : area < 0.03 ? 1.8 : area < 0.1 ? 1.4 : 1.1);
     function flyToCountry(name) { // frame the whole country beside the Key Card, close enough for its region lines to show
       const d = byN.get(name) || mkD.find((x) => x.n === name); if (!d) return;
-      if (d.fb && !MICRO[d.n]) { // worked out from the country's own size: the globe's cameraForBounds misjudges a country on the far side
-        let [[w, so], [e, n]] = d.fb; if (e < w) e += 360;
-        const lat = (so + n) / 2, lon = ((w + e) / 2 + 540) % 360 - 180;
-        const hw = Math.min(1.45, ((e - w) / 2 / R2D) * Math.cos(lat / R2D)), hh = Math.min(1.45, (n - so) / 2 / R2D); // half the width and height, in radians
-        const m = isMobile() ? 0.86 : 0.8, aw = wrap.clientWidth - padNow.left - padNow.right, ah = wrap.clientHeight - padNow.top - padNow.bottom;
-        const k = Math.min(aw * m / 2 / (R0 * Math.sin(Math.max(hw, 0.004))), ah * m / 2 / (R0 * Math.sin(Math.max(hh, 0.004))));
-        const zoom = Math.max(map.getMinZoom(), Math.min(11, zoomFor(Math.max(0.85, k), lat)));
-        const o = {center: [lon, lat], zoom, padding: padNow};
-        if (reduceMotion()) map.jumpTo(o); else map.flyTo(Object.assign(o, {duration: 1100, curve: 1.42, essential: true}));
-        return;
-      }
+      if (d.fb && !MICRO[d.n]) { const [[w, so], [e, n]] = d.fb; goTo(frameCam(w, so, e, n, 11)); return; }
       fly(d.ll[0], d.ll[1], d.area == null ? 4.8 : kFor(d.area), 900);
     }
     const home = () => fly(-GLOBE_HOME[0], -GLOBE_HOME[1], 1, 900);
 
     /* ----- zoom slider: 0% = the whole globe, 100% = street level. Dragging sets a target; one frame loop glides the
        camera towards it with jumpTo (no animation is restarted per tick), so the zoom follows the thumb without lag ----- */
-    const ZS = $('#g-zs'), ZP = $('#g-zp'), Z_TOP = 16;
+    const ZS = $('#g-zs'), ZP = $('#g-zp'); // Z_TOP (100%) is set with the other constants above
     const zLo = () => map.getMinZoom(), toPct = (z) => clamp(100 * (z - zLo()) / (Z_TOP - zLo()), 0, 100), toZoom = (p) => zLo() + (Z_TOP - zLo()) * p / 100;
-    let zTarget = null, zRaf = 0, zDrag = false, zOwn = false;
-    const zJump = (z) => { zOwn = true; map.jumpTo({zoom: z}); zOwn = false; };
+    let zTarget = null, zRaf = 0, zDrag = false, zOwn = false, zAnchor = null;
+    // what the slider zooms into: the search pin, else the highlighted regions or towns (a language, a region, a search),
+    // else the open country, else a single highlighted country; with none of these, the middle of the view
+    function focusPoint() {
+      if (pin) { const q = pin.getLngLat(); return [q.lng, q.lat]; }
+      const P = S.hp, RG = window.REGIONS, T = window.TOWNS, pts = [];
+      if (P && RG && T) { P.regions.forEach((id) => { const g = GEO.regionGeom(id); if (g) { const [[w, so], [e, n]] = d3.geoBounds(g); pts.push([w, so], [e, n]); } else pts.push([RG[id].x, RG[id].y]); }); P.towns.forEach((id) => pts.push([T.x[id], T.y[id]])); }
+      if (pts.length) { let w = 999, e = -999, so = 90, n = -90; pts.forEach(([x, y]) => { w = Math.min(w, x); e = Math.max(e, x); so = Math.min(so, y); n = Math.max(n, y); }); return [(w + e) / 2, (so + n) / 2]; }
+      const one = S.sel || (S.hl && S.hl.size === 1 ? [...S.hl][0] : null), d = one && (byN.get(one) || mkD.find((x) => x.n === one));
+      if (d && d.fb && !MICRO[d.n]) { let [[w, so], [e, n]] = d.fb; if (e < w) e += 360; return [((w + e) / 2 + 540) % 360 - 180, (so + n) / 2]; }
+      return d ? d.ll : null;
+    }
+    const zJump = (z) => {
+      zOwn = true;
+      if (zAnchor) { const c = map.getCenter(), dl = ((zAnchor[0] - c.lng + 540) % 360) - 180, f = Math.abs(dl) + Math.abs(zAnchor[1] - c.lat) < 1e-4 ? 1 : 0.38;
+        map.jumpTo({zoom: z, center: [c.lng + dl * f, c.lat + (zAnchor[1] - c.lat) * f]}); } // the selected place glides to the middle as it grows
+      else map.jumpTo({zoom: z});
+      zOwn = false;
+    };
     map.on('movestart', () => { if (!zOwn && zTarget != null) { zTarget = null; cancelAnimationFrame(zRaf); zRaf = 0; } }); // a flight, a drag or the wheel takes over from the slider
     const showPct = (p) => { ZS.value = p.toFixed(1); ZP.textContent = Math.round(p) + '%'; ZS.style.setProperty('--p', p.toFixed(1) + '%'); };
     const zStep = () => {
       zRaf = 0; if (zTarget == null) return;
       const z = map.getZoom(), d = zTarget - z;
-      if (Math.abs(d) < 0.004 || reduceMotion()) { zJump(zTarget); zTarget = null; return; }
+      const cc = map.getCenter(), far = zAnchor && Math.abs(((zAnchor[0] - cc.lng + 540) % 360) - 180) + Math.abs(zAnchor[1] - cc.lat) > 1e-4;
+      if ((Math.abs(d) < 0.004 && !far) || reduceMotion()) { zJump(zTarget); zTarget = null; return; }
       zJump(z + d * 0.38); zRaf = requestAnimationFrame(zStep); // ease out over a few frames
     };
-    ZS.addEventListener('input', () => { const p = +ZS.value; showPct(p); map.stop(); zTarget = toZoom(p); if (!zRaf) zRaf = requestAnimationFrame(zStep); });
+    ZS.addEventListener('input', () => { const p = +ZS.value; showPct(p); map.stop(); if (zTarget == null) zAnchor = focusPoint(); zTarget = toZoom(p); if (!zRaf) zRaf = requestAnimationFrame(zStep); });
       ZS.addEventListener('keydown', (e) => { // keys move in useful steps (the fine 0.1% step is for dragging)
       const st = {ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5, PageUp: 20, PageDown: -20, Home: -100, End: 100}[e.key]; if (st == null) return;
       e.preventDefault(); e.stopPropagation(); ZS.value = clamp(+ZS.value + st, 0, 100); ZS.dispatchEvent(new Event('input'));
@@ -479,21 +500,36 @@
       el.innerHTML = `<svg viewBox="0 0 27 41" aria-hidden="true"><path d="M13.5 0C6 0 0 5.9 0 13.3 0 23.3 13.5 41 13.5 41S27 23.3 27 13.3C27 5.9 21 0 13.5 0z" fill="#ea4335"/><path d="M13.5 1.2c6.8 0 12.3 5.4 12.3 12.1 0 8.5-10.4 22.9-12.3 25.5C11.6 36.2 1.2 21.8 1.2 13.3 1.2 6.6 6.7 1.2 13.5 1.2z" fill="none" stroke="#b31412" stroke-width="1"/><circle cx="13.5" cy="13.5" r="4.8" fill="#b31412"/></svg>${name ? `<span>${esc(name)}</span>` : ''}`;
       pin = new maplibregl.Marker({element: el, anchor: 'bottom'}).setLngLat(ll).addTo(map);
     };
-    const fitTo = (pts, maxZoom, ms) => { // frame points (lon, lat) in the space left by the Key Card; false if they straddle the date line
-      let w = 180, e = -180, so = 90, n = -90; pts.forEach(([x, y]) => { w = Math.min(w, x); e = Math.max(e, x); so = Math.min(so, y); n = Math.max(n, y); });
-      if (e - w > 180) return false;
-      const m = isMobile() ? 24 : 60; // breathing room round the frame
-      const pad = {top: m + padNow.top, bottom: m + padNow.bottom, left: m + padNow.left, right: m + padNow.right};
-      const cam = map.cameraForBounds([[w, so], [e, n]], {padding: pad, maxZoom});
-      if (!cam) return false;
+    // Framing. The camera is worked out from the box's own size, in the space the panels leave (padNow):
+    // the globe's cameraForBounds misjudges a box on the far side of the globe, so it is not used.
+    const pctZoom = (p) => map.getMinZoom() + (Z_TOP - map.getMinZoom()) * p / 100;
+    function frameCam(w, so, e, n, maxZoom, fill) {
+      if (e < w) e += 360; // across the date line
+      const lat = (so + n) / 2, lon = ((w + e) / 2 + 540) % 360 - 180;
+      const hw = Math.min(1.45, ((e - w) / 2 / R2D) * Math.cos(lat / R2D)), hh = Math.min(1.45, (n - so) / 2 / R2D); // half width and height, radians
+      const m = fill || (isMobile() ? 0.86 : 0.8), aw = wrap.clientWidth - padNow.left - padNow.right, ah = wrap.clientHeight - padNow.top - padNow.bottom;
+      const k = Math.min(aw * m / 2 / (R0 * Math.sin(Math.max(hw, 0.0003))), ah * m / 2 / (R0 * Math.sin(Math.max(hh, 0.0003))));
+      return {center: [lon, lat], zoom: Math.max(map.getMinZoom(), Math.min(maxZoom, zoomFor(Math.max(0.85, k), lat)))};
+    }
+    const easeIO = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    function goTo(cam, ms) { // one smooth flight: eased, its length grown with the distance and the change of zoom
       const o = {center: cam.center, zoom: cam.zoom, padding: padNow};
-      if (ms <= 0 || reduceMotion()) map.jumpTo(o); else map.flyTo(Object.assign(o, {duration: ms, curve: 1.42, essential: true}));
-      return true;
+      if (ms === 0 || reduceMotion()) { map.jumpTo(o); return; }
+      const c = map.getCenter(), d = d3.geoDistance([c.lng, c.lat], cam.center), dz = Math.abs(cam.zoom - map.getZoom());
+      map.flyTo(Object.assign(o, {duration: ms || clamp(900 + d * 700 + dz * 110, 1000, 2600), curve: 1.5, easing: easeIO, essential: true}));
+    }
+    const fitTo = (pts, maxZoom, ms, fill) => { // frame points (lon, lat) in the space left by the panels
+      let w = 180, e = -180, so = 90, n = -90; pts.forEach(([x, y]) => { w = Math.min(w, x); e = Math.max(e, x); so = Math.min(so, y); n = Math.max(n, y); });
+      if (e - w > 180) { // maybe across the date line: try again with the western longitudes moved east
+        let w2 = 540, e2 = -540; pts.forEach(([x]) => { const x2 = x < 0 ? x + 360 : x; w2 = Math.min(w2, x2); e2 = Math.max(e2, x2); });
+        if (e2 - w2 > 180) return false; w = w2; e = e2;
+      }
+      goTo(frameCam(w, so, e, n, maxZoom, fill), ms); return true;
     };
     function focusPlace(p) { // one place from the map search: its own outline if it has one (a town, a park), else close up on the spot
       focused = true; dropPin(p.ll, p.name);
-      const ok = p.ext && p.ext.length === 4 && fitTo([[p.ext[0], p.ext[1]], [p.ext[2], p.ext[3]]], Math.max(p.zoom, 13), 1600);
-      if (!ok) map.flyTo({center: p.ll, zoom: p.zoom, padding: padNow, duration: reduceMotion() ? 0 : 1600, curve: 1.42, essential: true});
+      const ok = p.ext && p.ext.length === 4 && fitTo([[p.ext[0], p.ext[1]], [p.ext[2], p.ext[3]]], Math.max(p.zoom, 13));
+      if (!ok) goTo({center: p.ll, zoom: p.zoom});
     }
     function focusOn(names, pl) { // turn and zoom so every match is in view: regions and towns when there are some, else countries
       const pts = [];
@@ -508,11 +544,12 @@
       if (pl && pl.towns.length === 1 && !pl.regions.length) { // one town: close up, with a pin
         const T = window.TOWNS, id = pl.towns[0], pop = T.p[id] || 0;
         dropPin([T.x[id], T.y[id]], T.n[id]);
-        map.flyTo({center: [T.x[id], T.y[id]], zoom: pop >= 1e6 ? 10.5 : pop >= 1e5 ? 11.5 : 13, padding: padNow, duration: reduceMotion() ? 0 : 1600, curve: 1.42, essential: true});
+        goTo({center: [T.x[id], T.y[id]], zoom: pop >= 1e6 ? 10.5 : pop >= 1e5 ? 11.5 : 13});
         return;
       }
       dropPin(null);
-      if (pts.length && fitTo(pts, pl.regions.length ? 9 : 11, 1300)) return; // several towns, or regions: framed by their outlines
+      if (pts.length && pl.regions.length && !pl.towns.length && fitTo(pts, pctZoom(40), undefined, 0.92)) return; // regions (a language's, or a region clicked): centred, at 40% zoom, or further out if they do not fit
+      if (pts.length && fitTo(pts, 11)) return; // several towns: framed by their outlines
       const all = pts.length ? pts : ds.map((d) => d.ll);
       const ctr = all.length === 1 ? all[0] : d3.geoCentroid({type: 'MultiPoint', coordinates: all});
       let th = 0; all.forEach((q) => { th = Math.max(th, d3.geoDistance(ctr, q)); });
@@ -521,7 +558,8 @@
       fly(ctr[0], ctr[1], k, 900);
     }
 
-    return {update, focusOn, focusPlace, home, fitCountry: flyToCountry, stat: STAT, map, destroy() {
+    const bias = () => { const z = map.getZoom(); if (z < 3) return null; const c = map.getCenter(); return [c.lng, c.lat, Math.min(14, z)]; }; // for the place search: what the map is looking at
+    return {update, focusOn, focusPlace, home, fitCountry: flyToCountry, bias, stat: STAT, map, destroy() {
       if (pin) pin.remove();
       dead = true; GEO.onFull.splice(GEO.onFull.indexOf(onFull), 1); if (ro) ro.disconnect();
       clearTimeout(msgT); clearTimeout(intent); hideTip(); map.remove(); if (window.__map === map) window.__map = null;
