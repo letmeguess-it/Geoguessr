@@ -317,12 +317,23 @@ const pick = (name, ev) => { if (ev && ev.shiftKey && S.sel && name && S.sel !==
 function refresh() { syncChrome(); if (VIEW && VIEW.update) VIEW.update(); syncURL(false); histTrack(); }
 function setView(v) {
   if (!VIEWS.some((x) => x[0] === v)) v = 'globe';
+  if (v !== S.view) clearGlobeState(); // the Key Card belongs to the Globe tab: another tab closes it and clears every selection
   S.view = v; S.landing = false;
   syncURL(true);
   mountView();
 }
+// close the Key Card and the comparison; clear the search, the clue shown, the highlights and the language picked
+function clearGlobeState() {
+  if (S.cmp) closeCompare();
+  hideTip(); LANG_SEL = {n: null, i: 0};
+  if (searchClear) searchClear();
+  S.hl = S.hw = S.why = S.hp = null; S.hlq = ''; S.q = '';
+  if (S.sel) { S.sel = null; renderCard(); }
+  HIST.length = 0; histCur = null; // Back starts afresh in the new tab
+}
 function mountView() {
   if (VIEW && VIEW.destroy) VIEW.destroy();
+  syncImmersive(); // the page's final layout before the globe is made, so the map starts at its real size
   const host = $('#view'); host.innerHTML = ''; hideTip();
   host.classList.toggle('fill', S.view === 'globe'); host.scrollTop = 0;
   $('#stage').classList.toggle('on-globe', S.view === 'globe');
@@ -1061,7 +1072,7 @@ function langHighlight(c, L) {
 let TIPS = [], lastPT = 'mouse';
 function twinsOf(c) { return TW.filter((t) => t.a === c || t.b === c).map((t) => ({o: t.a === c ? t.b : t.a, k: t.k, t: t.t})); }
 /* ---------- SEARCH LINE (Decode): type what you read, the globe lights up the countries it could be ---------- */
-let searchSet = null, searchReapply = null, searchShow = null, searchRegion = null;
+let searchSet = null, searchReapply = null, searchShow = null, searchRegion = null, searchClear = null;
 function mountSearch() {
   const inp = $('#sq'), xb = $('#sx'), ul = $('#ssug'), res = $('#sres'), cl = $('#scl');
   const EX = [['Kungsgatan', 'Swedish street word'], ['ß', 'German letter'], ['M25', 'route code'], ['.pl', 'country domain'], ['Tyrol', 'region'], ['Innsbruck', 'town'], ['Neustadt', 'a town name found in many places'], ['Rruga', 'Albanian street'],
@@ -1212,6 +1223,7 @@ function mountSearch() {
   }
   function setText(t) { if (t) loadPlaces(); shown = null; inp.value = t; closeSug(); apply(); }
   searchSet = setText;
+  searchClear = () => { shown = null; picked = null; inp.value = ''; xb.hidden = true; closeSug(); res.hidden = true; }; // quietly: no view change
   searchRegion = (id) => { // a state or province clicked on the map
     const r = window.REGIONS && window.REGIONS[id]; if (!r) return;
     const c = BYC.get(r.c) || (r.c === 'GB' ? BYC.get('UK') : null);

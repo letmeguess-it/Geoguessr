@@ -405,7 +405,8 @@
     }
     const selHasPlaces = () => !!S.sel && plD.regions.concat(plD.towns).some((d) => { const c = BYC.get(d.code); return c && c.n === S.sel; });
     function update() {
-      if (Math.abs(map.getCanvas().clientWidth - wrap.clientWidth) > 1 || Math.abs(map.getCanvas().clientHeight - wrap.clientHeight) > 1) { layout(); map.resize(); } // the page layout changed (glass mode on or off): resize before framing
+      const pr = map.getPixelRatio ? map.getPixelRatio() : (window.devicePixelRatio || 1), cv = map.getCanvas();
+      if (Math.abs(cv.width / pr - wrap.clientWidth) > 1.5 || Math.abs(cv.height / pr - wrap.clientHeight) > 1.5 || Math.abs(cv.clientWidth - wrap.clientWidth) > 1) { layout(); map.resize(); } // the drawing itself must match the container (else it stretches and clicks land wrong): resize before framing
       syncPad(450);
       paint();
       if (S.sel !== lastSel) { lastSel = S.sel; regFor = null; if (S.sel && !selHasPlaces()) flyToCountry(S.sel); }
