@@ -124,7 +124,8 @@ h1{font-family:var(--serif);font-weight:400;font-size:1.35rem;margin:0;letter-sp
 
 /* globe */
 .globewrap{position:absolute;inset:0}
-.gmap{position:absolute;inset:0;background:var(--surface)}
+.gmap{position:absolute;inset:0;background:transparent} /* round the globe: the living background (bgfx.js) shows through */
+.gbg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 .gmap .maplibregl-canvas{outline:none}
 .gpin{display:flex;flex-direction:column;align-items:center;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
 .gpin svg{width:27px;height:41px;order:2}
@@ -673,7 +674,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .rs-p{max-height:none;overflow:visible;padding:8px}
 .rs-pv{display:flex;gap:8px;align-items:flex-end}
 .rs-th{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;flex:1}
-.rs-th .fr{width:100%;max-width:120px;height:67px} /* 20% taller than before */
+.rs-th .fr{width:100%;max-width:150px;height:87px} /* 30% taller again: the drawings grow with it */
 .rs{cursor:default;padding:8px 8px 9px}
 .rs-th{cursor:help;border-radius:8px;padding:2px}
 .rs-th:hover .fr,.rs-th:focus-visible .fr{box-shadow:0 0 0 2px var(--s1)}
@@ -717,6 +718,8 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .kc-nb i{color:var(--muted)}
 .kc-nb .fl{width:16px;height:11px}
 .cmp-b{white-space:nowrap;font-size:.76rem;padding:6px 10px}
+/* the globe button and the Back button beside the zoom controls */
+.gctl .ib svg{width:17px;height:17px;display:block}
 @media (max-width: 430px){ .dchip{padding:4px 8px} .slab{display:none} }
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
@@ -759,6 +762,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 <script src="welcome.js?v=2026-12-02b"></script>
 <script src="capitals.js?v=2026-12-02a"></script>
 <script src="region_capitals.js?v=2026-12-02a"></script>
+<script src="bgfx.js?v=2026-12-02a"></script>
 <script src="geo_lite.js?v=2026-11-24a"></script>
 <script src="world.js?v=2026-11-24a"></script>
 <script src="clues.js?v=2026-11-24a"></script>
@@ -767,8 +771,8 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 <script src="globe.js?v=2026-11-24a"></script>
 <script src="maplibre-gl.js?v=5.24.1"></script>
 <script src="landcover.js?v=2026-12-01a"></script>
-<script src="map.js?v=2026-12-02r"></script>
+<script src="map.js?v=2026-12-02u"></script>
 <script src="refs.js?v=2026-11-30a"></script>
-<script src="app.js?v=2026-12-02v"></script>
+<script src="app.js?v=2026-12-02w"></script>
 </body>
 </html>

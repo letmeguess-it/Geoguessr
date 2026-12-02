@@ -224,7 +224,35 @@ function buildChrome() {
     <p><b>Practice</b> quizzes you on the clues: a pole, bollard, plate, road-line drawing or a language sample, and four countries to choose from (keys 1 to 4, Enter for the next one). Wrong options are look-alikes and neighbours. Questions you miss come back sooner; progress is saved in this browser only.</p>
     <p>Data: your Geoguessr learning sheet (${C.length} countries, snapshot ${esc(D.snapshot)}) and the Beginner, Amateur and Pro cheatsheets. Script and plate groupings are derived from those sheets. Borders: Natural Earth (public domain). Regions: Natural Earth and geoBoundaries (CC BY 4.0), brought up to the current provinces and matched to the sheet's region list. Towns: GeoNames (CC BY 4.0). Map: © OpenStreetMap contributors, tiles from OpenFreeMap (OpenMapTiles), drawn with MapLibre GL (BSD); place search beyond our town list by Photon (komoot) on OpenStreetMap data; land colours from the Köppen-Geiger climate map (Rubel et al. 2016, via kgcpy, BSD). Flags: country-flag-icons (MIT). Flags and clue drawings are simplified.</p>`;
 }
-// the ⟲ button: everything back as it was. The Key Card and comparison close, the search, the clue shown and the language highlight clear
+/* ---------- Back: one step at a time (a country, a state, a language, a clue shown, a comparison), camera included ---------- */
+const HIST = []; let histCur = null, histT = 0, restoring = false;
+const histKey = () => [S.view, S.sel || '', S.hp ? S.hp.regions.join(',') + '/' + S.hp.towns.join(',') : '', S.cmp ? S.cmp.join(',') : '', !$('#sq').value ? S.hlq || '' : ''].join('|');
+function histSnap() {
+  const res = $('#sres');
+  return {key: histKey(), view: S.view, sel: S.sel, hp: S.hp, hl: S.hl, hw: S.hw, why: S.why, hlq: S.hlq, cmp: S.cmp, q: $('#sq').value,
+    res: {h: res.hidden, html: res.innerHTML}, lang: Object.assign({}, LANG_SEL), cam: VIEW && VIEW.camera ? VIEW.camera() : null};
+}
+function histTrack() { // after the dust settles (several changes can make one step), keep the step we are leaving
+  if (restoring) return; clearTimeout(histT);
+  histT = setTimeout(() => {
+    if (restoring) return; const k = histKey(); if (histCur && k === histCur.key) return;
+    if (histCur) { HIST.push(histCur); if (HIST.length > 80) HIST.shift(); }
+    histCur = histSnap();
+  }, 0);
+}
+function goBack() {
+  const prev = HIST.pop(); if (!prev) { resetAll(); if (VIEW && VIEW.home) VIEW.home(); return; } // nothing to go back to: the whole globe
+  restoring = true; clearTimeout(histT); hideTip();
+  if (S.cmp && !prev.cmp) closeCompare();
+  if (prev.view !== S.view) { S.view = prev.view; mountView(); }
+  S.hp = prev.hp; S.hl = prev.hl; S.hw = prev.hw; S.why = prev.why; S.hlq = prev.hlq; S.q = prev.q;
+  $('#sq').value = prev.q; $('#sx').hidden = !prev.q; const res = $('#sres'); res.hidden = prev.res.h; res.innerHTML = prev.res.html;
+  LANG_SEL = Object.assign({}, prev.lang);
+  if (S.sel !== prev.sel) select(prev.sel); else { renderCard(); refresh(); }
+  if (prev.cam && VIEW && VIEW.flyCam) setTimeout(() => { VIEW.flyCam(prev.cam); }, 40); // after the country's own flight starts, so this wins
+  histCur = prev; setTimeout(() => { restoring = false; }, 60);
+}
+// the globe button: everything back as it was. The Key Card and comparison close, the search, the clue shown and the language highlight clear
 function resetAll() {
   if (S.cmp) closeCompare();
   LANG_SEL = {n: null, i: 0}; hideTip();
@@ -259,7 +287,7 @@ function select(name, opts = {}) {
 }
 // a click opens a country; Shift-click with a country already open compares the two side by side
 const pick = (name, ev) => { if (ev && ev.shiftKey && S.sel && name && S.sel !== name) { openCompare(S.sel, name); return; } select(name, {toggle: true}); };
-function refresh() { syncChrome(); if (VIEW && VIEW.update) VIEW.update(); syncURL(false); }
+function refresh() { syncChrome(); if (VIEW && VIEW.update) VIEW.update(); syncURL(false); histTrack(); }
 function setView(v) {
   if (!VIEWS.some((x) => x[0] === v)) v = 'globe';
   S.view = v; S.landing = false;
@@ -273,6 +301,7 @@ function mountView() {
   $('#stage').classList.toggle('on-globe', S.view === 'globe');
   setTimeout(showActiveTab, 0);
   VIEW = ({globe: mountGlobe, study: mountStudy, 'look-alikes': mountTwins, table: mountTable, practice: mountPractice}[S.view])(host);
+  if (S.view === 'globe' && window.BGFX) window.BGFX.attach($('#gwrap')); // pins, guesses and duels playing out round the globe
   renderCard();
   syncChrome();
   if (VIEW.update) VIEW.update();
@@ -472,14 +501,14 @@ const GEO = (() => {
 // the globe: the real map (map.js, MapLibre) where WebGL works, else the canvas globe below
 function mountGlobe(host) {
   if (window.mountMapGlobe) {
-    const X = {$, esc, GEO, C, BY, BYC, S, MICRO, LABEL_AT, GLOBE_HOME, MICRO_AREA, REGION_PX, CARD_W, CLUES, sideOf, level, pick, select, hideTip, showTip, openCountryData, isMobile, reduceMotion, clamp, immersive, freeSpace, resetAll, pickRegion: (id) => { if (searchRegion) searchRegion(id); },
+    const X = {$, esc, GEO, C, BY, BYC, S, MICRO, LABEL_AT, GLOBE_HOME, MICRO_AREA, REGION_PX, CARD_W, CLUES, sideOf, level, pick, select, hideTip, showTip, openCountryData, isMobile, reduceMotion, clamp, immersive, freeSpace, resetAll, goBack, onCam: (k) => { if (histCur && !restoring) histCur.cam = k; }, pickRegion: (id) => { if (searchRegion) searchRegion(id); },
       get seen() { return GLOBE_SEEN; }, set seen(v) { GLOBE_SEEN = v; }};
     try { const v = window.mountMapGlobe(host, X); if (v) return v; } catch (e) { console.warn('Map failed, using the canvas globe', e); } }
   return mountCanvasGlobe(host);
 }
 function mountCanvasGlobe(host) {
   host.innerHTML = `<div class="globewrap" id="gwrap"><canvas class="globe" id="globecv" role="img" aria-label="Globe. Drag to rotate and click a country to open its Key Card. The search line above the map gives keyboard access."></canvas>
-    <div class="gctl"><button class="ib" id="g-out" aria-label="Zoom out" title="Zoom out">−</button><label class="gzs" title="Zoom: drag, or use the arrow keys"><input type="range" id="g-zs" min="0" max="100" step="0.1" value="0" aria-label="Zoom level, in percent"><output id="g-zp" for="g-zs">0%</output></label><button class="ib" id="g-in" aria-label="Zoom in" title="Zoom in">+</button><button class="ib" id="g-eu" aria-label="Reset the view to Europe and Asia" title="Reset the view">⟲</button></div>
+    <div class="gctl"><button class="ib" id="g-globe" aria-label="Back to the whole globe" title="The whole globe"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.6" fill="none" stroke="currentColor" stroke-width="1.5"/><ellipse cx="10" cy="10" rx="3.4" ry="7.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2.6 7.4h14.8M2.6 12.6h14.8" stroke="currentColor" stroke-width="1.3"/></svg></button><button class="ib" id="g-out" aria-label="Zoom out" title="Zoom out">−</button><label class="gzs" title="Zoom: drag, or use the arrow keys"><input type="range" id="g-zs" min="0" max="100" step="0.1" value="0" aria-label="Zoom level, in percent"><output id="g-zp" for="g-zs">0%</output></label><button class="ib" id="g-in" aria-label="Zoom in" title="Zoom in">+</button><button class="ib" id="g-eu" aria-label="Back: undo the last step" title="Back (undo the last step)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 5 3.5 9.5 8 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9.5h7.5a4.5 4.5 0 0 1 0 9H9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></div>
     <div class="gmsg hide" id="gmsg" role="status" aria-live="polite"></div></div>`;
   const FG = window.FastGlobe;
   const wrap = $('#gwrap'), cv = $('#globecv'), sel3 = d3.select(cv), msgEl = $('#gmsg'), ctx = cv.getContext('2d');
@@ -744,7 +773,8 @@ function mountCanvasGlobe(host) {
   syncZoomUI = () => { if (kDrag || kTarget != null) return; const p = toPct(K); if (Math.abs(p - lastPct) > 0.05) showPct(p); }; // called after every frame
   $('#g-in').onclick = () => zoomBy(1.5);
   $('#g-out').onclick = () => zoomBy(1 / 1.5);
-  $('#g-eu').onclick = () => { resetAll(); home(); };
+  $('#g-eu').onclick = () => goBack();
+  $('#g-globe').onclick = () => { resetAll(); home(); };
 
   // hover and click: the canvas is one element, so the pointer is matched against what the last frame drew (topmost first)
   function setRegion(q) { if ((q && q.r) !== (hrg && hrg.r)) { hrg = q; schedule(); } else if (q) hrg = q; }
@@ -839,7 +869,8 @@ function mountCanvasGlobe(host) {
     const k = clamp((pts.length ? 1.15 : 0.76) / Math.sin(Math.min(th + pad, 1.45)), 1, pts.length ? (pl.regions.length ? 16 : 9) * Math.min(2, 380 / R0) : 4.4); // small screens can zoom further for the same picture
     fly(ctr[0], ctr[1], k, 800);
   }
-  return {update, focusOn, home, fitCountry: flyToCountry, stat: STAT, destroy() { dead = true; GEO.onFull.splice(GEO.onFull.indexOf(onFull), 1); if (ro) ro.disconnect(); if (mq.removeEventListener) mq.removeEventListener('change', onScheme); sel3.interrupt(); sel3.interrupt('shift'); clearTimeout(msgT); clearTimeout(settleT); if (raf) cancelAnimationFrame(raf); hideTip(); }};
+  const camera = () => ({rot: rot.slice(), k: K}), flyCam = (q) => { if (q && q.rot) fly(-q.rot[0], -q.rot[1], q.k, 700); };
+  return {update, focusOn, home, fitCountry: flyToCountry, camera, flyCam, stat: STAT, destroy() { dead = true; GEO.onFull.splice(GEO.onFull.indexOf(onFull), 1); if (ro) ro.disconnect(); if (mq.removeEventListener) mq.removeEventListener('change', onScheme); sel3.interrupt(); sel3.interrupt('shift'); clearTimeout(msgT); clearTimeout(settleT); if (raf) cancelAnimationFrame(raf); hideTip(); }};
 }
 
 /* ---------- TABLE ---------- */
@@ -1045,7 +1076,8 @@ function mountSearch() {
     if (document.activeElement !== inp) { closeSug(); return; }
     const q = inp.value.trim();
     const PLACE = new Set(['country', 'region', 'town']); // the search finds places; clue words, letters and codes are not suggested
-    sug = q ? CLUES.suggest(inp.value).filter((e) => PLACE.has(e.type)).concat(mapSug.q === q ? mapSug.items : mapWait === q ? [{type: 'wait', k: 'Searching the map…', m: '', cs: []}] : []) : []; act = -1; inp.removeAttribute('aria-activedescendant');
+    const onMap = mapSug.q === q ? mapSug.items : mapWait === q ? [{type: 'wait', k: 'Searching the map…', m: '', cs: []}] : [];
+    sug = q ? onMap.concat(CLUES.suggest(inp.value).filter((e) => PLACE.has(e.type))) : []; act = -1; inp.removeAttribute('aria-activedescendant'); // the map's places first
     ul.hidden = !sug.length; cl.hidden = !sug.length; inp.setAttribute('aria-expanded', String(!!sug.length));
     ul.innerHTML = sug.map((e, i) => { const cs = e.cs.map((x) => BYC.get(x)).filter(Boolean); return `<li role="option" id="so${i}" data-i="${i}" aria-selected="false"><span class="ty${e.type === 'map' || e.type === 'wait' ? ' ty-map' : ''}">${esc(e.type === 'try' ? 'Try' : e.type === 'map' || e.type === 'wait' ? 'Map' : (CLUES.TYPE_LABEL[e.type] || e.type))}</span><b class="k">${esc(e.k)}</b><span class="m">${esc(e.m || '')}</span><span class="fls">${cs.slice(0, 4).map(flag).join('')}${cs.length > 4 ? `<span class="more">+${cs.length - 4}</span>` : ''}</span></li>`; }).join('');
   }

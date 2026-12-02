@@ -105,8 +105,8 @@
           'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'},
         paint: {'text-color': '#202124', 'text-halo-color': 'rgba(255,255,255,.9)', 'text-halo-width': 1.6}},
       // the open country's states and provinces, named (and nothing else) while the country fills the view
-      {id: 'o-rname', type: 'symbol', source: 'rname', layout: {visibility: 'none', 'text-field': ['get', 't'], 'text-font': BOLD, 'text-size': Z(3, 10.5, 7, 13), 'text-transform': 'uppercase',
-          'text-letter-spacing': 0.06, 'text-max-width': 8, 'symbol-sort-key': ['get', 'o'], 'text-padding': 1, 'text-variable-anchor': ['center', 'top', 'bottom', 'left', 'right'], 'text-radial-offset': 0.4, 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'},
+      {id: 'o-rname', type: 'symbol', source: 'rname', layout: {visibility: 'none', 'text-field': ['get', 't'], 'text-font': BOLD, 'text-size': ['get', 'fs'], 'text-transform': 'uppercase', 'text-line-height': 1.1,
+          'text-letter-spacing': 0.04, 'text-max-width': ['get', 'mw'], 'symbol-sort-key': ['get', 'o'], 'text-padding': 0, 'text-allow-overlap': true, /* each name already fits inside its own border: show them all */ 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'},
         paint: {'text-color': '#3d3a4a', 'text-halo-color': 'rgba(255,255,255,.92)', 'text-halo-width': 1.6}},
       {id: 'b-country-name', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 4, maxzoom: 8, filter: cls('', ['country']),
         layout: {'text-field': NAME, 'text-font': BOLD, 'text-size': Z(4, 12.5, 7, 15), 'text-max-width': 7, 'symbol-sort-key': ['get', 'rank'], 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'},
@@ -205,7 +205,7 @@
     lcProtocol();
     const {$, esc, GEO, C, BY, BYC, S, MICRO, LABEL_AT, GLOBE_HOME, MICRO_AREA, REGION_PX, CARD_W, CLUES, sideOf, level, pick, select, hideTip, showTip, openCountryData, isMobile, reduceMotion, clamp, immersive, freeSpace} = X;
     host.innerHTML = `<div class="globewrap" id="gwrap"><div class="gmap" id="gmap" role="application" aria-label="Map. Drag to move, scroll or pinch to zoom, click a country to open its Key Card. The search line above the map gives keyboard access."></div>
-      <div class="gctl"><button class="ib" id="g-out" aria-label="Zoom out" title="Zoom out">−</button><label class="gzs" title="Zoom: drag, or use the arrow keys"><input type="range" id="g-zs" min="0" max="100" step="0.1" value="0" aria-label="Zoom level, in percent"><output id="g-zp" for="g-zs">0%</output></label><button class="ib" id="g-in" aria-label="Zoom in" title="Zoom in">+</button><button class="ib" id="g-eu" aria-label="Reset the view to Europe and Asia" title="Reset the view">⟲</button></div>
+      <div class="gctl"><button class="ib" id="g-globe" aria-label="Back to the whole globe" title="The whole globe"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.6" fill="none" stroke="currentColor" stroke-width="1.5"/><ellipse cx="10" cy="10" rx="3.4" ry="7.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2.6 7.4h14.8M2.6 12.6h14.8" stroke="currentColor" stroke-width="1.3"/></svg></button><button class="ib" id="g-out" aria-label="Zoom out" title="Zoom out">−</button><label class="gzs" title="Zoom: drag, or use the arrow keys"><input type="range" id="g-zs" min="0" max="100" step="0.1" value="0" aria-label="Zoom level, in percent"><output id="g-zp" for="g-zs">0%</output></label><button class="ib" id="g-in" aria-label="Zoom in" title="Zoom in">+</button><button class="ib" id="g-eu" aria-label="Back: undo the last step" title="Back (undo the last step)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 5 3.5 9.5 8 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9.5h7.5a4.5 4.5 0 0 1 0 9H9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></div>
       <div class="gmsg hide" id="gmsg" role="status" aria-live="polite"></div></div>`;
     const wrap = $('#gwrap'), msgEl = $('#gmsg');
     const Z_TOP = 16; // the zoom at 100% on the zoom slider
@@ -336,7 +336,8 @@
     map.once('load', () => showPct(toPct(map.getZoom())));
     $('#g-in').onclick = () => map.zoomIn({duration: 220});
     $('#g-out').onclick = () => map.zoomOut({duration: 220});
-    $('#g-eu').onclick = () => { if (X.resetAll) X.resetAll(); home(); }; // everything back as it was
+    $('#g-eu').onclick = () => { if (X.goBack) X.goBack(); }; // one step back
+    $('#g-globe').onclick = () => { if (X.resetAll) X.resetAll(); home(); }; // the whole globe, nothing open
 
     /* ----- searched regions and towns ----- */
     let plFor = null;
@@ -435,7 +436,8 @@
     };
     let moving = false;
     map.on('movestart', () => { moving = true; }); map.on('moveend', () => { moving = false; syncRegions(); syncCountryView(); queueNames(); });
-    map.on('move', () => queueNames()); map.on('zoomend', () => syncCountryView()); // (defined further down)
+    map.on('move', () => queueNames()); map.on('zoomend', () => { syncCountryView(); if (viewMode && Math.abs(map.getZoom() - rnZoom) > 0.15) fitStateNames(); }); // (defined further down)
+    map.on('moveend', () => { if (X.onCam) { const c = map.getCenter(); X.onCam({c: [c.lng, c.lat], z: map.getZoom()}); } }); // the Back button returns here
     map.on('dragstart', () => { hideTip(); setHover(null); setRegion(null); });
     map.on('mousemove', (e) => {
       if (moving && e.originalEvent.buttons) return;
@@ -491,7 +493,7 @@
 
     const onFull = () => { // the finest borders arrived: sharper country outlines, and the region shapes for search results
       if (dead || !styleReady) return;
-      regionGeo.clear(); regFor = null; plFor = undefined;
+      regionGeo.clear(); regFor = null; plFor = undefined; rnFor = null; viewMode = null; // the state names are rebuilt, now with their shapes to size them by
       const later = window.requestIdleCallback || ((f) => setTimeout(f, 30));
       later(() => { if (dead) return; map.getSource('cov').setData(covData()); paint(); });
     };
@@ -582,6 +584,23 @@
     // union territories and federal capital districts: not named in the country view (they sit over the states around them)
     var TERRITORIES = new Set(['IN-AN', 'IN-CH', 'IN-DH', 'IN-DL', 'IN-JK', 'IN-LA', 'IN-LD', 'IN-PY', 'US-DC', 'BR-DF', 'MX-CMX', 'AU-ACT', 'MY-14', 'MY-15', 'MY-16',
       'NG-FC', 'AR-C', 'PK-IS', 'RU-MOW', 'RU-SPE', 'CO-DC', 'PE-CAL']);
+    // each state's name sized and wrapped to its border's width on screen (recomputed when the zoom changes)
+    var rnFeats = [], rnZoom = -1;
+    function fitStateNames() {
+      if (!rnFeats.length || !map.getSource('rname')) return;
+      rnZoom = map.getZoom();
+      rnFeats.forEach((ft) => {
+        const p = ft.properties, b = p.bb; if (!b) return;
+        let w = b[0], e = b[2]; if (e < w) e += 360; const lat = ft.geometry.coordinates[1];
+        const a = map.project([w, lat]), c = map.project([e, lat]), n = map.project([ft.geometry.coordinates[0], b[3]]), so = map.project([ft.geometry.coordinates[0], b[1]]);
+        const pw = Math.abs(c.x - a.x) * 0.82, ph = Math.abs(so.y - n.y) * 0.82; // the border's width and height on screen, with a margin
+        const longest = Math.max(...p.t.toUpperCase().split(/\s+/).map((x) => x.length)), words = p.t.split(/\s+/).length;
+        let fs = Math.min(13, pw / (longest * 0.74)); // its longest word fits across
+        fs = Math.min(fs, ph / (Math.min(words, 4) * 1.25)); // and its lines fit top to bottom
+        p.fs = Math.round(Math.max(7, fs) * 10) / 10; p.mw = Math.max(2, pw / p.fs / 0.74 / 1.1); // wrap at the border's width (in ems)
+      });
+      map.getSource('rname').setData({type: 'FeatureCollection', features: rnFeats});
+    }
     var BASE_LABELS = ['b-water-name', 'b-road-name', 'b-village', 'b-town', 'b-city', 'b-state-name', 'b-country-name', 'o-cname'];
     function syncCountryView() {
       if (!map.getLayer('o-rname')) return;
@@ -591,12 +610,13 @@
         rnFor = S.sel; const code = d.c.code === 'UK' ? 'GB' : d.c.code, caps = new Set(capNames), f = [];
         const capTxt = capNames.join(' | ').toLowerCase();
         RG.forEach((r, i) => {
-          if (r.c !== code || TERRITORIES.has(r.i)) return;
+          if (r.c !== code) return;
           const t = r.n.replace(/ \(.*\)$/, ''); if (caps.has(t) || capTxt.includes(t.toLowerCase())) return; // Delhi under New Delhi: named once
-          const g = GEO.regionGeom(i); f.push({type: 'Feature', properties: {t, a: g ? d3.geoArea(g) : 0}, geometry: {type: 'Point', coordinates: [r.x, r.y]}});
+          const g = GEO.regionGeom(i), bb = g ? d3.geoBounds(g) : null;
+          f.push({type: 'Feature', properties: {t, a: g ? d3.geoArea(g) : 0, bb: bb ? [bb[0][0], bb[0][1], bb[1][0], bb[1][1]] : null, fs: 11, mw: 8}, geometry: {type: 'Point', coordinates: [r.x, r.y]}});
         });
         f.sort((x, y) => y.properties.a - x.properties.a).forEach((x, o) => { x.properties.o = o; }); // the biggest states are placed first, so every state keeps its name
-        map.getSource('rname').setData({type: 'FeatureCollection', features: f});
+        rnFeats = f; fitStateNames();
       }
       if (on === viewMode) return; viewMode = on;
       BASE_LABELS.forEach((id) => { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'none' : 'visible'); });
@@ -663,7 +683,9 @@
     }
 
     const bias = () => { const z = map.getZoom(); if (z < 3) return null; const c = map.getCenter(); return [c.lng, c.lat, Math.min(14, z)]; }; // for the place search: what the map is looking at
-    return {update, focusOn, focusPlace, home, fitCountry: flyToCountry, bias, stat: STAT, map, destroy() {
+    const camera = () => { const c = map.getCenter(); return {c: [c.lng, c.lat], z: map.getZoom()}; };
+    const flyCam = (k) => { if (k && k.c) goTo({center: k.c, zoom: k.z}); };
+    return {update, focusOn, focusPlace, home, fitCountry: flyToCountry, bias, camera, flyCam, stat: STAT, map, destroy() {
       if (pin) pin.remove();
       dead = true; GEO.onFull.splice(GEO.onFull.indexOf(onFull), 1); if (ro) ro.disconnect();
       clearTimeout(msgT); clearTimeout(intent); hideTip(); map.remove(); if (window.__map === map) window.__map = null;
