@@ -212,7 +212,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .kc-dom{color:var(--muted);font-weight:500;margin-left:-3px}
 .pill{display:inline-flex;align-items:center;gap:5px;padding:1px 9px 1px 6px;border-radius:999px;border:1px solid var(--line-2);font-size:.74rem;white-space:nowrap;background:var(--surface-2);cursor:help}
 .pill svg{width:22px;height:14px}
-.kc-b{padding:8px 10px 10px;display:flex;flex-direction:column;gap:5px;flex:0 1 auto;min-height:0;overflow:auto}
+.kc-b{position:relative;padding:8px 10px 10px;display:flex;flex-direction:column;gap:5px;flex:0 1 auto;min-height:0;overflow:auto}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .t{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:5px 6px 6px;display:flex;flex-direction:column;gap:3px;min-width:0;cursor:help}
@@ -231,21 +231,50 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .houses{font-size:.74rem;color:var(--text-2);line-height:1.35;cursor:help}
 .houses b{color:var(--muted);font-weight:600;font-size:.62rem;letter-spacing:.07em;text-transform:uppercase;margin-right:4px}
 .twl{display:flex;flex-direction:column;gap:1px;margin-top:2px}
-.rd{display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:6px}
-.rr{position:relative;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
-.rr[open]{border-color:var(--s1);z-index:6}
-.rr[open] .rk{color:var(--text)}
-.rk{display:flex;align-items:center;gap:6px;padding:4px 8px;cursor:pointer;list-style:none;user-select:none;font-size:.62rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);border-radius:8px}
-.rk::-webkit-details-marker{display:none}
-.rk:hover,.rk:focus-visible{color:var(--text);background:var(--surface-2)}
-.rk .rl{flex:1}
-.rv{width:12px;height:12px;flex:none;transition:transform .15s}
-.rr[open] .rv{transform:rotate(180deg)}
-.chs{position:absolute;left:-1px;right:-1px;top:calc(100% + 4px);display:flex;flex-wrap:wrap;align-content:flex-start;gap:3px 4px;min-width:0;max-height:9.5rem;overflow-y:auto;overscroll-behavior:contain;padding:8px;background:var(--surface);border:1px solid var(--line-2);border-radius:10px;box-shadow:var(--shadow);scrollbar-width:thin;animation:rrIn .12s ease}
-.rr.up .chs{top:auto;bottom:calc(100% + 4px)}
-@keyframes rrIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
-.rr.up .chs{animation-name:rrUp}
-@keyframes rrUp{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+/* tile header: the clue's name | a short description, on one line */
+.th{display:flex;align-items:baseline;min-width:0;white-space:nowrap}
+.th .tk{flex:none}
+.tsep{flex:none;margin:0 5px;color:var(--line-2);font-size:.7rem}
+.tds{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:.7rem;font-weight:600;color:var(--text)}
+/* Language tile: the welcome line, then the language (a dropdown when the country has several) */
+.lgt{gap:4px}
+.lg-s{font-size:.9rem;font-weight:700;line-height:1.25;color:var(--text);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;flex:1;min-height:30px;align-content:center}
+.lgt .lg-n{font-size:.74rem;font-weight:500;color:var(--text-2)}
+.dd>summary{list-style:none;cursor:pointer;user-select:none}
+.dd>summary::-webkit-details-marker{display:none}
+.lg-b{display:inline-flex;align-items:center;gap:5px;max-width:100%;border:1px solid var(--line-2);background:var(--surface);border-radius:7px;padding:1px 4px 1px 7px}
+.lg-b:hover,.lg-b:focus-visible,.lg[open] .lg-b{border-color:var(--s1)}
+.lg-b .lg-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lg-c,.dd .rn{flex:none;font-size:.62rem;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text-2);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:0 6px;line-height:1.5}
+.rv{width:12px;height:12px;flex:none;color:var(--muted);transition:transform .15s}
+.dd[open] .rv{transform:rotate(180deg)}
+/* the floating list: lines up with the card's edges and covers what is below it */
+.dd-p{position:absolute;left:10px;right:10px;margin-top:4px;z-index:6;background:var(--surface);border:1px solid var(--line-2);border-radius:10px;box-shadow:var(--shadow);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;cursor:default;animation:ddIn .12s ease}
+@keyframes ddIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+.lg-p{max-height:17rem;padding:4px;display:flex;flex-direction:column;gap:1px}
+.lg-o{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;border:0;background:none;border-radius:7px;padding:5px 8px;cursor:pointer;color:var(--text);font:inherit}
+.lg-o b{font-size:.84rem;font-weight:700;line-height:1.25}
+.lg-o span{font-size:.7rem;font-weight:500;color:var(--muted)}
+.lg-o:hover,.lg-o:focus-visible{background:var(--surface-2)}
+.lg-o[aria-selected="true"]{background:color-mix(in srgb,var(--s1) 10%,var(--surface))}
+.lg-o[aria-selected="true"] span{color:var(--text-2)}
+/* Visible text clues: one row; opens Streets, Roads, Regions and Signs together */
+.vt-b{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:9px;background:var(--surface);padding:6px 8px}
+.vt-b:hover,.vt-b:focus-visible,.vt[open] .vt-b{border-color:var(--s1)}
+.vt-t{flex:none;font-size:.62rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--text)}
+.vt-c{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.7rem;color:var(--muted)}
+.vt-p{max-height:19rem;padding:4px 10px 10px}
+.vt-g{padding-top:7px}
+.vt-g+.vt-g{border-top:1px solid var(--line);margin-top:7px}
+.vt-h{display:flex;align-items:center;gap:6px;margin-bottom:5px;font-size:.62rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.chs{display:flex;flex-wrap:wrap;gap:3px 4px;min-width:0}
+/* the Language tooltip carries the letters that used to have their own row */
+.tlet{margin-top:7px;padding-top:6px;border-top:1px solid var(--line)}
+.tlet-k{font-size:.62rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.tlet-l{display:flex;flex-wrap:wrap;gap:3px}
+.tlet-l span{min-width:20px;text-align:center;border:1px solid var(--line);background:var(--surface-2);border-radius:5px;padding:0 4px;font-size:.84rem;line-height:1.5}
+.tlet-l span.gv{font-weight:800;border-color:var(--line-2);background:var(--surface)}
+.tlet-n{margin-top:4px;font-size:.68rem;color:var(--muted)}
 .wd{border:1px solid var(--line);background:var(--surface-2);border-radius:6px;padding:0 6px;font-size:.74rem;line-height:1.55;color:var(--text);cursor:help;white-space:nowrap}
 .wd.lt{font-size:.82rem;min-width:22px;text-align:center;padding:0 4px}
 .wd.gv{font-weight:700;border-color:var(--line-2);background:var(--surface)}
@@ -277,7 +306,6 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .plab{fill:var(--text);font-weight:700;pointer-events:none;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--surface);stroke-width:3.5px;stroke-linejoin:round}
 .wd[data-q]{cursor:pointer;transition:border-color .12s,background .12s}
 .wd[data-q]:hover,.wd[data-q]:focus-visible{border-color:var(--s1);background:color-mix(in srgb,var(--s1) 10%,var(--surface))}
-.rk .rn{font-weight:600;letter-spacing:0;font-variant-numeric:tabular-nums;color:var(--text-2);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:0 6px;line-height:1.5}
 .lab.wk{opacity:.6}
 /* suggestions open beside the sidebar, over the map, so the views and filters under the search line stay visible */
 .sug{position:absolute;left:calc(100% + 20px);right:auto;width:min(460px,calc(100vw - 310px));top:-1px;margin:0;padding:4px;list-style:none;background:var(--pop);border:1px solid var(--line-2);border-radius:12px;box-shadow:var(--shadow);z-index:30;max-height:min(560px,calc(100dvh - 140px));overflow:auto}
@@ -613,6 +641,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 <script src="render.js?v=2026-11-30a"></script>
 <script src="flags.js?v=2026-11-24a"></script>
 <script src="data.js?v=2026-11-30b"></script>
+<script src="welcome.js?v=2026-12-02a"></script>
 <script src="geo_lite.js?v=2026-11-24a"></script>
 <script src="world.js?v=2026-11-24a"></script>
 <script src="clues.js?v=2026-11-24a"></script>
@@ -621,8 +650,8 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 <script src="globe.js?v=2026-11-24a"></script>
 <script src="maplibre-gl.js?v=5.24.1"></script>
 <script src="landcover.js?v=2026-12-01a"></script>
-<script src="map.js?v=2026-12-01g"></script>
+<script src="map.js?v=2026-12-02a"></script>
 <script src="refs.js?v=2026-11-30a"></script>
-<script src="app.js?v=2026-12-01g"></script>
+<script src="app.js?v=2026-12-02a"></script>
 </body>
 </html>

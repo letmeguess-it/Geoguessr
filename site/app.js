@@ -588,7 +588,7 @@ function mountCanvasGlobe(host) {
     // searched regions and towns
     for (const d of plD.regions) {
       d.p = null;
-      if (d.sh) { const p = new Path2D(); if (FG.shapePath(UT, VU, F, d.sh, p, d3path)) { d.p = p; ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fill(p, 'evenodd'); strokeWith(COL.text, 1.7, 1, () => FG.arcLines(UT, VU, F, d.sh.border, ctx, 0)); } }
+      if (d.sh) { const p = new Path2D(); if (FG.shapePath(UT, VU, F, d.sh, p, d3path)) { d.p = p; if (S.hp && S.hp.lang) { ctx.fillStyle = COL.s1; ctx.globalAlpha = 0.38; } else ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fill(p, 'evenodd'); ctx.globalAlpha = 1; strokeWith(COL.text, 1.7, 1, () => FG.arcLines(UT, VU, F, d.sh.border, ctx, 0)); } }
       else if (d3.geoDistance(d.ll, ctr) < 1.5) { const q = proj(d.ll); if (q) { const p = new Path2D(); p.arc(q[0], q[1], 4.5, 0, 2 * Math.PI); d.p = p; ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fill(p); ctx.strokeStyle = COL.text; ctx.lineWidth = 1.7; ctx.stroke(p); } }
     }
     for (const d of plD.towns) {
@@ -887,13 +887,30 @@ function mountTwins(host) {
 }
 
 /* ---------- KEY CARD ---------- */
-function rrClose(except) { document.querySelectorAll('#card details.rr[open]').forEach((d) => { if (d !== except) d.open = false; }); }
-function rrPlace(d) { // a dropdown opens downwards over the rows below it, or upwards when the card has no room left below
-  const box = d.closest('.kc-b'), list = d.querySelector('.chs'); if (!box || !list) return;
-  d.classList.remove('up'); const b = box.getBoundingClientRect(), r = d.getBoundingClientRect();
-  if (r.bottom + 4 + list.offsetHeight > b.bottom && r.top - b.top > b.bottom - r.bottom) d.classList.add('up');
+// Key Card dropdowns (the language list and Visible text clues): one open at a time, floating over what is below.
+// When a list reaches past the end of the card, the card grows to fit it (up to the height of the map, then it scrolls).
+function ddClose(except) { document.querySelectorAll('#card details.dd[open]').forEach((d) => { if (d !== except) d.open = false; }); }
+function ddFit(kb) {
+  if (!kb) return; kb.style.paddingBottom = '';
+  const d = kb.querySelector('details.dd[open]'), p = d && d.querySelector('.dd-p'); if (!p) return;
+  let end = 0; [...kb.children].forEach((x) => { end = Math.max(end, x.getBoundingClientRect().bottom); });
+  const over = p.getBoundingClientRect().bottom + 10 - end;
+  if (over > 0) kb.style.paddingBottom = (10 + over) + 'px';
 }
-document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#card details.rr')) rrClose(); });
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#card details.dd')) ddClose(); });
+// the Language tile's dropdown: picking a language lights up the states and regions where it is spoken
+let LANG_SEL = {n: null, i: 0};
+function langHighlight(c, L) {
+  const toks = L && L[2] ? L[2].split(' ') : [];
+  if (!toks.length) { if (S.hp && S.hp.lang) { S.hp = null; refresh(); } return; }
+  const apply = () => {
+    const RG = window.REGIONS; if (!RG || !window.TOWNS) return false;
+    if (S.sel !== c.n) return true; // the card moved on while the map files loaded
+    const ids = []; toks.forEach((t) => RG.forEach((r, i) => { if ((t.includes('-') ? r.i === t : r.n === t && r.i.slice(0, 2) === c.code) && !ids.includes(i)) ids.push(i); }));
+    S.hp = ids.length ? {regions: ids, towns: [], lang: c.n} : null; refresh(); return true;
+  };
+  if (!apply()) { loadPlaces(); let n = 0; const iv = setInterval(() => { if (apply() || ++n > 60) clearInterval(iv); }, 250); }
+}
 let TIPS = [], lastPT = 'mouse';
 function twinsOf(c) { return TW.filter((t) => t.a === c || t.b === c).map((t) => ({o: t.a === c ? t.b : t.a, k: t.k, t: t.t})); }
 /* ---------- SEARCH LINE (Decode): type what you read, the globe lights up the countries it could be ---------- */
@@ -1380,6 +1397,7 @@ function renderCard() {
   const el = $('#card'), c = S.sel ? BY.get(S.sel) : null;
   el.classList.toggle('open', !!c); el.inert = !c; el.setAttribute('aria-hidden', String(!c));
   $('#stage').classList.toggle('shrink', !!c && S.view !== 'globe');
+  if (S.hp && S.hp.lang && (!c || S.hp.lang !== c.n)) S.hp = null; // a language's regions belong to its own country
   if (!c) { hideTip(); return; } // keep the content so it can slide out
   TIPS = [];
   const ti = (html) => { TIPS.push(html); return TIPS.length - 1; };
@@ -1394,9 +1412,8 @@ function renderCard() {
 
   const pi = c.plate ? c.plate.indexOf(':') : -1;
   const ptag = pi > 0 ? c.plate.slice(0, pi).trim() : '', pdesc = pi > 0 ? c.plate.slice(pi + 1).trim() : (c.plate || '');
-  const plate = c.ps ? `<div class="t" tabindex="0" data-ti="${ti(tp(`Number plate · ${cat('plate').label}`, `${ptag ? ptag + ': ' : ''}${pdesc}`, draw('plate', c.ps)))}"><span class="tk">Plate</span><div class="art">${draw('plate', c.ps)}</div><div class="tl"><b>${esc(cat('plate').label)}</b></div></div>` : txtTile('Plate', `Number plate${ptag ? ' · ' + ptag.toLowerCase() : ''}`, pdesc, ptag ? ptag.toLowerCase() : '');
+  const plate = c.ps ? `<div class="t" tabindex="0" data-ti="${ti(tp(`Number plate · ${cat('plate').label}`, `${ptag ? ptag + ': ' : ''}${pdesc}`, draw('plate', c.ps)))}"><div class="th"><span class="tk">Plate</span><span class="tsep" aria-hidden="true">|</span><span class="tds">${esc(cat('plate').label)}</span></div><div class="art">${draw('plate', c.ps)}</div></div>` : txtTile('Plate', `Number plate${ptag ? ' · ' + ptag.toLowerCase() : ''}`, pdesc, ptag ? ptag.toLowerCase() : '');
   const sc = cat('script');
-  const lang = c.lang ? `<div class="t" tabindex="0" data-ti="${ti(tp(`${c.lang} · ${sc.label}`, strip(c, c.note) || 'Look for these letters and words on signs.'))}"><span class="tk">Language</span><div class="sample">${esc(c.script)}</div><div class="tl"><b>${esc(c.lang)}</b><span>${esc(sc.label)}</span></div></div>` : na('Language');
   const pole = c.po ? `<div class="t" tabindex="0" data-ti="${ti(tp(`Utility pole · ${cat('pole').label}`, strip(c, c.pot || c.pos), draw('pole', c.po)))}"><span class="tk">Poles</span><div class="art">${draw('pole', c.po)}</div><div class="tl"><b>${esc(cat('pole').label)}</b></div></div>` : txtTile('Poles', 'Utility poles', strip(c, c.pot || c.pos));
   const boll = c.bo ? `<div class="t" tabindex="0" data-ti="${ti(tp(`Bollard · ${cat('boll').label}`, strip(c, c.bot || c.bos), draw('bollard', c.bo)))}"><span class="tk">Bollards</span><div class="art">${draw('bollard', c.bo)}</div><div class="tl"><b>${esc(cat('boll').label)}</b></div></div>` : txtTile('Bollards', 'Bollards', strip(c, c.bot || c.bos));
   const rc = cat('road'), wc = cat('warn');
@@ -1417,15 +1434,26 @@ function renderCard() {
   const CLICK = ' Click to search it on the globe.';
   const q = (t) => ` role="button" data-q="${esc(t)}"`;
   const wd = (w, cls) => `<span class="wd${cls || ''}" tabindex="0"${q(w.k)} data-ti="${ti(tp(w.k, [cap1(w.m), also(w.cs)].filter(Boolean).join(' ') + CLICK))}">${esc(w.k)}</span>`;
-  // each row is a dropdown: closed, the card stays short; open, its list floats over the rows below and scrolls up and down. One is open at a time.
-  const rr = (label, inner, n) => (inner ? `<details class="rr" data-rr="${label}"><summary class="rk"><span class="rl">${label}</span><span class="rn">${n}</span><svg class="rv" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="chs">${inner}</div></details>` : '');
-  const letters = K.letters.map((ch) => { const cs = CLUES.CH.get(ch) || []; return `<span class="wd lt${cs.length <= 3 ? ' gv' : ''}" tabindex="0"${q(ch)} data-ti="${ti(tp(ch, (cs.length <= 3 ? `Giveaway letter: only ${cs.length === 1 ? c.short : 'in ' + where(cs.concat(c.code)).concat(c.short).filter((v, i, a) => a.indexOf(v) === i).join(', ')}.` : also(cs)) + CLICK))}">${esc(ch)}</span>`; }).join('');
   const regs = K.regions.map((r) => { const [a, b] = r.split(' / '); return `<span class="wd rg" tabindex="0"${q(a)} data-ti="${ti(tp(a, (b ? b + '.' : '') + ' Click to find it on the globe.'))}">${esc(a)}</span>`; }).join('');
   const pf = (w) => `<span class="wd pf" tabindex="0"${q(w.k)} data-ti="${ti(tp(w.k, [cap1(w.m), also(w.cs)].join(' ') + CLICK))}">${esc(w.k)}</span>`;
   const roads = K.route.map((w) => wd(w)).join('') + K.prefix.map(pf).join('');
   const streets = K.street.map((w) => wd(w)).join('');
   const signs = K.sign.map((w) => wd(w)).join('');
-  const reads = [rr('Streets', streets, K.street.length), rr('Roads', roads, K.route.length + K.prefix.length), rr('Letters', letters, K.letters.length), rr('Regions', regs, K.regions.length), rr('Signs', signs, K.sign.length)].join('');
+  // Language: "Welcome to <country>" in each official language; the letters to look for live in its tooltip
+  const WL = (window.WELCOME || {})[c.n] || [];
+  if (LANG_SEL.n !== c.n) LANG_SEL = {n: c.n, i: 0};
+  const L0 = WL[LANG_SEL.i] || WL[0];
+  const letTip = K.letters.length ? `<div class="tlet"><div class="tlet-k">Letters to look for</div><div class="tlet-l">${K.letters.map((ch) => { const cs = CLUES.CH.get(ch) || []; return `<span class="${cs.length <= 3 ? 'gv' : ''}">${esc(ch)}</span>`; }).join('')}</div>${K.letters.some((ch) => (CLUES.CH.get(ch) || []).length <= 3) ? '<div class="tlet-n">Bold: a giveaway, only used here or in two or three countries.</div>' : ''}</div>` : '';
+  const langTip = `${tp(`${c.lang} · ${sc.label}`, strip(c, c.note) || 'Look for these letters and words on signs.')}${c.script ? `<div class="tp"><b>On signs:</b> ${esc(c.script)}</div>` : ''}${letTip}`;
+  const chev = '<svg class="rv" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const lgOpt = (L, i) => `<button type="button" class="lg-o" role="option" data-lgi="${i}" aria-selected="${L === L0}"><b dir="auto">${esc(L[1])}</b><span>${esc(L[0])}${L[3] ? ` · ${esc(L[3])}` : L[2] ? '' : ' · nationwide'}</span></button>`;
+  const lang = !c.lang ? na('Language') : `<div class="t lgt" tabindex="0" data-ti="${ti(langTip)}"><div class="th"><span class="tk">Language</span><span class="tsep" aria-hidden="true">|</span><span class="tds">${esc(sc.label)}</span></div>
+      <div class="lg-s" dir="auto">${esc(L0 ? L0[1] : c.script)}</div>
+      ${WL.length > 1 ? `<details class="dd lg"><summary class="lg-b" aria-label="Language: ${esc(L0[0])}. ${WL.length} languages, pick one to light up where it is spoken"><span class="lg-n">${esc(L0[0])}</span><span class="lg-c">${WL.length}</span>${chev}</summary><div class="dd-p lg-p" role="listbox" aria-label="Languages of ${esc(c.short)}">${WL.map(lgOpt).join('')}</div></details>` : `<div class="lg-n">${esc(L0 ? L0[0] : c.lang)}</div>`}</div>`;
+  // Visible text clues: Streets, Roads, Regions and Signs behind one button; the list floats over the rest of the card
+  const groups = [['Streets', streets, K.street.length], ['Roads', roads, K.route.length + K.prefix.length], ['Regions', regs, K.regions.length], ['Signs', signs, K.sign.length]].filter((g) => g[1]);
+  const nVT = groups.reduce((a, g) => a + g[2], 0);
+  const reads = groups.length ? `<details class="dd vt"><summary class="vt-b"><span class="vt-t">Visible text clues</span><span class="vt-c">${groups.map((g) => esc(g[0])).join(' · ')}</span><span class="rn">${nVT}</span>${chev}</summary><div class="dd-p vt-p">${groups.map((g) => `<div class="vt-g"><div class="vt-h">${g[0]}<span class="rn">${g[2]}</span></div><div class="chs">${g[1]}</div></div>`).join('')}</div></details>` : '';
 
   el.innerHTML = `<div class="kc-h"><div class="kc-flag" role="img" aria-label="Flag of ${esc(c.short)}">${c.flag}</div><span class="kc-name">${esc(c.short)}</span><span class="kc-dom">${esc(c.dom)}</span>
       <span class="pill" tabindex="0" data-ti="${ti(tp(dl, 'Calling code ' + c.call))}">${carSvg(c.side === 'L')}${c.side === 'L' ? 'Left' : 'Right'}</span><span class="sp"></span>
@@ -1434,11 +1462,17 @@ function renderCard() {
     <div class="kc-p" id="kcp-p" role="tabpanel" aria-labelledby="kct-p" hidden>${refsHTML(c)}</div>
     <div class="kc-r" id="kcp-r" role="tabpanel" aria-labelledby="kct-r" hidden>${routePane(c)}</div>
     <div class="kc-b" id="kcp-c" role="tabpanel" aria-labelledby="kct-c"><div class="g2">${plate}${lang}</div><div class="g3">${pole}${boll}${road}</div>
-      ${reads ? `<div class="rd">${reads}</div>` : ''}
+      ${reads}
       <div class="meta"><span class="chip" tabindex="0" data-ti="${ti(tp('Calling code', 'Phone numbers from abroad start with ' + c.call + '.'))}">☎ ${esc(c.call)}</span>${camChip}</div>${houses}${twins}</div>`;
   el.scrollTop = 0;
-  el.querySelectorAll('details.rr').forEach((d) => d.addEventListener('toggle', () => { hideTip(); if (d.open) { rrClose(d); rrPlace(d); } }));
-  const kb = el.querySelector('.kc-b'); if (kb) kb.addEventListener('scroll', () => { const d = kb.querySelector('details.rr[open]'); if (d) rrPlace(d); }, {passive: true});
+  const kb = el.querySelector('.kc-b');
+  el.querySelectorAll('details.dd').forEach((d) => d.addEventListener('toggle', () => { hideTip(); if (d.open) ddClose(d); ddFit(kb); }));
+  el.querySelectorAll('.lg-o').forEach((b) => b.addEventListener('click', () => {
+    const i = +b.dataset.lgi, L = WL[i]; LANG_SEL = {n: c.n, i};
+    el.querySelector('.lg-s').textContent = L[1]; el.querySelector('.lg-b .lg-n').textContent = L[0];
+    el.querySelectorAll('.lg-o').forEach((o) => o.setAttribute('aria-selected', String(o === b)));
+    ddClose(); langHighlight(c, L);
+  }));
   const setTab = (t) => {
     CARD_TAB = t;
     el.querySelectorAll('.kc-tab').forEach((b) => { const on = b.dataset.tab === t; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
@@ -1467,7 +1501,7 @@ function renderCard() {
 }
 (() => { // one delegated tooltip handler for the whole card
   const card = $('#card');
-  const tipEl = (e) => e.target.closest && e.target.closest('[data-ti]');
+  const tipEl = (e) => { if (!e.target.closest) return null; const t = e.target.closest('[data-ti]'), d = e.target.closest('details.dd'); return t && !(d && t.contains(d)) ? t : null; };
   card.addEventListener('pointerdown', (e) => { lastPT = e.pointerType; });
   card.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; const t = tipEl(e); if (t) showTipFor(t, TIPS[t.dataset.ti]); });
   card.addEventListener('pointerout', (e) => { if (e.pointerType !== 'mouse') return; const t = tipEl(e); if (t && !t.contains(e.relatedTarget)) hideTip(); });
@@ -1738,7 +1772,7 @@ window.addEventListener('hashchange', onNav);
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if (!about.hidden) { about.hidden = true; return; }
-    if (document.querySelector('#card details.rr[open]')) { rrClose(); return; } // Esc closes an open dropdown first, then the Key Card
+    if (document.querySelector('#card details.dd[open]')) { ddClose(); return; } // Esc closes an open dropdown first, then the Key Card
     if (S.cmp) { closeCompare(); return; }
     if (S.landing) { S.landing = false; syncChrome(); syncURL(true); return; }
     if (S.sel) select(null); return;

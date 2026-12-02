@@ -76,7 +76,7 @@
       {id: 'o-hover-line', type: 'line', source: 'cov', filter: ['==', ['get', 'n'], ''], layout: {'line-join': 'round'}, paint: {'line-color': P.ink, 'line-width': 1.8, 'line-opacity': 0.85}},
       {id: 'o-sel-halo', type: 'line', source: 'cov', filter: ['==', ['get', 'n'], ''], layout: {'line-join': 'round'}, paint: {'line-color': '#ffffff', 'line-width': Z(2, 5, 10, 6.5), 'line-opacity': 0.8}},
       {id: 'o-sel-line', type: 'line', source: 'cov', filter: ['==', ['get', 'n'], ''], layout: {'line-join': 'round'}, paint: {'line-color': P.ink, 'line-width': Z(2, 2.6, 10, 3.4)}},
-      {id: 'o-pl-fill', type: 'fill', source: 'pl', filter: ['==', ['geometry-type'], 'Polygon'], paint: {'fill-color': '#ffffff', 'fill-opacity': 0.5}},
+      {id: 'o-pl-fill', type: 'fill', source: 'pl', filter: ['==', ['geometry-type'], 'Polygon'], paint: {'fill-color': ['case', ['get', 'lang'], '#2a78d6', '#ffffff'], 'fill-opacity': ['case', ['get', 'lang'], 0.38, 0.5]}}, // a language's regions are tinted
       {id: 'o-pl-line', type: 'line', source: 'pl', filter: ['==', ['geometry-type'], 'Polygon'], layout: {'line-join': 'round'}, paint: {'line-color': P.ink, 'line-width': 1.7}},
       {id: 'o-micro', type: 'circle', source: 'micro', filter: ['any', ['==', ['get', 'g'], 0], ['<', ['zoom'], 4.6]],
         paint: {'circle-radius': 4, 'circle-color': '#ffffff', 'circle-stroke-color': '#5f6368', 'circle-stroke-width': 1.6,
@@ -272,7 +272,7 @@
       const feats = [], labs = [], named = new Set();
       plD.regions.forEach((d, i) => {
         const g = regionPoly(d.id);
-        feats.push({type: 'Feature', properties: {kind: 'region', i}, geometry: g || {type: 'Point', coordinates: d.ll}});
+        feats.push({type: 'Feature', properties: {kind: 'region', i, lang: !!(S.hp && S.hp.lang)}, geometry: g || {type: 'Point', coordinates: d.ll}});
         if (!g) feats.push({type: 'Feature', properties: {kind: 'town', i: -1, pop: 0}, geometry: {type: 'Point', coordinates: d.ll}});
         labs.push({type: 'Feature', properties: {name: d.name, kind: 'region', k: i}, geometry: {type: 'Point', coordinates: d.ll}}); named.add(d.name);
       });
