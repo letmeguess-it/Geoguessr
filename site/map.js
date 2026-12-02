@@ -80,7 +80,7 @@
       {id: 'o-pl-line', type: 'line', source: 'pl', filter: ['==', ['geometry-type'], 'Polygon'], layout: {'line-join': 'round', visibility: 'none'}, paint: {'line-color': P.ink, 'line-width': 1.7}},
       {id: 'o-micro', type: 'circle', source: 'micro', filter: ['any', ['==', ['get', 'g'], 0], ['<', ['zoom'], 4.6]],
         paint: {'circle-radius': 4, 'circle-color': '#ffffff', 'circle-stroke-color': '#5f6368', 'circle-stroke-width': 1.6,
-          'circle-opacity': LV, 'circle-stroke-opacity': LV}},
+          'circle-opacity': ['step', ['zoom'], 0, 4, LV], 'circle-stroke-opacity': ['step', ['zoom'], 0, 4, LV]}}, // hidden at globe zoom; still hover- and clickable
       // labels of the base map
       {id: 'b-water-name', type: 'symbol', source: 'omt', 'source-layer': 'water_name', filter: ['==', ['geometry-type'], 'Point'],
         layout: {'text-field': NAME, 'text-font': ITAL, 'text-size': Z(1, 10, 6, 13), 'text-max-width': 6, 'text-letter-spacing': 0.08, 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'}, paint: {'text-color': P.waterText, 'text-halo-color': 'rgba(255,255,255,.6)', 'text-halo-width': 1}},
@@ -98,8 +98,18 @@
         paint: {'text-color': ['case', ['==', ['get', 'capital'], 2], P.ink, P.text], 'text-halo-color': P.halo, 'text-halo-width': ['case', ['==', ['get', 'capital'], 2], 2, 1.6]}},
       {id: 'b-state-name', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 4, maxzoom: 8, filter: cls('', ['state', 'province']),
         layout: {'text-field': NAME, 'text-font': REG, 'text-size': Z(4, 9.5, 8, 11.5), 'text-transform': 'uppercase', 'text-letter-spacing': 0.1, 'text-max-width': 8, 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'}, paint: {'text-color': '#8a8299', 'text-halo-color': P.halo, 'text-halo-width': 1.2}},
-      {id: 'b-country-name', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 0, maxzoom: 8, filter: cls('', ['country']), // every country named, from the globe view up
-        layout: {'text-field': NAME, 'text-font': BOLD, 'text-size': Z(0, 9, 1.5, 10, 4, 12.5, 7, 15), 'text-max-width': 7, 'symbol-sort-key': ['get', 'rank'], 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'},
+      // every country's name at globe zoom: our own layer (o-cname, below) shows only the names that sit fully inside the globe's
+      // circle, so none spill past its edge; from zoom 4 the map's own names take over
+      {id: 'o-cname', type: 'symbol', source: 'cname', maxzoom: 4,
+        layout: {'text-field': ['get', 't'], 'text-font': BOLD, 'text-size': Z(0, 9.5, 3, 11.5), 'text-max-width': 7, 'symbol-sort-key': ['get', 'o'], 'text-padding': 3,
+          'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'},
+        paint: {'text-color': '#202124', 'text-halo-color': 'rgba(255,255,255,.9)', 'text-halo-width': 1.6}},
+      // the open country's states and provinces, named (and nothing else) while the country fills the view
+      {id: 'o-rname', type: 'symbol', source: 'rname', layout: {visibility: 'none', 'text-field': ['get', 't'], 'text-font': BOLD, 'text-size': Z(3, 10.5, 7, 13), 'text-transform': 'uppercase',
+          'text-letter-spacing': 0.06, 'text-max-width': 8, 'symbol-sort-key': ['get', 'o'], 'text-padding': 2, 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'},
+        paint: {'text-color': '#3d3a4a', 'text-halo-color': 'rgba(255,255,255,.92)', 'text-halo-width': 1.6}},
+      {id: 'b-country-name', type: 'symbol', source: 'omt', 'source-layer': 'place', minzoom: 4, maxzoom: 8, filter: cls('', ['country']),
+        layout: {'text-field': NAME, 'text-font': BOLD, 'text-size': Z(4, 12.5, 7, 15), 'text-max-width': 7, 'symbol-sort-key': ['get', 'rank'], 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport'},
         paint: {'text-color': '#202124', 'text-halo-color': 'rgba(255,255,255,.9)', 'text-halo-width': 1.6}},
       // the capital of the open country, and of a state or province picked (a language, a region clue, a search): a ringed
       // dot and the name larger, bolder and darker than every other name. Placed first, so the map's own label for it gives way
@@ -125,7 +135,7 @@
         omt: {type: 'vector', url: TILES, attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'},
         lc: {type: 'raster', tiles: ['lc://{z}/{x}/{y}'], tileSize: 512, maxzoom: 3, attribution: 'Land colours: Köppen-Geiger climate map, Rubel et al. 2016'},
         cov: gj(), base: gj(), micro: gj(), reg: gj(), hreg: gj(), pl: gj(), pllab: gj(),
-        cap: gj()
+        cap: gj(), cname: gj(), rname: gj()
       },
       layers: L
     };
@@ -221,6 +231,12 @@
     const baseData = () => ({type: 'FeatureCollection', features: GEO.world().filter((f) => !BY.has(f.n)).map((f) => { const g = shapeGeo(GEO.WT, GEO.baseShape(f.i), GEO.WT.TOP); return g ? {type: 'Feature', id: f.i, properties: {n: f.n}, geometry: g} : null; }).filter(Boolean)});
     const microData = () => ({type: 'FeatureCollection', features: mkD.map((d, i) => ({type: 'Feature', id: i, properties: {n: d.n, s: sideOf(d.c), g: d.geom ? 1 : 0}, geometry: {type: 'Point', coordinates: d.ll}}))});
     const COV = covData(), BASE = baseData(), MICROS = microData();
+    // every country's name and label spot (ours and the rest of the world), biggest first (they win when names collide)
+    const NAMES = (() => {
+      const out = setD.map((d) => ({t: d.c.short, ll: d.ll, a: d.tot || d.area || 0}));
+      GEO.world().filter((f) => !BY.has(f.n)).forEach((f) => { const sh = GEO.baseShape(f.i); if (!sh || !sh.rings.length) return; const i = GEO.info(GEO.WT, GEO.baseGeoms(f.i), sh); out.push({t: f.n, ll: i.ll, a: i.tot || 0}); });
+      return out.sort((a, b) => b.a - a.a);
+    })();
     const STAT = {ms: [], last: 0, build: performance.now() - T0};
 
     /* ----- the map ----- */
@@ -270,7 +286,7 @@
         const [[w, so], [e, n]] = d.fb, cap = capOf(d.n);
         let cam = frameCam(w, so, e, n, 11, isMobile() ? 0.9 : 0.96, true); // north and south borders at the page's edges
         if (cap && !inView(cap, cam)) cam = frameCam(w, so, e, n, 11); // the capital would be out of view: the whole country, as before
-        goTo(cam); return;
+        selZoom = cam.zoom; viewMode = null; goTo(cam); return;
       }
       fly(d.ll[0], d.ll[1], d.area == null ? 4.8 : kFor(d.area), 900);
     }
@@ -373,7 +389,7 @@
     }
     function paint() {
       if (!styleReady) return;
-      syncCaps();
+      syncCaps(); syncCountryView(); queueNames();
       if (S.hp !== plFor) buildPlaces();
       setD.forEach((d) => map.setFeatureState({source: 'cov', id: covId.get(d.n)}, {lv: level(d.c)}));
       mkD.forEach((d) => map.setFeatureState({source: 'micro', id: mkId.get(d.n)}, {lv: level(d.c)}));
@@ -418,7 +434,8 @@
       const q = GEO.regionAt(d.n, ll); return q ? Object.assign({c: d.c.code}, q) : null;
     };
     let moving = false;
-    map.on('movestart', () => { moving = true; }); map.on('moveend', () => { moving = false; syncRegions(); });
+    map.on('movestart', () => { moving = true; }); map.on('moveend', () => { moving = false; syncRegions(); syncCountryView(); queueNames(); });
+    map.on('move', () => queueNames()); map.on('zoomend', () => syncCountryView()); // (defined further down)
     map.on('dragstart', () => { hideTip(); setHover(null); setRegion(null); });
     map.on('mousemove', (e) => {
       if (moving && e.originalEvent.buttons) return;
@@ -440,6 +457,10 @@
     map.on('click', (e) => {
       const h = hitAt(e.point);
       if (!h) { if (S.sel) { hideTip(); select(null); } return; } // a click on the open sea or off the globe closes the Key Card
+      if (h.k === 'set' && !e.originalEvent.shiftKey && window.REGIONS && h.d.nreg > 1 && (h.d.n === S.sel || map.getZoom() >= 5)) { // a state or province
+        const q = GEO.regionAt(h.d.n, [e.lngLat.lng, e.lngLat.lat]);
+        if (q && X.pickRegion) { hideTip(); X.pickRegion(q.r); if (h.d.n !== S.sel) select(h.d.n); return; } // the state first, so opening the country does not fly to the whole country
+      }
       if (h.k === 'mk' || h.k === 'set') pick(h.d.c.n, e.originalEvent);
       else if (h.k === 'pl') { const c = BYC.get(h.d.code); if (c) pick(c.n, e.originalEvent); }
       else { hideTip(); msg(`${h.d.n} isn't one of the ${C.length} countries on the sheet.`); }
@@ -499,7 +520,7 @@
     X.seen = true;
 
     let focused = false; // true while the map is zoomed to fit search results
-    let pin = null; // the red pin on a searched place
+    var pin = null; // the red pin on a searched place (var: read by handlers that can run before this line)
     const dropPin = (ll, name) => {
       if (pin) { pin.remove(); pin = null; }
       if (!ll) return;
@@ -533,9 +554,46 @@
       if (S.sel) { const c = (window.CAPITALS || []).find((x) => x[0] === S.sel); if (c) add(c[1], [c[2], c[3]], true); }
       if (S.hp && S.hp.regions.length && S.hp.regions.length <= 12) S.hp.regions.forEach((id) => { const c = (window.REGION_CAPITALS || {})[id]; if (c && !f.some((x) => x.properties.name === c[0])) add(c[0], [c[1], c[2]], false); });
       const key = JSON.stringify(f.map((x) => x.properties.name)); if (key === capKey) return; capKey = key;
+      capNames = f.map((x) => x.properties.name); rnFor = null;
       map.getSource('cap').setData({type: 'FeatureCollection', features: f});
+      const not = ['!', ['in', NAME, ['literal', capNames]]]; // the map's own label for a capital we draw gives way: each name once
+      if (map.getLayer('b-city')) map.setFilter('b-city', ['all', cls('', ['city']), not]);
+      if (map.getLayer('b-town')) map.setFilter('b-town', ['all', cls('', ['town']), not]);
     }
-    let capKey = '';
+    var capKey = '';
+    var capNames = [];
+    /* ----- country names at globe zoom: only those whose whole label sits inside the globe's circle ----- */
+    var cnRaf = 0, cnKey = ''; // var: the map's first move events can arrive before this point runs
+    function syncCountryNames() {
+      cnRaf = 0; if (!map.getSource('cname')) return;
+      const z = map.getZoom(); if (z >= 4) { if (cnKey !== '-') { cnKey = '-'; map.getSource('cname').setData(EMPTY); } return; }
+      const c = map.getCenter(), cp = map.project(c), Rp = pxPerRad(), keep = [];
+      NAMES.forEach((q, o) => {
+        if (d3.geoDistance([c.lng, c.lat], q.ll) > 1.45) return; // round the back, or right at the edge
+        const p = map.project(q.ll), lines = q.t.length > 12 && q.t.includes(' ') ? 2 : 1, w = Math.min(q.t.length, lines > 1 ? Math.ceil(q.t.length / 2) + 1 : 99) * 3.7 + 3, h = lines * 7 + 3;
+        if (Math.hypot(Math.abs(p.x - cp.x) + w, Math.abs(p.y - cp.y) + h) <= Rp - 4) keep.push(o);
+      });
+      const key = keep.join(','); if (key === cnKey) return; cnKey = key;
+      map.getSource('cname').setData({type: 'FeatureCollection', features: keep.map((o) => ({type: 'Feature', properties: {t: NAMES[o].t, o}, geometry: {type: 'Point', coordinates: NAMES[o].ll}}))});
+    }
+    function queueNames() { if (!cnRaf) cnRaf = requestAnimationFrame(syncCountryNames); }
+    /* ----- the open country fills the view: only its states' and provinces' names (and its capital) ----- */
+    var selZoom = 0, rnFor = null, viewMode = null;
+    var BASE_LABELS = ['b-water-name', 'b-road-name', 'b-village', 'b-town', 'b-city', 'b-state-name', 'b-country-name', 'o-cname'];
+    function syncCountryView() {
+      if (!map.getLayer('o-rname')) return;
+      const d = S.sel && byN.get(S.sel), RG = window.REGIONS;
+      const on = !!(d && d.nreg > 1 && RG && !(S.hp && (S.hp.regions.length || S.hp.towns.length)) && !pin && map.getZoom() < selZoom + 1.6);
+      if (on && rnFor !== S.sel) {
+        rnFor = S.sel; const code = d.c.code === 'UK' ? 'GB' : d.c.code, caps = new Set(capNames), f = [];
+        const capTxt = capNames.join(' | ').toLowerCase();
+        RG.forEach((r, i) => { if (r.c !== code) return; const t = r.n.replace(/ \(.*\)$/, ''); if (caps.has(t) || capTxt.includes(t.toLowerCase())) return; /* Delhi under New Delhi: named once */ f.push({type: 'Feature', properties: {t, o: f.length}, geometry: {type: 'Point', coordinates: [r.x, r.y]}}); });
+        map.getSource('rname').setData({type: 'FeatureCollection', features: f});
+      }
+      if (on === viewMode) return; viewMode = on;
+      BASE_LABELS.forEach((id) => { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'none' : 'visible'); });
+      map.setLayoutProperty('o-rname', 'visibility', on ? 'visible' : 'none');
+    }
     const easeIO = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
     function goTo(cam, ms) { // one smooth flight: eased, its length grown with the distance and the change of zoom
       const o = {center: cam.center, zoom: cam.zoom, padding: padNow};
@@ -573,6 +631,10 @@
         return;
       }
       dropPin(null);
+      if (pts.length && pl.click && pl.regions.length === 1) { // a state or province clicked on the map: centred at 50%, or further out so all of it fits
+        let w = 999, e = -999, so = 90, n = -90; pts.forEach(([x, y]) => { w = Math.min(w, x); e = Math.max(e, x); so = Math.min(so, y); n = Math.max(n, y); });
+        goTo(frameCam(w, so, e, n, pctZoom(50), 0.9)); return;
+      }
       if (pts.length && pl.regions.length && !pl.towns.length) { // regions (a language's, a region clue, a search): centred, at 70% if small, 40% if big
         let w = 999, e = -999, so = 90, n = -90; pts.forEach(([x, y]) => { w = Math.min(w, x); e = Math.max(e, x); so = Math.min(so, y); n = Math.max(n, y); });
         if (e - w > 180) { w = 999; e = -999; pts.forEach(([x]) => { const x2 = x < 0 ? x + 360 : x; w = Math.min(w, x2); e = Math.max(e, x2); }); }

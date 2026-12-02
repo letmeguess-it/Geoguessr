@@ -472,7 +472,7 @@ const GEO = (() => {
 // the globe: the real map (map.js, MapLibre) where WebGL works, else the canvas globe below
 function mountGlobe(host) {
   if (window.mountMapGlobe) {
-    const X = {$, esc, GEO, C, BY, BYC, S, MICRO, LABEL_AT, GLOBE_HOME, MICRO_AREA, REGION_PX, CARD_W, CLUES, sideOf, level, pick, select, hideTip, showTip, openCountryData, isMobile, reduceMotion, clamp, immersive, freeSpace, resetAll,
+    const X = {$, esc, GEO, C, BY, BYC, S, MICRO, LABEL_AT, GLOBE_HOME, MICRO_AREA, REGION_PX, CARD_W, CLUES, sideOf, level, pick, select, hideTip, showTip, openCountryData, isMobile, reduceMotion, clamp, immersive, freeSpace, resetAll, pickRegion: (id) => { if (searchRegion) searchRegion(id); },
       get seen() { return GLOBE_SEEN; }, set seen(v) { GLOBE_SEEN = v; }};
     try { const v = window.mountMapGlobe(host, X); if (v) return v; } catch (e) { console.warn('Map failed, using the canvas globe', e); } }
   return mountCanvasGlobe(host);
@@ -969,7 +969,7 @@ function langHighlight(c, L) {
 let TIPS = [], lastPT = 'mouse';
 function twinsOf(c) { return TW.filter((t) => t.a === c || t.b === c).map((t) => ({o: t.a === c ? t.b : t.a, k: t.k, t: t.t})); }
 /* ---------- SEARCH LINE (Decode): type what you read, the globe lights up the countries it could be ---------- */
-let searchSet = null, searchReapply = null, searchShow = null;
+let searchSet = null, searchReapply = null, searchShow = null, searchRegion = null;
 function mountSearch() {
   const inp = $('#sq'), xb = $('#sx'), ul = $('#ssug'), res = $('#sres'), cl = $('#scl');
   const EX = [['Kungsgatan', 'Swedish street word'], ['ß', 'German letter'], ['M25', 'route code'], ['.pl', 'country domain'], ['Tyrol', 'region'], ['Innsbruck', 'town'], ['Neustadt', 'a town name found in many places'], ['Rruga', 'Albanian street'],
@@ -1069,9 +1069,9 @@ function mountSearch() {
     const nk = CLUES.fold(e.k), x = CLUES.suggest(e.k, 30).find((y) => y.place && CLUES.fold(y.k) === nk && (!e.cs.length || y.cs[0] === e.cs[0]));
     return x ? x.place : null;
   }
-  function showPick(pl, fly) {
+  function showPick(pl, fly, click) {
     const c = BYC.get(pl.code);
-    S.hp = {regions: pl.kind === 'region' ? [pl.id] : [], towns: pl.kind === 'town' ? [pl.id] : []};
+    S.hp = {regions: pl.kind === 'region' ? [pl.id] : [], towns: pl.kind === 'town' ? [pl.id] : [], click: !!click};
     if (c) { S.hl = new Set([c.n]); S.hw = null; }
     res.hidden = false; res.innerHTML = `${c ? `<span class="fls"><button data-n="${esc(c.n)}" aria-label="Open ${esc(c.short)}" title="Open the ${esc(c.short)} Key Card">${flag(c)}</button></span>` : ''}<span class="nt">${esc(pl.name)} · ${pl.kind === 'region' ? 'region of ' : ''}${esc(pl.sub)}</span>`;
     refresh();
@@ -1102,6 +1102,13 @@ function mountSearch() {
   }
   function setText(t) { if (t) loadPlaces(); shown = null; inp.value = t; closeSug(); apply(); }
   searchSet = setText;
+  searchRegion = (id) => { // a state or province clicked on the map
+    const r = window.REGIONS && window.REGIONS[id]; if (!r) return;
+    const c = BYC.get(r.c) || (r.c === 'GB' ? BYC.get('UK') : null);
+    loadPlaces(); picked = null; shown = null; inp.value = ''; closeSug(); xb.hidden = true; S.q = '';
+    showPick({kind: 'region', id, name: r.n.replace(/ \(.*\)$/, ''), sub: c ? c.short : '', code: c ? c.code : r.c}, true, true);
+    res.innerHTML += '<button class="ib sclr" data-clr="1" aria-label="Clear the state" title="Clear">✕</button>';
+  };
   searchShow = (t) => { loadPlaces(); picked = null; shown = t; inp.value = ''; closeSug(); apply(false, t); }; // a Key Card clue: the globe only
   searchReapply = () => { // runs once the region and town files have arrived
     if (!inp.value) { if (shown != null) apply(true); else if (document.activeElement === inp && inp.value) drawSug(); return; }
@@ -1513,8 +1520,10 @@ function renderCard() {
   const letters = K.letters.map((ch) => { const cs = CLUES.CH.get(ch) || []; return `<span class="wd lt${cs.length <= 3 ? ' gv' : ''}" tabindex="0"${q(ch)} data-ti="${ti(tp(ch, (cs.length <= 3 ? `Giveaway letter: only ${cs.length === 1 ? c.short : 'in ' + where(cs.concat(c.code)).concat(c.short).filter((v, i, a) => a.indexOf(v) === i).join(', ')}.` : also(cs)) + CLICK))}">${esc(ch)}</span>`; }).join('');
   // Roadside clues: Poles, Bollards and Road lines in one sub-panel (no scrolling); closed, it shows the three drawings small
   const chevR = '<svg class="rv" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const thumbs = [['Poles', c.po && draw('pole', c.po)], ['Bollards', c.bo && draw('bollard', c.bo)], ['Road lines', c.ro && draw('road', c.ro)]].filter((x) => x[1]);
-  const roadside = `<details class="dd rs"><summary class="vt-b"><span class="vt-r"><span class="vt-t">Roadside clues</span><span class="vt-c">Poles · Bollards · Road lines</span>${chevR}</span>${thumbs.length ? `<span class="rs-pv">${thumbs.map(([k, a]) => `<span class="rs-th" title="${k}"><span class="fr">${a}</span><i>${k}</i></span>`).join('')}</span>` : ''}</summary><div class="dd-p rs-p"><div class="g3 rows">${pole}${boll}${road}</div></div></details>`;
+  const thumbs = [['Poles', c.po && draw('pole', c.po), pole], ['Bollards', c.bo && draw('bollard', c.bo), boll], ['Road lines', c.ro && draw('road', c.ro), road]].filter((x) => x[1]);
+  // hovering a drawing shows its description (the same tooltip the full tile had); nothing opens on a click
+  const tipFor = (html) => { const m = html.match(/data-ti="(\d+)"/); return m ? m[1] : null; };
+  const roadside = thumbs.length ? `<div class="vt-b rs"><span class="vt-r"><span class="vt-t">Roadside clues</span><span class="vt-c">Poles · Bollards · Road lines</span></span><span class="rs-pv">${thumbs.map(([k, a, tile]) => { const t = tipFor(tile); return `<span class="rs-th" tabindex="0"${t != null ? ` data-ti="${t}"` : ''}><span class="fr">${a}</span><i>${k}</i></span>`; }).join('')}</span></div>` : `<div class="g3 rows">${pole}${boll}${road}</div>`;
   // Language: "Welcome to <country>" in each official language; the letters to look for live in its tooltip
   const WL = (window.WELCOME || {})[c.n] || [];
   if (LANG_SEL.n !== c.n) LANG_SEL = {n: c.n, i: 0};
@@ -1538,15 +1547,16 @@ function renderCard() {
   const preview = pvL || pvW ? `<span class="vt-pv">${pvL}${pvL && pvW ? '<i class="pv-s" aria-hidden="true"></i>' : ''}${pvW}</span>` : '';
   const reads = groups.length ? `<details class="dd vt"><summary class="vt-b"><span class="vt-r"><span class="vt-t">Visible text clues</span><span class="vt-c">${groups.map((g) => esc(g[0])).join(' · ')}</span><span class="rn">${nVT}</span>${chev}</span>${preview}</summary><div class="dd-p vt-p">${groups.map((g) => `<div class="vt-g"><div class="vt-h">${g[0]}<span class="rn">${g[2]}</span></div><div class="chs">${g[1]}</div></div>`).join('')}</div></details>` : '';
 
-  el.innerHTML = `<div class="kc-h"><div class="kc-flag" role="img" aria-label="Flag of ${esc(c.short)}">${c.flag}</div><span class="kc-name">${esc(c.short)}</span><span class="kc-dom">${esc(c.dom)}</span>
-      <span class="pill" tabindex="0" data-ti="${ti(tp(dl, 'Calling code ' + c.call))}">${carSvg(c.side === 'L')}${c.side === 'L' ? 'Left' : 'Right'}</span><span class="sp"></span>
+  el.innerHTML = `<div class="kc-h"><div class="kc-flag" role="img" aria-label="Flag of ${esc(c.short)}">${c.flag}</div>
+      <div class="kc-id"><div class="kc-l1"><span class="kc-name" title="${esc(c.short)}">${esc(c.short)}</span><span class="kc-dom">${esc(c.dom)}</span></div>
+      <div class="kc-l2"><span class="pill" tabindex="0" data-ti="${ti(tp(dl))}">${carSvg(c.side === 'L')}${c.side === 'L' ? 'Left' : 'Right'}</span><span class="pill call" tabindex="0" data-ti="${ti(tp('Calling code', 'Phone numbers from abroad start with ' + c.call + '.'))}">☎ ${esc(c.call)}</span></div></div><span class="sp"></span>
       <button class="ib" data-a="cmp" aria-label="Compare ${esc(c.short)} side by side with a look-alike" title="Compare side by side (Shift-click another country)">⇄</button><button class="ib" data-a="prev" aria-label="Previous country" title="Previous">‹</button><button class="ib" data-a="next" aria-label="Next country" title="Next">›</button><button class="ib" data-a="close" aria-label="Close Key Card" title="Close (Esc)">✕</button></div>
     <div class="kc-tabs" role="tablist" aria-label="Key Card sections"><button class="kc-tab" role="tab" data-tab="clues" id="kct-c" aria-controls="kcp-c">Clues</button><button class="kc-tab" role="tab" data-tab="routes" id="kct-r" aria-controls="kcp-r">Routes</button><button class="kc-tab" role="tab" data-tab="photos" id="kct-p" aria-controls="kcp-p">Photos</button></div>
     <div class="kc-p" id="kcp-p" role="tabpanel" aria-labelledby="kct-p" hidden>${refsHTML(c)}</div>
     <div class="kc-r" id="kcp-r" role="tabpanel" aria-labelledby="kct-r" hidden>${routePane(c)}</div>
     <div class="kc-b" id="kcp-c" role="tabpanel" aria-labelledby="kct-c"><div class="g2">${plate}${lang}</div>${roadside}
       ${reads}
-      <div class="meta"><span class="chip" tabindex="0" data-ti="${ti(tp('Calling code', 'Phone numbers from abroad start with ' + c.call + '.'))}">☎ ${esc(c.call)}</span>${camChip}</div>${houses}${twins}</div>`;
+      ${camChip ? `<div class="meta">${camChip}</div>` : ''}${houses}${twins}</div>`;
   el.scrollTop = 0;
   const kb = el.querySelector('.kc-b');
   el.querySelectorAll('details.dd').forEach((d) => d.addEventListener('toggle', () => { hideTip(); if (d.open) ddClose(d); ddFit(kb); }));

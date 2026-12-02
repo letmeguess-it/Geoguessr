@@ -673,11 +673,29 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .rs-p{max-height:none;overflow:visible;padding:8px}
 .rs-pv{display:flex;gap:8px;align-items:flex-end}
 .rs-th{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;flex:1}
-.rs-th .fr{width:100%;max-width:100px;height:56px}
+.rs-th .fr{width:100%;max-width:120px;height:67px} /* 20% taller than before */
+.rs{cursor:default;padding:8px 8px 9px}
+.rs-th{cursor:help;border-radius:8px;padding:2px}
+.rs-th:hover .fr,.rs-th:focus-visible .fr{box-shadow:0 0 0 2px var(--s1)}
 .rs-th i{font-style:normal;font-size:.66rem;font-weight:600;color:var(--text-2)}
 /* the meta names inside the Key Card: very bold, in the accent colour, so they stand apart from the text */
 .kc-b .tk,.vt-t,.vt-h,.houses b,.rt-k,.ph-k,.tlet-k{font-weight:800!important;letter-spacing:.09em;color:var(--s1)!important;font-size:.64rem}
 .kc-b .th .tds{font-weight:700}
+/* the language bar runs the full width of its tile */
+.lgt details.lg{width:100%}
+.lg-b{display:flex;width:100%;max-width:none;box-sizing:border-box}
+.lg-b .lg-n{flex:1;min-width:0}
+/* the calling code sits in the header, beside the driving side */
+.kc-h .pill.call{padding:1px 9px;font-variant-numeric:tabular-nums}
+/* the Key Card header: flag | name and domain, with the driving side and calling code just under them | buttons */
+.kc-h{gap:8px;align-items:center}
+.kc-id{display:flex;flex-direction:column;gap:3px;min-width:0;flex:0 1 auto}
+.kc-l1{display:flex;align-items:baseline;gap:5px;min-width:0}
+.kc-l1 .kc-dom{margin-left:0;flex:none}
+.kc-l2{display:flex;gap:5px}
+.kc-l2 .pill{flex:none;font-size:.7rem;padding:0 8px 0 5px;line-height:1.55}
+.kc-l2 .pill svg{width:18px;height:11px}
+.kc-l2 .pill.call{padding:0 8px}
 @media (max-width: 430px){ .dchip{padding:4px 8px} .slab{display:none} }
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
@@ -728,8 +746,8 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 <script src="globe.js?v=2026-11-24a"></script>
 <script src="maplibre-gl.js?v=5.24.1"></script>
 <script src="landcover.js?v=2026-12-01a"></script>
-<script src="map.js?v=2026-12-02m"></script>
+<script src="map.js?v=2026-12-02q"></script>
 <script src="refs.js?v=2026-11-30a"></script>
-<script src="app.js?v=2026-12-02l"></script>
+<script src="app.js?v=2026-12-02r"></script>
 </body>
 </html>
