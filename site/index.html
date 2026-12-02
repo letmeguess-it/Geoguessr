@@ -249,6 +249,10 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .lg-b{display:inline-flex;align-items:center;gap:5px;max-width:100%;border:1px solid var(--line-2);background:var(--surface);border-radius:7px;padding:1px 4px 1px 7px}
 .lg-b:hover,.lg-b:focus-visible,.lg[open] .lg-b{border-color:var(--s1)}
 .lg-b .lg-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lg-st{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.66rem;font-weight:600;color:var(--s1);background:color-mix(in srgb,var(--s1) 12%,transparent);border-radius:5px;padding:0 5px}
+@keyframes lgFlash{0%{color:var(--s1)}100%{color:inherit}}
+.lg-s.lg-flash{animation:lgFlash 1.2s ease-out}
+@media (prefers-reduced-motion:reduce){.lg-s.lg-flash{animation:none}}
 .lg-c,.dd .rn{flex:none;font-size:.62rem;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text-2);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:0 6px;line-height:1.5}
 .rv{width:12px;height:12px;flex:none;color:var(--muted);transition:transform .15s}
 .dd[open] .rv{transform:rotate(180deg)}
@@ -686,6 +690,8 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .lgt details.lg{width:100%}
 .lg-b{display:flex;width:100%;max-width:none;box-sizing:border-box}
 .lg-b .lg-n{flex:1;min-width:0}
+.lg-b:has(.lg-st) .lg-n{flex:none}
+.lg-b:has(.lg-st) .lg-st{margin-right:auto}
 /* the calling code sits in the header, beside the driving side */
 .kc-h .pill.call{padding:1px 9px;font-variant-numeric:tabular-nums}
 /* the Key Card header: flag | name and domain, with the driving side and calling code just under them | buttons */
@@ -779,6 +785,6 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 <script src="landcover.js?v=2026-12-01a"></script>
 <script src="map.js?v=2026-12-03a"></script>
 <script src="refs.js?v=2026-11-30a"></script>
-<script src="app.js?v=2026-12-03b"></script>
+<script src="app.js?v=2026-12-03c"></script>
 </body>
 </html>

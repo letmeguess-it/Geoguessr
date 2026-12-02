@@ -314,7 +314,22 @@ function select(name, opts = {}) {
 }
 // a click opens a country; Shift-click with a country already open compares the two side by side
 const pick = (name, ev) => { if (ev && ev.shiftKey && S.sel && name && S.sel !== name) { openCompare(S.sel, name); return; } select(name, {toggle: true}); };
-function refresh() { syncChrome(); if (VIEW && VIEW.update) VIEW.update(); syncURL(false); histTrack(); }
+function refresh() { syncChrome(); if (VIEW && VIEW.update) VIEW.update(); syncLangToPick(); syncURL(false); histTrack(); }
+// a state or town picked inside the open country: the Language tile switches to the language spoken there (and back when it is cleared)
+let LANG_APPLY = null;
+function syncLangToPick() {
+  const c = S.sel ? BY.get(S.sel) : null, WL = c ? (window.WELCOME || {})[c.n] || [] : [];
+  if (!c || !LANG_APPLY || WL.length < 2 || (S.hp && S.hp.lang)) return;
+  const RG = window.REGIONS, T = window.TOWNS;
+  let r = null;
+  if (S.hp && RG) { if (S.hp.regions.length === 1) r = S.hp.regions[0]; else if (!S.hp.regions.length && S.hp.towns.length === 1 && T && T.r) r = T.r[S.hp.towns[0]]; }
+  const R = r != null && r >= 0 ? RG[r] : null;
+  if (R && R.i.slice(0, 2) === c.code) {
+    const hit = (L) => !!L[2] && L[2].split(' ').some((t) => (t.includes('-') ? R.i === t : R.n === t));
+    let i = WL.findIndex(hit); if (i < 0) i = 0; // nothing listed for it: the country's main language
+    if (i !== LANG_SEL.i || LANG_SEL.st !== R.n) LANG_APPLY(i, R.n);
+  } else if (LANG_SEL.st) LANG_APPLY(0, null); // the state was cleared: back to the country's main language
+}
 function setView(v) {
   if (!VIEWS.some((x) => x[0] === v)) v = 'globe';
   if (v !== S.view) clearGlobeState(); // the Key Card belongs to the Globe tab: another tab closes it and clears every selection
@@ -1595,7 +1610,7 @@ function renderCard() {
   $('#stage').classList.toggle('shrink', !!c && S.view !== 'globe');
   if (S.hp && S.hp.lang && (!c || S.hp.lang !== c.n)) S.hp = null; // a language's regions belong to its own country
   syncImmersive();
-  if (!c) { hideTip(); return; } // keep the content so it can slide out
+  if (!c) { LANG_APPLY = null; hideTip(); return; } // keep the content so it can slide out
   TIPS = [];
   const ti = (html) => { TIPS.push(html); return TIPS.length - 1; };
   const tp = (title, body, art) => `<div class="tt">${esc(title)}</div>${art ? `<div class="big">${art}</div>` : ''}${body ? `<div class="tp">${esc(body)}</div>` : ''}`;
@@ -1688,12 +1703,23 @@ function renderCard() {
   el.scrollTop = 0;
   const kb = el.querySelector('.kc-b');
   el.querySelectorAll('details.dd').forEach((d) => d.addEventListener('toggle', () => { hideTip(); if (d.open) ddClose(d); ddFit(kb); }));
+  // show language i in the tile; st names the state it was picked for (the tile then reads "Tamil · in Tamil Nadu")
+  const showLang = (i, st) => {
+    const L = WL[i]; if (!L) return; LANG_SEL = {n: c.n, i, st: st || null};
+    const s = el.querySelector('.lg-s'), n = el.querySelector('.lg-b .lg-n'), b = el.querySelector('.lg-b');
+    if (s) { s.textContent = L[1]; s.classList.remove('lg-flash'); void s.offsetWidth; if (st) s.classList.add('lg-flash'); }
+    if (n) n.textContent = L[0];
+    let tag = el.querySelector('.lg-st'); if (tag) tag.remove();
+    if (st && b) { tag = document.createElement('span'); tag.className = 'lg-st'; tag.textContent = 'in ' + st; tag.title = L[0] + ' is spoken in ' + st; b.insertBefore(tag, b.querySelector('.lg-c')); }
+    if (b) b.setAttribute('aria-label', `Language: ${L[0]}${st ? ', spoken in ' + st : ''}. ${WL.length} languages, pick one to light up where it is spoken`);
+    el.querySelectorAll('.lg-o').forEach((o) => o.setAttribute('aria-selected', String(+o.dataset.lgi === i)));
+    TIPS[LT] = langTipFor(L);
+  };
+  LANG_APPLY = WL.length > 1 ? showLang : null;
   el.querySelectorAll('.lg-o').forEach((b) => b.addEventListener('click', () => {
-    const i = +b.dataset.lgi, L = WL[i]; LANG_SEL = {n: c.n, i};
-    el.querySelector('.lg-s').textContent = L[1]; el.querySelector('.lg-b .lg-n').textContent = L[0];
-    el.querySelectorAll('.lg-o').forEach((o) => o.setAttribute('aria-selected', String(o === b)));
-    TIPS[LT] = langTipFor(L); ddClose(); langHighlight(c, L);
+    const i = +b.dataset.lgi; showLang(i, null); ddClose(); langHighlight(c, WL[i]);
   }));
+  if (LANG_SEL.st && WL[LANG_SEL.i]) showLang(LANG_SEL.i, LANG_SEL.st);
   const setTab = (t) => {
     CARD_TAB = t;
     el.querySelectorAll('.kc-tab').forEach((b) => { const on = b.dataset.tab === t; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
@@ -2010,5 +2036,5 @@ document.addEventListener('keydown', (e) => {
   }
 });
 applyURL();
-window.__app = {S, C, select, setView, GEO, get view() { return VIEW; }}; // handy for debugging (view.stat: recent globe frame times)
+window.__app = {S, C, select, setView, GEO, pickRegion: (id) => { if (searchRegion) searchRegion(id); }, refresh, get view() { return VIEW; }}; // handy for debugging (view.stat: recent globe frame times)
 })();
