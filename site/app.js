@@ -887,7 +887,13 @@ function mountTwins(host) {
 }
 
 /* ---------- KEY CARD ---------- */
-const RR_OPEN = new Set(); // the Streets / Roads / Letters / Regions / Signs dropdowns left open
+function rrClose(except) { document.querySelectorAll('#card details.rr[open]').forEach((d) => { if (d !== except) d.open = false; }); }
+function rrPlace(d) { // a dropdown opens downwards over the rows below it, or upwards when the card has no room left below
+  const box = d.closest('.kc-b'), list = d.querySelector('.chs'); if (!box || !list) return;
+  d.classList.remove('up'); const b = box.getBoundingClientRect(), r = d.getBoundingClientRect();
+  if (r.bottom + 4 + list.offsetHeight > b.bottom && r.top - b.top > b.bottom - r.bottom) d.classList.add('up');
+}
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#card details.rr')) rrClose(); });
 let TIPS = [], lastPT = 'mouse';
 function twinsOf(c) { return TW.filter((t) => t.a === c || t.b === c).map((t) => ({o: t.a === c ? t.b : t.a, k: t.k, t: t.t})); }
 /* ---------- SEARCH LINE (Decode): type what you read, the globe lights up the countries it could be ---------- */
@@ -1411,8 +1417,8 @@ function renderCard() {
   const CLICK = ' Click to search it on the globe.';
   const q = (t) => ` role="button" data-q="${esc(t)}"`;
   const wd = (w, cls) => `<span class="wd${cls || ''}" tabindex="0"${q(w.k)} data-ti="${ti(tp(w.k, [cap1(w.m), also(w.cs)].filter(Boolean).join(' ') + CLICK))}">${esc(w.k)}</span>`;
-  // each row is a dropdown (closed by default, so the card stays short); an open list scrolls up and down; open rows stay open from country to country
-  const rr = (label, inner, n) => (inner ? `<details class="rr" data-rr="${label}"${RR_OPEN.has(label) ? ' open' : ''}><summary class="rk"><span class="rl">${label}</span><span class="rn">${n}</span><svg class="rv" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="chs">${inner}</div></details>` : '');
+  // each row is a dropdown: closed, the card stays short; open, its list floats over the rows below and scrolls up and down. One is open at a time.
+  const rr = (label, inner, n) => (inner ? `<details class="rr" data-rr="${label}"><summary class="rk"><span class="rl">${label}</span><span class="rn">${n}</span><svg class="rv" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div class="chs">${inner}</div></details>` : '');
   const letters = K.letters.map((ch) => { const cs = CLUES.CH.get(ch) || []; return `<span class="wd lt${cs.length <= 3 ? ' gv' : ''}" tabindex="0"${q(ch)} data-ti="${ti(tp(ch, (cs.length <= 3 ? `Giveaway letter: only ${cs.length === 1 ? c.short : 'in ' + where(cs.concat(c.code)).concat(c.short).filter((v, i, a) => a.indexOf(v) === i).join(', ')}.` : also(cs)) + CLICK))}">${esc(ch)}</span>`; }).join('');
   const regs = K.regions.map((r) => { const [a, b] = r.split(' / '); return `<span class="wd rg" tabindex="0"${q(a)} data-ti="${ti(tp(a, (b ? b + '.' : '') + ' Click to find it on the globe.'))}">${esc(a)}</span>`; }).join('');
   const pf = (w) => `<span class="wd pf" tabindex="0"${q(w.k)} data-ti="${ti(tp(w.k, [cap1(w.m), also(w.cs)].join(' ') + CLICK))}">${esc(w.k)}</span>`;
@@ -1431,7 +1437,8 @@ function renderCard() {
       ${reads ? `<div class="rd">${reads}</div>` : ''}
       <div class="meta"><span class="chip" tabindex="0" data-ti="${ti(tp('Calling code', 'Phone numbers from abroad start with ' + c.call + '.'))}">☎ ${esc(c.call)}</span>${camChip}</div>${houses}${twins}</div>`;
   el.scrollTop = 0;
-  el.querySelectorAll('details.rr').forEach((d) => d.addEventListener('toggle', () => { if (d.open) RR_OPEN.add(d.dataset.rr); else RR_OPEN.delete(d.dataset.rr); hideTip(); }));
+  el.querySelectorAll('details.rr').forEach((d) => d.addEventListener('toggle', () => { hideTip(); if (d.open) { rrClose(d); rrPlace(d); } }));
+  const kb = el.querySelector('.kc-b'); if (kb) kb.addEventListener('scroll', () => { const d = kb.querySelector('details.rr[open]'); if (d) rrPlace(d); }, {passive: true});
   const setTab = (t) => {
     CARD_TAB = t;
     el.querySelectorAll('.kc-tab').forEach((b) => { const on = b.dataset.tab === t; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
@@ -1731,6 +1738,7 @@ window.addEventListener('hashchange', onNav);
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if (!about.hidden) { about.hidden = true; return; }
+    if (document.querySelector('#card details.rr[open]')) { rrClose(); return; } // Esc closes an open dropdown first, then the Key Card
     if (S.cmp) { closeCompare(); return; }
     if (S.landing) { S.landing = false; syncChrome(); syncURL(true); return; }
     if (S.sel) select(null); return;

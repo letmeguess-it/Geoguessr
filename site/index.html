@@ -203,7 +203,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .tip .draw-plate{width:180px;max-width:none}
 
 /* Key Card */
-.card{position:absolute;top:8px;right:8px;width:372px;bottom:8px;height:auto;overflow:hidden;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line-2);border-radius:14px;box-shadow:var(--shadow);z-index:20;transform:translateX(calc(100% + 24px));opacity:0;pointer-events:none;transition:transform .22s ease,opacity .18s ease}
+.card{position:absolute;top:8px;right:8px;width:372px;bottom:auto;height:auto;max-height:calc(100% - 16px);overflow:hidden;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line-2);border-radius:14px;box-shadow:var(--shadow);z-index:20;transform:translateX(calc(100% + 24px));opacity:0;pointer-events:none;transition:transform .22s ease,opacity .18s ease}
 .card.open{transform:none;opacity:1;pointer-events:auto}
 .kc-h{display:flex;align-items:center;gap:7px;padding:8px 10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:2}
 .kc-flag{width:30px;height:20px;border-radius:3px;overflow:hidden;box-shadow:0 0 0 1px var(--line-2);flex:none}
@@ -212,7 +212,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .kc-dom{color:var(--muted);font-weight:500;margin-left:-3px}
 .pill{display:inline-flex;align-items:center;gap:5px;padding:1px 9px 1px 6px;border-radius:999px;border:1px solid var(--line-2);font-size:.74rem;white-space:nowrap;background:var(--surface-2);cursor:help}
 .pill svg{width:22px;height:14px}
-.kc-b{padding:8px 10px 10px;display:flex;flex-direction:column;gap:5px;flex:1;min-height:0;overflow:auto}
+.kc-b{padding:8px 10px 10px;display:flex;flex-direction:column;gap:5px;flex:0 1 auto;min-height:0;overflow:auto}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .t{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:5px 6px 6px;display:flex;flex-direction:column;gap:3px;min-width:0;cursor:help}
@@ -230,17 +230,22 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .chip{display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--surface-2);border-radius:999px;padding:1px 9px;font-size:.72rem;color:var(--text-2);cursor:help}
 .houses{font-size:.74rem;color:var(--text-2);line-height:1.35;cursor:help}
 .houses b{color:var(--muted);font-weight:600;font-size:.62rem;letter-spacing:.07em;text-transform:uppercase;margin-right:4px}
-.twl{display:flex;flex-direction:column;gap:1px;margin-top:auto}
+.twl{display:flex;flex-direction:column;gap:1px;margin-top:2px}
 .rd{display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:6px}
-.rr{border:1px solid var(--line);border-radius:8px;background:var(--surface)}
-.rr[open]{border-color:var(--line-2)}
+.rr{position:relative;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.rr[open]{border-color:var(--s1);z-index:6}
+.rr[open] .rk{color:var(--text)}
 .rk{display:flex;align-items:center;gap:6px;padding:4px 8px;cursor:pointer;list-style:none;user-select:none;font-size:.62rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);border-radius:8px}
 .rk::-webkit-details-marker{display:none}
 .rk:hover,.rk:focus-visible{color:var(--text);background:var(--surface-2)}
 .rk .rl{flex:1}
 .rv{width:12px;height:12px;flex:none;transition:transform .15s}
 .rr[open] .rv{transform:rotate(180deg)}
-.chs{display:flex;flex-wrap:wrap;gap:3px 4px;min-width:0;max-height:7.6rem;overflow-y:auto;overscroll-behavior:contain;padding:2px 8px 7px;scrollbar-width:thin}
+.chs{position:absolute;left:-1px;right:-1px;top:calc(100% + 4px);display:flex;flex-wrap:wrap;align-content:flex-start;gap:3px 4px;min-width:0;max-height:9.5rem;overflow-y:auto;overscroll-behavior:contain;padding:8px;background:var(--surface);border:1px solid var(--line-2);border-radius:10px;box-shadow:var(--shadow);scrollbar-width:thin;animation:rrIn .12s ease}
+.rr.up .chs{top:auto;bottom:calc(100% + 4px)}
+@keyframes rrIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+.rr.up .chs{animation-name:rrUp}
+@keyframes rrUp{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
 .wd{border:1px solid var(--line);background:var(--surface-2);border-radius:6px;padding:0 6px;font-size:.74rem;line-height:1.55;color:var(--text);cursor:help;white-space:nowrap}
 .wd.lt{font-size:.82rem;min-width:22px;text-align:center;padding:0 4px}
 .wd.gv{font-weight:700;border-color:var(--line-2);background:var(--surface)}
@@ -420,10 +425,10 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .kc-tab{flex:1;border:0;background:transparent;padding:3px 8px;border-radius:7px;cursor:pointer;color:var(--text-2);font:inherit;font-size:.78rem;font-weight:500}
 .kc-tab[aria-selected="true"]{background:var(--surface);color:var(--text);box-shadow:0 0 0 1px var(--line-2)}
 .kc-tab:focus-visible{outline:2px solid var(--text-2);outline-offset:1px}
-.kc-r{padding:8px 10px 10px;display:flex;flex-direction:column;gap:7px;flex:1;min-height:0;overflow:auto}
+.kc-r{padding:8px 10px 10px;display:flex;flex-direction:column;gap:7px;flex:0 1 auto;min-height:0;overflow:auto}
 .kc-b[hidden],.kc-r[hidden],.kc-p[hidden]{display:none}
 /* Key Card, Photos tab: a row of sub-tabs (one per clue) that scrolls sideways, then that clue's links, which scroll down */
-.kc-p{padding:8px 10px 10px;display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}
+.kc-p{padding:8px 10px 10px;display:flex;flex-direction:column;gap:8px;flex:0 1 auto;overflow:auto;min-height:0}
 .refs-sub{font-size:.74rem;color:var(--muted);margin:0;line-height:1.4}
 .refs-none{font-size:.78rem;color:var(--muted);margin:4px 0}
 .ph-tabs{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;flex:none;padding:1px 1px 6px;scroll-snap-type:x proximity;scrollbar-width:thin;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
