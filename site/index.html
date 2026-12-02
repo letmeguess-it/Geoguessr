@@ -231,10 +231,16 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .houses{font-size:.74rem;color:var(--text-2);line-height:1.35;cursor:help}
 .houses b{color:var(--muted);font-weight:600;font-size:.62rem;letter-spacing:.07em;text-transform:uppercase;margin-right:4px}
 .twl{display:flex;flex-direction:column;gap:1px;margin-top:auto}
-.rd{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line);padding-top:6px}
-.rr{display:flex;gap:8px;align-items:baseline}
-.rk{flex:none;width:50px;font-size:.62rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
-.chs{display:flex;flex-wrap:wrap;gap:3px 4px;min-width:0}
+.rd{display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--line);padding-top:6px}
+.rr{border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.rr[open]{border-color:var(--line-2)}
+.rk{display:flex;align-items:center;gap:6px;padding:4px 8px;cursor:pointer;list-style:none;user-select:none;font-size:.62rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);border-radius:8px}
+.rk::-webkit-details-marker{display:none}
+.rk:hover,.rk:focus-visible{color:var(--text);background:var(--surface-2)}
+.rk .rl{flex:1}
+.rv{width:12px;height:12px;flex:none;transition:transform .15s}
+.rr[open] .rv{transform:rotate(180deg)}
+.chs{display:flex;flex-wrap:wrap;gap:3px 4px;min-width:0;max-height:7.6rem;overflow-y:auto;overscroll-behavior:contain;padding:2px 8px 7px;scrollbar-width:thin}
 .wd{border:1px solid var(--line);background:var(--surface-2);border-radius:6px;padding:0 6px;font-size:.74rem;line-height:1.55;color:var(--text);cursor:help;white-space:nowrap}
 .wd.lt{font-size:.82rem;min-width:22px;text-align:center;padding:0 4px}
 .wd.gv{font-weight:700;border-color:var(--line-2);background:var(--surface)}
@@ -266,7 +272,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .plab{fill:var(--text);font-weight:700;pointer-events:none;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--surface);stroke-width:3.5px;stroke-linejoin:round}
 .wd[data-q]{cursor:pointer;transition:border-color .12s,background .12s}
 .wd[data-q]:hover,.wd[data-q]:focus-visible{border-color:var(--s1);background:color-mix(in srgb,var(--s1) 10%,var(--surface))}
-.rk .rn{display:block;font-weight:500;letter-spacing:0;color:var(--muted);opacity:.8;margin-top:1px}
+.rk .rn{font-weight:600;letter-spacing:0;font-variant-numeric:tabular-nums;color:var(--text-2);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:0 6px;line-height:1.5}
 .lab.wk{opacity:.6}
 /* suggestions open beside the sidebar, over the map, so the views and filters under the search line stay visible */
 .sug{position:absolute;left:calc(100% + 20px);right:auto;width:min(460px,calc(100vw - 310px));top:-1px;margin:0;padding:4px;list-style:none;background:var(--pop);border:1px solid var(--line-2);border-radius:12px;box-shadow:var(--shadow);z-index:30;max-height:min(560px,calc(100dvh - 140px));overflow:auto}
@@ -454,7 +460,9 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .land{position:absolute;inset:0;z-index:25;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:clamp(14px,5vh,56px) 14px 24px;background:color-mix(in srgb,var(--surface) 62%,transparent);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:landIn .25s ease}
 .land[hidden]{display:none}
 @keyframes landIn{from{opacity:0}to{opacity:1}}
-.land-in{width:min(1000px,100%);background:color-mix(in srgb,var(--surface) 94%,transparent);border:1px solid var(--line-2);border-radius:20px;box-shadow:var(--shadow);padding:clamp(18px,3vw,32px)}
+.land-x{position:absolute;top:12px;right:12px;z-index:1}
+.land-hero{padding-right:34px}
+.land-in{position:relative;width:min(1000px,100%);background:color-mix(in srgb,var(--surface) 94%,transparent);border:1px solid var(--line-2);border-radius:20px;box-shadow:var(--shadow);padding:clamp(18px,3vw,32px)}
 .land-eye{margin:0 0 6px;font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--s1);font-weight:600}
 .land-hero h2{font-family:var(--serif);font-weight:600;font-size:clamp(1.6rem,3.4vw,2.4rem);line-height:1.08;margin:0 0 8px;text-wrap:balance}
 .land-sub{margin:0;color:var(--text-2);max-width:64ch;font-size:.95rem}
