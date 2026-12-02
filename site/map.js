@@ -183,7 +183,7 @@
     lcProtocol();
     const {$, esc, GEO, C, BY, BYC, S, MICRO, LABEL_AT, GLOBE_HOME, MICRO_AREA, REGION_PX, CARD_W, CLUES, sideOf, level, pick, select, hideTip, showTip, openCountryData, isMobile, reduceMotion, clamp, immersive, freeSpace} = X;
     host.innerHTML = `<div class="globewrap" id="gwrap"><div class="gmap" id="gmap" role="application" aria-label="Map. Drag to move, scroll or pinch to zoom, click a country to open its Key Card. The search line above the map gives keyboard access."></div>
-      <div class="gctl"><button class="ib" id="g-in" aria-label="Zoom in" title="Zoom in">+</button><button class="ib" id="g-out" aria-label="Zoom out" title="Zoom out">−</button><button class="ib" id="g-eu" aria-label="Reset the view to Europe and Asia" title="Reset the view">⟲</button></div>
+      <div class="gctl"><button class="ib" id="g-out" aria-label="Zoom out" title="Zoom out">−</button><label class="gzs" title="Zoom: drag, or use the arrow keys"><input type="range" id="g-zs" min="0" max="100" step="0.1" value="0" aria-label="Zoom level, in percent"><output id="g-zp" for="g-zs">0%</output></label><button class="ib" id="g-in" aria-label="Zoom in" title="Zoom in">+</button><button class="ib" id="g-eu" aria-label="Reset the view to Europe and Asia" title="Reset the view">⟲</button></div>
       <div class="gmsg hide" id="gmsg" role="status" aria-live="polite"></div></div>`;
     const wrap = $('#gwrap'), msgEl = $('#gmsg');
     let dead = false, msgT = 0, lastSel = null, hrg = null, intent = 0, fallback = false, tilesOK = false;
@@ -268,6 +268,30 @@
     }
     const home = () => fly(-GLOBE_HOME[0], -GLOBE_HOME[1], 1, 900);
 
+    /* ----- zoom slider: 0% = the whole globe, 100% = street level. Dragging sets a target; one frame loop glides the
+       camera towards it with jumpTo (no animation is restarted per tick), so the zoom follows the thumb without lag ----- */
+    const ZS = $('#g-zs'), ZP = $('#g-zp'), Z_TOP = 16;
+    const zLo = () => map.getMinZoom(), toPct = (z) => clamp(100 * (z - zLo()) / (Z_TOP - zLo()), 0, 100), toZoom = (p) => zLo() + (Z_TOP - zLo()) * p / 100;
+    let zTarget = null, zRaf = 0, zDrag = false, zOwn = false;
+    const zJump = (z) => { zOwn = true; map.jumpTo({zoom: z}); zOwn = false; };
+    map.on('movestart', () => { if (!zOwn && zTarget != null) { zTarget = null; cancelAnimationFrame(zRaf); zRaf = 0; } }); // a flight, a drag or the wheel takes over from the slider
+    const showPct = (p) => { ZS.value = p.toFixed(1); ZP.textContent = Math.round(p) + '%'; ZS.style.setProperty('--p', p.toFixed(1) + '%'); };
+    const zStep = () => {
+      zRaf = 0; if (zTarget == null) return;
+      const z = map.getZoom(), d = zTarget - z;
+      if (Math.abs(d) < 0.004 || reduceMotion()) { zJump(zTarget); zTarget = null; return; }
+      zJump(z + d * 0.38); zRaf = requestAnimationFrame(zStep); // ease out over a few frames
+    };
+    ZS.addEventListener('input', () => { const p = +ZS.value; showPct(p); map.stop(); zTarget = toZoom(p); if (!zRaf) zRaf = requestAnimationFrame(zStep); });
+      ZS.addEventListener('keydown', (e) => { // keys move in useful steps (the fine 0.1% step is for dragging)
+      const st = {ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5, PageUp: 20, PageDown: -20, Home: -100, End: 100}[e.key]; if (st == null) return;
+      e.preventDefault(); e.stopPropagation(); ZS.value = clamp(+ZS.value + st, 0, 100); ZS.dispatchEvent(new Event('input'));
+    });
+    ZS.addEventListener('pointerdown', () => { zDrag = true; });
+    const zEnd = () => { zDrag = false; };
+    ZS.addEventListener('pointerup', zEnd); ZS.addEventListener('pointercancel', zEnd); ZS.addEventListener('change', zEnd);
+    map.on('zoom', () => { if (!zDrag && zTarget == null) showPct(toPct(map.getZoom())); }); // buttons, wheel, pinch and flights move the thumb too
+    map.once('load', () => showPct(toPct(map.getZoom())));
     $('#g-in').onclick = () => map.zoomIn({duration: 220});
     $('#g-out').onclick = () => map.zoomOut({duration: 220});
     $('#g-eu').onclick = home;

@@ -472,7 +472,7 @@ function mountGlobe(host) {
 }
 function mountCanvasGlobe(host) {
   host.innerHTML = `<div class="globewrap" id="gwrap"><canvas class="globe" id="globecv" role="img" aria-label="Globe. Drag to rotate and click a country to open its Key Card. The search line above the map gives keyboard access."></canvas>
-    <div class="gctl"><button class="ib" id="g-in" aria-label="Zoom in" title="Zoom in">+</button><button class="ib" id="g-out" aria-label="Zoom out" title="Zoom out">−</button><button class="ib" id="g-eu" aria-label="Reset the view to Europe and Asia" title="Reset the view">⟲</button></div>
+    <div class="gctl"><button class="ib" id="g-out" aria-label="Zoom out" title="Zoom out">−</button><label class="gzs" title="Zoom: drag, or use the arrow keys"><input type="range" id="g-zs" min="0" max="100" step="0.1" value="0" aria-label="Zoom level, in percent"><output id="g-zp" for="g-zs">0%</output></label><button class="ib" id="g-in" aria-label="Zoom in" title="Zoom in">+</button><button class="ib" id="g-eu" aria-label="Reset the view to Europe and Asia" title="Reset the view">⟲</button></div>
     <div class="gmsg hide" id="gmsg" role="status" aria-live="polite"></div></div>`;
   const FG = window.FastGlobe;
   const wrap = $('#gwrap'), cv = $('#globecv'), sel3 = d3.select(cv), msgEl = $('#gmsg'), ctx = cv.getContext('2d');
@@ -647,14 +647,16 @@ function mountCanvasGlobe(host) {
     STAT.last = performance.now() - t0; STAT.ms.push(STAT.last); if (STAT.ms.length > 400) STAT.ms.shift();
     if (fast) { clearTimeout(settleT); settleT = setTimeout(schedule, 200); } // one sharp frame once the movement stops (and paths for the pointer)
     window.__globeReady = true;
+    syncZoomUI();
   }
+  let syncZoomUI = () => {}, stopGlide = () => {}; // set by the zoom slider below
   const schedule = () => { if (!raf && !dead) raf = requestAnimationFrame(() => { raf = 0; render(); }); };
   let pend = false; // animations (d3 timers already run inside the frame): draw once at the end of this frame's callbacks
   const now = () => { lastAnim = performance.now(); if (!pend) { pend = true; queueMicrotask(() => { pend = false; if (raf) { cancelAnimationFrame(raf); raf = 0; } render(); }); } };
 
   // movement: drag to rotate, zoom buttons, Ctrl/⌘ + wheel
   function fly(lon, lat, k2, ms) {
-    sel3.interrupt();
+    sel3.interrupt(); stopGlide();
     const r0 = rot.slice(), tgt = [-lon, -lat, 0];
     const dl = ((((tgt[0] - r0[0] + 540) % 360) + 360) % 360) - 180;
     const ir = d3.interpolate(r0, [r0[0] + dl, tgt[1], 0]), ik = d3.interpolateNumber(K, k2);
@@ -693,7 +695,7 @@ function mountCanvasGlobe(host) {
   cv.addEventListener('touchmove', (e) => {
     if (!pinch || e.touches.length !== 2) return;
     e.preventDefault();
-    K = clamp(pinch.k * fingerGap(e.touches) / pinch.d, 0.85, KMAX); schedule();
+    stopGlide(); K = clamp(pinch.k * fingerGap(e.touches) / pinch.d, 0.85, KMAX); schedule();
   }, {passive: false});
   const endPinch = (e) => { if (pinch && e.touches.length < 2) { pinch = null; dragging = false; schedule(); } };
   cv.addEventListener('touchend', endPinch); cv.addEventListener('touchcancel', endPinch);
@@ -710,9 +712,23 @@ function mountCanvasGlobe(host) {
     .on('end', () => { if (!pinch) dragging = false; cv.classList.remove('grabbing'); schedule(); }));
   cv.addEventListener('wheel', (e) => {
     if (!(e.ctrlKey || e.metaKey)) return;
-    e.preventDefault(); lastWheel = performance.now(); K = clamp(K * Math.exp(-e.deltaY * 0.01), 0.85, KMAX); schedule();
+    e.preventDefault(); stopGlide(); lastWheel = performance.now(); K = clamp(K * Math.exp(-e.deltaY * 0.01), 0.85, KMAX); schedule();
   }, {passive: false});
   const zoomBy = (f) => fly(-rot[0], -rot[1], clamp(K * f, 0.85, KMAX), 220);
+  // zoom slider: 0% = the whole globe, 100% = the closest zoom; log scale, glided towards the thumb frame by frame
+  const ZS = $('#g-zs'), ZP = $('#g-zp'), kLo = 0.85, toPct = (k) => clamp(100 * Math.log(k / kLo) / Math.log(KMAX / kLo), 0, 100), toK = (p) => kLo * Math.pow(KMAX / kLo, p / 100);
+  let kTarget = null, kRaf = 0, kDrag = false, lastPct = -1;
+  const showPct = (p) => { ZS.value = p.toFixed(1); ZP.textContent = Math.round(p) + '%'; ZS.style.setProperty('--p', p.toFixed(1) + '%'); lastPct = p; };
+  const kStep = () => { kRaf = 0; if (kTarget == null) return; const d = kTarget - K; if (Math.abs(d) < K * 0.002 || reduceMotion()) { K = kTarget; kTarget = null; } else { K += d * 0.38; kRaf = requestAnimationFrame(kStep); } lastAnim = performance.now(); render(); };
+  ZS.addEventListener('input', () => { const p = +ZS.value; showPct(p); sel3.interrupt(); kTarget = toK(p); if (!kRaf) kRaf = requestAnimationFrame(kStep); });
+  ZS.addEventListener('keydown', (e) => { // keys move in useful steps (the fine 0.1% step is for dragging)
+    const st = {ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5, PageUp: 20, PageDown: -20, Home: -100, End: 100}[e.key]; if (st == null) return;
+    e.preventDefault(); e.stopPropagation(); ZS.value = clamp(+ZS.value + st, 0, 100); ZS.dispatchEvent(new Event('input'));
+  });
+  ZS.addEventListener('pointerdown', () => { kDrag = true; });
+  ['pointerup', 'pointercancel', 'change'].forEach((t) => ZS.addEventListener(t, () => { kDrag = false; }));
+  stopGlide = () => { kTarget = null; cancelAnimationFrame(kRaf); kRaf = 0; };
+  syncZoomUI = () => { if (kDrag || kTarget != null) return; const p = toPct(K); if (Math.abs(p - lastPct) > 0.05) showPct(p); }; // called after every frame
   $('#g-in').onclick = () => zoomBy(1.5);
   $('#g-out').onclick = () => zoomBy(1 / 1.5);
   $('#g-eu').onclick = home;
