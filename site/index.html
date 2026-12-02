@@ -13,6 +13,7 @@
   --s1:#2a78d6; --s2:#eb6834;
   --sea:#eef3f7; --ctx:#e3e1da; --focus:#0b0b0b;
   --pop:#ffffff; --shadow:0 8px 28px rgb(0 0 0 / .16);
+  --glass-a:60%; /* how solid the glass panels are: 40% see-through */ --glass-hi:rgb(255 255 255 / .7); --glass-edge:rgb(255 255 255 / .55);
   --brand:#e8323b; /* the red of the GeoGuessr pin, for the link to the official game */
   --serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
   --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -25,6 +26,7 @@
     --s1:#3987e5; --s2:#d95926;
     --sea:#1f2327; --ctx:#2a2a28; --focus:#f0efec;
     --pop:#2a2927; --shadow:0 8px 28px rgb(0 0 0 / .5);
+    --glass-hi:rgb(255 255 255 / .08); --glass-edge:rgb(255 255 255 / .12);
   }
 }
 :root[data-theme="dark"]{
@@ -34,6 +36,7 @@
   --s1:#3987e5; --s2:#d95926;
   --sea:#1f2327; --ctx:#2a2a28; --focus:#f0efec;
   --pop:#2a2927; --shadow:0 8px 28px rgb(0 0 0 / .5);
+  --glass-hi:rgb(255 255 255 / .08); --glass-edge:rgb(255 255 255 / .12);
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;background:var(--surface);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.4}
@@ -43,7 +46,7 @@ button:focus-visible,input:focus-visible,.t:focus-visible,.chip:focus-visible{ou
 
 /* no top bar: a sidebar on the left (search, driving-side filter, views, then sign-in, GeoGuessr and About at the bottom); the title sits above the globe */
 h1{font-family:var(--serif);font-weight:400;font-size:1.35rem;margin:0;letter-spacing:-.01em;white-space:nowrap}
-.body{flex:1;min-height:0;display:flex}
+.body{flex:1;min-height:0;display:flex;position:relative}
 .side{flex:none;width:264px;display:flex;flex-direction:column;gap:14px;padding:12px 10px;border-right:1px solid var(--line);background:var(--surface);position:relative;z-index:50;overflow:visible}
 .slab{display:block;font-size:.64rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px 4px}
 .abt{display:flex;align-items:center;gap:8px;border:0;background:transparent;padding:6px 6px;border-radius:9px;cursor:pointer;color:var(--text-2);font-size:.85rem;text-align:left}
@@ -121,7 +124,8 @@ h1{font-family:var(--serif);font-weight:400;font-size:1.35rem;margin:0;letter-sp
 
 /* globe */
 .globewrap{position:absolute;inset:0}
-.gmap{position:absolute;inset:0;background:var(--surface)}
+.gmap{position:absolute;inset:0;background:transparent} /* round the globe: the living background (bgfx.js) shows through */
+.gbg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 .gmap .maplibregl-canvas{outline:none}
 .gpin{display:flex;flex-direction:column;align-items:center;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
 .gpin svg{width:27px;height:41px;order:2}
@@ -203,7 +207,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .tip .draw-plate{width:180px;max-width:none}
 
 /* Key Card */
-.card{position:absolute;top:8px;right:8px;width:372px;bottom:8px;height:auto;overflow:hidden;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line-2);border-radius:14px;box-shadow:var(--shadow);z-index:20;transform:translateX(calc(100% + 24px));opacity:0;pointer-events:none;transition:transform .22s ease,opacity .18s ease}
+.card{position:absolute;top:8px;right:8px;width:372px;bottom:auto;height:auto;max-height:calc(100% - 16px);overflow:hidden;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line-2);border-radius:14px;box-shadow:var(--shadow);z-index:20;transform:translateX(calc(100% + 24px));opacity:0;pointer-events:none;transition:transform .22s ease,opacity .18s ease}
 .card.open{transform:none;opacity:1;pointer-events:auto}
 .kc-h{display:flex;align-items:center;gap:7px;padding:8px 10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:2}
 .kc-flag{width:30px;height:20px;border-radius:3px;overflow:hidden;box-shadow:0 0 0 1px var(--line-2);flex:none}
@@ -212,7 +216,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .kc-dom{color:var(--muted);font-weight:500;margin-left:-3px}
 .pill{display:inline-flex;align-items:center;gap:5px;padding:1px 9px 1px 6px;border-radius:999px;border:1px solid var(--line-2);font-size:.74rem;white-space:nowrap;background:var(--surface-2);cursor:help}
 .pill svg{width:22px;height:14px}
-.kc-b{padding:8px 10px 10px;display:flex;flex-direction:column;gap:5px;flex:1;min-height:0;overflow:auto}
+.kc-b{position:relative;padding:8px 10px 10px;display:flex;flex-direction:column;gap:5px;flex:0 1 auto;min-height:0;overflow:auto}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .t{border:1px solid var(--line);background:var(--surface-2);border-radius:10px;padding:5px 6px 6px;display:flex;flex-direction:column;gap:3px;min-width:0;cursor:help}
@@ -230,11 +234,69 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .chip{display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--surface-2);border-radius:999px;padding:1px 9px;font-size:.72rem;color:var(--text-2);cursor:help}
 .houses{font-size:.74rem;color:var(--text-2);line-height:1.35;cursor:help}
 .houses b{color:var(--muted);font-weight:600;font-size:.62rem;letter-spacing:.07em;text-transform:uppercase;margin-right:4px}
-.twl{display:flex;flex-direction:column;gap:1px;margin-top:auto}
-.rd{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line);padding-top:6px}
-.rr{display:flex;gap:8px;align-items:baseline}
-.rk{flex:none;width:50px;font-size:.62rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.twl{display:flex;flex-direction:column;gap:1px;margin-top:2px}
+/* tile header: the clue's name | a short description, on one line */
+.th{line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-width:0}
+.th .tk{white-space:nowrap}
+.tsep{margin:0 4px;color:var(--line-2);font-size:.7rem}
+.tds{font-size:.7rem;font-weight:600;color:var(--text)}
+/* Language tile: the welcome line, then the language (a dropdown when the country has several) */
+.lgt{gap:4px}
+.lg-s{font-size:.9rem;font-weight:700;line-height:1.25;color:var(--text);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;flex:1;min-height:30px;align-content:center}
+.lgt .lg-n{font-size:.74rem;font-weight:500;color:var(--text-2)}
+.dd>summary{list-style:none;cursor:pointer;user-select:none}
+.dd>summary::-webkit-details-marker{display:none}
+.lg-b{display:inline-flex;align-items:center;gap:5px;max-width:100%;border:1px solid var(--line-2);background:var(--surface);border-radius:7px;padding:1px 4px 1px 7px}
+.lg-b:hover,.lg-b:focus-visible,.lg[open] .lg-b{border-color:var(--s1)}
+.lg-b .lg-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lg-st{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.66rem;font-weight:600;color:var(--s1);background:color-mix(in srgb,var(--s1) 12%,transparent);border-radius:5px;padding:0 5px}
+@keyframes lgFlash{0%{color:var(--s1)}100%{color:inherit}}
+.lg-s.lg-flash{animation:lgFlash 1.2s ease-out}
+@media (prefers-reduced-motion:reduce){.lg-s.lg-flash{animation:none}}
+.lg-c,.dd .rn{flex:none;font-size:.62rem;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text-2);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:0 6px;line-height:1.5}
+.rv{width:12px;height:12px;flex:none;color:var(--muted);transition:transform .15s}
+.dd[open] .rv{transform:rotate(180deg)}
+/* the floating list: lines up with the card's edges and covers what is below it */
+.dd-p{position:absolute;left:10px;right:10px;margin-top:4px;z-index:6;background:var(--surface);border:1px solid var(--line-2);border-radius:10px;box-shadow:var(--shadow);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;cursor:default;animation:ddIn .12s ease}
+@keyframes ddIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+.lg-p{max-height:17rem;padding:4px;display:flex;flex-direction:column;gap:1px}
+.lg-o{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:center;gap:0;text-align:left;border:0;background:none;border-radius:7px;padding:5px 8px;cursor:pointer;color:var(--text);font:inherit}
+/* left: the welcome line and how to say it; right, past a thin rule: the language and where it is spoken */
+.lg-l,.lg-r{display:flex;flex-direction:column;gap:1px;min-width:0}
+.lg-l{padding-right:10px}
+.lg-r{padding-left:10px;border-left:1px solid var(--line-2);align-self:stretch;justify-content:center}
+.lg-o b{font-size:.84rem;font-weight:700;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lg-o em{font-size:.7rem;font-style:italic;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lg-ln{font-size:.74rem;font-weight:600;color:var(--text)}
+.lg-a{font-size:.68rem;font-weight:500;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lg-o:hover,.lg-o:focus-visible{background:var(--surface-2)}
+.lg-o[aria-selected="true"]{background:color-mix(in srgb,var(--s1) 10%,var(--surface))}
+.lg-o[aria-selected="true"] .lg-a{color:var(--text-2)}
+/* Visible text clues: one row; opens Streets, Roads, Regions and Signs together */
+.vt-b{display:flex;flex-direction:column;gap:5px;border:1px solid var(--line);border-radius:9px;background:var(--surface);padding:6px 8px}
+.vt-r{display:flex;align-items:center;gap:7px;min-width:0}
+/* the preview: letters and street words, readable with the list closed */
+.vt-pv{display:flex;align-items:center;gap:3px;overflow:hidden;white-space:nowrap;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+.vt-pv i{font-style:normal;flex:none;border:1px solid var(--line);background:var(--surface-2);border-radius:6px;line-height:1.55;color:var(--text)}
+.vt-pv .pv-l{min-width:22px;text-align:center;padding:0 4px;font-size:.82rem}
+.vt-pv .pv-l.gv{font-weight:800;border-color:var(--line-2);background:var(--surface)}
+.vt-pv .pv-w{padding:0 6px;font-size:.74rem}
+.vt-pv .pv-s{border:0;background:none;width:1px;height:14px;background:var(--line-2);margin:0 4px;border-radius:0}
+.vt-b:hover,.vt-b:focus-visible,.vt[open] .vt-b{border-color:var(--s1)}
+.vt-t{flex:none;font-size:.62rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--text)}
+.vt-c{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.7rem;color:var(--muted)}
+.vt-p{max-height:19rem;padding:4px 10px 10px}
+.vt-g{padding-top:7px}
+.vt-g+.vt-g{border-top:1px solid var(--line);margin-top:7px}
+.vt-h{display:flex;align-items:center;gap:6px;margin-bottom:5px;font-size:.62rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 .chs{display:flex;flex-wrap:wrap;gap:3px 4px;min-width:0}
+/* the Language tooltip carries the letters that used to have their own row */
+.tlet{margin-top:7px;padding-top:6px;border-top:1px solid var(--line)}
+.tlet-k{font-size:.62rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.tlet-l{display:flex;flex-wrap:wrap;gap:3px}
+.tlet-l span{min-width:20px;text-align:center;border:1px solid var(--line);background:var(--surface-2);border-radius:5px;padding:0 4px;font-size:.84rem;line-height:1.5}
+.tlet-l span.gv{font-weight:800;border-color:var(--line-2);background:var(--surface)}
+.tlet-n{margin-top:4px;font-size:.68rem;color:var(--muted)}
 .wd{border:1px solid var(--line);background:var(--surface-2);border-radius:6px;padding:0 6px;font-size:.74rem;line-height:1.55;color:var(--text);cursor:help;white-space:nowrap}
 .wd.lt{font-size:.82rem;min-width:22px;text-align:center;padding:0 4px}
 .wd.gv{font-weight:700;border-color:var(--line-2);background:var(--surface)}
@@ -266,7 +328,6 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .plab{fill:var(--text);font-weight:700;pointer-events:none;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:var(--surface);stroke-width:3.5px;stroke-linejoin:round}
 .wd[data-q]{cursor:pointer;transition:border-color .12s,background .12s}
 .wd[data-q]:hover,.wd[data-q]:focus-visible{border-color:var(--s1);background:color-mix(in srgb,var(--s1) 10%,var(--surface))}
-.rk .rn{display:block;font-weight:500;letter-spacing:0;color:var(--muted);opacity:.8;margin-top:1px}
 .lab.wk{opacity:.6}
 /* suggestions open beside the sidebar, over the map, so the views and filters under the search line stay visible */
 .sug{position:absolute;left:calc(100% + 20px);right:auto;width:min(460px,calc(100vw - 310px));top:-1px;margin:0;padding:4px;list-style:none;background:var(--pop);border:1px solid var(--line-2);border-radius:12px;box-shadow:var(--shadow);z-index:30;max-height:min(560px,calc(100dvh - 140px));overflow:auto}
@@ -414,10 +475,10 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .kc-tab{flex:1;border:0;background:transparent;padding:3px 8px;border-radius:7px;cursor:pointer;color:var(--text-2);font:inherit;font-size:.78rem;font-weight:500}
 .kc-tab[aria-selected="true"]{background:var(--surface);color:var(--text);box-shadow:0 0 0 1px var(--line-2)}
 .kc-tab:focus-visible{outline:2px solid var(--text-2);outline-offset:1px}
-.kc-r{padding:8px 10px 10px;display:flex;flex-direction:column;gap:7px;flex:1;min-height:0;overflow:auto}
+.kc-r{padding:8px 10px 10px;display:flex;flex-direction:column;gap:7px;flex:0 1 auto;min-height:0;overflow:auto}
 .kc-b[hidden],.kc-r[hidden],.kc-p[hidden]{display:none}
 /* Key Card, Photos tab: a row of sub-tabs (one per clue) that scrolls sideways, then that clue's links, which scroll down */
-.kc-p{padding:8px 10px 10px;display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}
+.kc-p{padding:8px 10px 10px;display:flex;flex-direction:column;gap:8px;flex:0 1 auto;overflow:auto;min-height:0}
 .refs-sub{font-size:.74rem;color:var(--muted);margin:0;line-height:1.4}
 .refs-none{font-size:.78rem;color:var(--muted);margin:4px 0}
 .ph-tabs{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;flex:none;padding:1px 1px 6px;scroll-snap-type:x proximity;scrollbar-width:thin;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
@@ -454,7 +515,9 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .land{position:absolute;inset:0;z-index:25;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:clamp(14px,5vh,56px) 14px 24px;background:color-mix(in srgb,var(--surface) 62%,transparent);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:landIn .25s ease}
 .land[hidden]{display:none}
 @keyframes landIn{from{opacity:0}to{opacity:1}}
-.land-in{width:min(1000px,100%);background:color-mix(in srgb,var(--surface) 94%,transparent);border:1px solid var(--line-2);border-radius:20px;box-shadow:var(--shadow);padding:clamp(18px,3vw,32px)}
+.land-x{position:absolute;top:12px;right:12px;z-index:1}
+.land-hero{padding-right:34px}
+.land-in{position:relative;width:min(1000px,100%);background:color-mix(in srgb,var(--surface) 94%,transparent);border:1px solid var(--line-2);border-radius:20px;box-shadow:var(--shadow);padding:clamp(18px,3vw,32px)}
 .land-eye{margin:0 0 6px;font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--s1);font-weight:600}
 .land-hero h2{font-family:var(--serif);font-weight:600;font-size:clamp(1.6rem,3.4vw,2.4rem);line-height:1.08;margin:0 0 8px;text-wrap:balance}
 .land-sub{margin:0;color:var(--text-2);max-width:64ch;font-size:.95rem}
@@ -561,6 +624,114 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
   .card.open{transform:none}
   .stage.shrink #view{right:0}
 }
+/* ---------- liquid glass: a country open on the globe (desktop) ----------
+   The map fills the whole page; the sidebar, the Key Card and the title float over it as frosted glass,
+   about 10% see-through over a heavy blur, so the map shows behind them without disturbing what they say. */
+.card,.body.immersive .side,.body.immersive .ttl .home{
+  background:color-mix(in srgb,var(--surface) var(--glass-a),transparent);
+  -webkit-backdrop-filter:blur(30px) saturate(175%);backdrop-filter:blur(30px) saturate(175%);
+  border:1px solid var(--glass-edge);
+  box-shadow:var(--shadow),inset 0 1px 0 var(--glass-hi);
+}
+.kc-h{background:color-mix(in srgb,var(--surface) 72%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.body.immersive .side{position:absolute;top:10px;left:10px;bottom:10px;border-radius:18px;animation:glassIn .28s ease}
+.body.immersive .stage.on-globe #view{top:0}
+.body.immersive .stage.on-globe .ttl{top:10px;height:46px;left:274px;right:382px} /* centred between the glass sidebar (274px) and the Key Card (372px + 10px) */
+.body.immersive .ttl .home{border-radius:999px;padding:7px 16px 6px}
+.body.immersive .card{top:10px;right:10px;max-height:calc(100% - 20px);border-radius:18px}
+@keyframes glassIn{from{opacity:.6;transform:translateX(-6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-transparency: reduce){.card,.body.immersive .side,.body.immersive .ttl .home{--glass-a:100%}}
+/* zoom slider beside the + and − buttons */
+.gctl{align-items:center}
+.gzs{display:flex;align-items:center;gap:8px;height:28px;padding:0 10px 0 12px;border-radius:999px;cursor:pointer;
+  background:color-mix(in srgb,var(--surface) var(--glass-a),transparent);-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);
+  border:1px solid var(--line-2);box-shadow:inset 0 1px 0 var(--glass-hi)}
+.gzs input[type=range]{--p:0%;-webkit-appearance:none;appearance:none;width:150px;height:4px;margin:0;border-radius:999px;cursor:pointer;
+  background:linear-gradient(90deg,var(--s1) var(--p),color-mix(in srgb,var(--text) 18%,transparent) var(--p))}
+.gzs input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--surface);border:2px solid var(--s1);box-shadow:0 1px 4px rgb(0 0 0 / .25);transition:transform .12s}
+.gzs input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--surface);border:2px solid var(--s1);box-shadow:0 1px 4px rgb(0 0 0 / .25)}
+.gzs input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
+.gzs input[type=range]:focus-visible{outline:2px solid var(--focus);outline-offset:4px}
+.gzs output{min-width:34px;text-align:right;font-size:.74rem;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text-2)}
+.gctl{transition:left .25s ease}
+.body.immersive .gctl{left:286px;bottom:12px} /* clear of the glass sidebar */
+@media (max-width:760px){.gzs input[type=range]{width:96px}.gctl{bottom:44px}.gmsg{bottom:88px}} /* above the map's credit line */
+/* Poles, Bollards, Road lines: one full-width row each; the drawing keeps its size, the name | description and detail sit beside it */
+.g3.rows{display:flex;flex-direction:column;gap:6px}
+.g3.rows .t{display:grid;grid-template-columns:112px minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:10px;row-gap:2px;align-items:start;padding:6px 8px}
+.g3.rows .t .art{grid-column:1;grid-row:1/3;min-height:0;align-self:center}
+.g3.rows .t .th{grid-column:2;grid-row:1;-webkit-line-clamp:1}
+.g3.rows .tdx{grid-column:2;grid-row:2;font-size:.72rem;line-height:1.35;color:var(--text-2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.g3.rows .t:has(.ttxt){grid-template-columns:minmax(0,1fr)}
+.g3.rows .t:has(.ttxt) .art{grid-column:1;grid-row:2;justify-content:flex-start}
+.g3.rows .t:has(.ttxt) .th{grid-column:1}
+.g3.rows .t.na{display:flex;align-items:center;gap:8px}
+/* a clue clicked on the Key Card, shown on the globe: its name and a button to clear it, under the (empty) search box */
+.sres .sclr{width:22px;height:22px;font-size:.7rem;margin-left:auto;flex:none}
+/* the three drawings in equal frames: 112 x 84, sky above and ground below, so a pole, a bollard and a road line line up */
+.g3.rows .t .art,.rs-th .fr{width:112px;height:84px;flex:none;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;border-radius:6px;background:linear-gradient(#dfe8ef 93%,#b7c2a5 93%)}
+.g3.rows .t .art>*,.rs-th .fr>*{height:100%;width:auto;max-width:100%}
+.g3.rows .t .art .draw-road,.rs-th .fr .draw-road{width:100%;height:100%;aspect-ratio:auto}
+.g3.rows .t .art svg,.rs-th .fr svg{display:block;height:100%;width:auto;max-width:100%}
+.g3.rows .t .art .draw-road svg,.rs-th .fr .draw-road svg{width:100%;height:100%}
+/* Roadside clues: the sub-panel shows all three at once, no scrolling */
+.rs-p{max-height:none;overflow:visible;padding:8px}
+.rs-pv{display:flex;gap:8px;align-items:flex-end}
+.rs-th{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;flex:1}
+.rs-th .fr{width:100%;max-width:150px;height:87px} /* 30% taller again: the drawings grow with it */
+.rs{cursor:default;padding:8px 8px 9px}
+.rs-th{cursor:help;border-radius:8px;padding:2px}
+.rs-th:hover .fr,.rs-th:focus-visible .fr{box-shadow:0 0 0 2px var(--s1)}
+.rs-th i{font-style:normal;font-size:.66rem;font-weight:600;color:var(--text-2)}
+/* the meta names inside the Key Card: very bold, in the accent colour, so they stand apart from the text */
+.kc-b .tk,.vt-t,.vt-h,.houses b,.rt-k,.ph-k,.tlet-k{font-weight:800!important;letter-spacing:.09em;color:var(--s1)!important;font-size:.64rem}
+.kc-b .th .tds{font-weight:700}
+/* the language bar runs the full width of its tile */
+.lgt details.lg{width:100%}
+.lg-b{display:flex;width:100%;max-width:none;box-sizing:border-box}
+.lg-b .lg-n{flex:1;min-width:0}
+.lg-b:has(.lg-st) .lg-n{flex:none}
+.lg-b:has(.lg-st) .lg-st{margin-right:auto}
+/* the calling code sits in the header, beside the driving side */
+.kc-h .pill.call{padding:1px 9px;font-variant-numeric:tabular-nums}
+/* the Key Card header: flag | name and domain, with the driving side and calling code just under them | buttons */
+.kc-h{gap:8px;align-items:center}
+.kc-id{display:flex;flex-direction:column;gap:3px;min-width:0;flex:0 1 auto}
+.kc-l1{display:flex;align-items:baseline;gap:5px;min-width:0}
+.kc-l1 .kc-dom{margin-left:0;flex:none}
+.kc-l2{display:flex;gap:5px}
+.kc-l2 .pill{flex:none;font-size:.7rem;padding:0 8px 0 5px;line-height:1.55}
+.kc-l2 .pill svg{width:18px;height:11px}
+.kc-l2 .pill.call{padding:0 8px}
+/* the title: no globe icon */
+.ttl .hico{display:none}
+/* the search box: one ✕ clears the text and closes the list (no separate Close button) */
+.scl{display:none!important}
+/* the foot of the Key Card: a compass to the nearest country north, east, south and west, and Compare */
+.kc-foot{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:4px;padding-top:8px;border-top:1px solid var(--line)}
+.cmpass{position:relative;width:78px;height:78px;border-radius:50%;flex:none;
+  background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--surface) 92%,transparent) 0 58%,color-mix(in srgb,var(--s1) 12%,var(--surface-2)) 59%);
+  border:1px solid var(--line-2);box-shadow:inset 0 1px 0 var(--glass-hi),0 2px 6px rgb(0 0 0 / .08)}
+.cp{position:absolute;width:26px;height:26px;border-radius:50%;border:1px solid var(--line-2);background:var(--surface);color:var(--text);font-size:.8rem;font-weight:800;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;transition:background .12s,transform .12s}
+.cp:hover,.cp:focus-visible{background:var(--s1);color:#fff;border-color:var(--s1)}
+.cp:active{transform:scale(.92)}
+.cp:disabled{opacity:.3;cursor:default;background:var(--surface);color:var(--muted)}
+.cp-n{left:26px;top:2px}.cp-s{left:26px;bottom:2px}.cp-w{left:2px;top:26px}.cp-e{right:2px;top:26px}
+.cp-c{position:absolute;left:35px;top:35px;width:8px;height:8px;border-radius:50%;background:var(--s1)}
+.kc-nb{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px;font-size:.7rem;color:var(--text-2);min-width:0}
+.kc-nb>span{display:flex;align-items:center;gap:4px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kc-nb b{font-weight:800;color:var(--s1);width:10px;flex:none}
+.kc-nb i{color:var(--muted)}
+.kc-nb .fl{width:16px;height:11px}
+.cmp-b{white-space:nowrap;font-size:.76rem;padding:6px 10px}
+/* the globe button and the Back button beside the zoom controls */
+.gctl .ib svg{width:17px;height:17px;display:block}
+/* the zoom percentage: press it to type a number */
+.gzs output{cursor:text;border-radius:5px;padding:1px 3px;width:40px;min-width:40px;box-sizing:border-box;flex:none}
+.gzs output:hover,.gzs output:focus-visible{background:color-mix(in srgb,var(--s1) 14%,transparent);color:var(--text)}
+/* the typing box sits exactly where the number was, the same size: the slider never moves */
+.gzi{width:40px;min-width:40px;height:20px;box-sizing:border-box;flex:none;margin:0;border:1px solid var(--s1);border-radius:5px;background:var(--surface);color:var(--text);
+  font-family:inherit;font-size:.74rem;font-weight:600;line-height:18px;text-align:right;padding:0 3px;font-variant-numeric:tabular-nums;outline:none;box-shadow:0 0 0 2px color-mix(in srgb,var(--s1) 25%,transparent)}
 @media (max-width: 430px){ .dchip{padding:4px 8px} .slab{display:none} }
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
@@ -600,6 +771,10 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 <script src="render.js?v=2026-11-30a"></script>
 <script src="flags.js?v=2026-11-24a"></script>
 <script src="data.js?v=2026-11-30b"></script>
+<script src="welcome.js?v=2026-12-02b"></script>
+<script src="capitals.js?v=2026-12-02a"></script>
+<script src="region_capitals.js?v=2026-12-02a"></script>
+<script src="bgfx.js?v=2026-12-02c"></script>
 <script src="geo_lite.js?v=2026-11-24a"></script>
 <script src="world.js?v=2026-11-24a"></script>
 <script src="clues.js?v=2026-11-24a"></script>
@@ -608,8 +783,8 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 <script src="globe.js?v=2026-11-24a"></script>
 <script src="maplibre-gl.js?v=5.24.1"></script>
 <script src="landcover.js?v=2026-12-01a"></script>
-<script src="map.js?v=2026-12-01g"></script>
+<script src="map.js?v=2026-12-03a"></script>
 <script src="refs.js?v=2026-11-30a"></script>
-<script src="app.js?v=2026-12-01g"></script>
+<script src="app.js?v=2026-12-03c"></script>
 </body>
 </html>
