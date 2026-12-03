@@ -20,6 +20,7 @@ Detail moved out of the README to keep it short. The README has the overview.
 
 
 ## What's new (December 2026)
+- **Terrain:** mountains are shaded and high ground is tinted (tan highlands, pale peaks) from zoom 3, under every border and name. The tint fades out by zoom 10, where the map's own vegetation takes over; the shading stays. It is on by default; the Terrain button beside Back switches it off and remembers the choice (off by default when the browser asks to save data). Elevation tiles download only for the area on screen and only while Terrain is on; nothing is added to the first page load. Offline there is no terrain and nothing else changes.
 - **Clickable districts with calling codes:** a selected state's districts can be hovered (name, state, calling code) and clicked (outlined and zoomed to); Back returns to the state. 55% of districts have a calling code, from libphonenumber.
 - **City names in tiers, as on Google Maps:** national capitals and the biggest cities are larger, bold and appear first; big cities next; other cities smaller and lighter. Smaller on phones.
 - **Smoother moves:** a target already in view (a state in the open country, a district in the open state) is reached with one eased glide instead of a fly-out-and-in; wheel and trackpad zoom in finer steps; a drag glides to a stop (not with reduced motion).
@@ -71,6 +72,7 @@ Detail moved out of the README to keep it short. The README has the overview.
 - No street-level search: street names repeat, so the answer is a spread of places.
 - Route numbering maps cover every continent and show main routes as simplified straight lines.
 - The script that generates the town list (`site/places.js`) is not in this repository yet.
+- Terrain needs internet (AWS Terrain Tiles) and is not drawn on the simpler globe used without WebGL. The colours were set against made-up elevation data in testing; real mountains may need a lighter or stronger touch.
 - Districts: none for 34 places without open district data (mostly small territories, plus Andorra, the UAE, Greenland, Liechtenstein, Montenegro, San Marino, the Maldives, Palestine and São Tomé). Canada's districts are its 76 economic regions (the next level down is 5,000+ municipalities). A state left with one district shows none. Where our state outline and the district data disagree, a district can show in two states (marked Split in the table). The drawn globe used without WebGL shows no districts.
 - Practice and Study progress is kept in the browser (localStorage), so it does not follow you to another device and is lost if site data is cleared. The "Sign in with Google" button in the sidebar is a placeholder for tracking that progress: it only explains what sign-in will do, with no real sign-in yet.
 - The "50 most-played countries" come from a community log of about 43,000 country-streak rounds from 2022, so newer coverage is under-represented.
