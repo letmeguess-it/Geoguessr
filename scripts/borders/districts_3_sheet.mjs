@@ -36,7 +36,10 @@ function simplify(fc, cuts) {
   });
 }
 
-const files = fs.readdirSync(path.join(WORK, 'pieces')).filter((f) => f.endsWith('.geojson')).sort();
+// countries left out for their source licence (see data/csv/Boundary Licences.csv, made by boundary_licences.py): Oman's file is a
+// direct permission to geoBoundaries, not an open licence
+const EXCLUDE = new Set(['OM']);
+const files = fs.readdirSync(path.join(WORK, 'pieces')).filter((f) => f.endsWith('.geojson') && !EXCLUDE.has(f.slice(0, -8))).sort();
 const CUTS = stats ? [1e-8, 3e-9, 1e-9, 3e-10, 1e-10] : [CUT];
 const size = CUTS.map(() => 0), pts = CUTS.map(() => 0);
 const rows = [['Country', 'Country Code', 'Region ID', 'Region', 'Region ISO', 'District', 'District Key', 'geoBoundaries ID', 'Label Lon', 'Label Lat', 'Area km2', 'Split', 'Source']];
