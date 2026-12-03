@@ -64,6 +64,31 @@ Always publish all stamped files together.
 
 `prepare_inputs.mjs` reads the region list that is currently in `site/`. Name matches are tried first, so re-running against the files built by this release gives the same result. The release itself was built against the previous version of `site/`, and re-running against that version reproduces it byte for byte.
 
+## Districts
+The districts inside each state, shown when a state is selected. Source: geoBoundaries gbOpen ADM2 (CC BY 4.0), or ADM3 where ADM2 is the state level itself (Belgium, Germany, Greece, Italy).
+
+The sheet tables are the source the page is built from:
+- `data/csv/Districts.csv`: one row per district with country, state (Region ID and name from `regions.js`), district name, District Key, geoBoundaries ID, label spot, area, a Split flag, and its calling code (`Calling Code` as dialled in the country, `Calling Code Intl`, and `Code Matched To`, the source place it came from);
+- `data/csv/District Borders.csv`: District Key and its border. Lon/lat at 1e-5°, zig-zag deltas, 5 bits a character (+63), the same scheme as the arcs in `geo.js`; rings of a polygon are separated by a space, polygons by `;`.
+
+How a district is placed: it goes to the state holding most of it and is cut to that state's outline as drawn on the page, so district lines always sit inside the state line. A second piece is kept only when it holds 40% of the district or more. Gaps inside a state (the two sources draw borders a little differently) go to the district they touch most when under 2% of the state; bigger gaps get the piece of whichever district covers them. Borders are simplified with shared borders kept identical (triangles under 1e-9 steradians, about 0.04 km², dropped), then stored as one topology per country.
+
+```
+./districts_0_fetch.sh                # geoBoundaries ADM2 (+ ADM3 for BE, DE, GR, IT) into work/districts/gb
+node districts_1_regions.cjs          # the state shapes as drawn, from site/geo.js + site/regions.js
+python3 districts_2_assign.py         # district pieces per state (work/districts/pieces/<CC>.geojson); add country codes to redo some
+node districts_3_sheet.mjs 1e-9       # the two sheet tables in data/csv/
+python3 districts_3b_codes.py         # calling codes into Districts.csv (libphonenumber geocoding, Apache 2.0)
+node districts_4_site.mjs             # site/districts/<CC>.js + index.js, from the sheet tables
+python3 districts_5_check.py          # keys, region numbers, build stamps, coverage, overlap and sizes
+```
+
+Calling codes: libphonenumber's geocoding data maps dialling prefixes to place names. A district takes the code of the place matching its own name (exactly, else a spelling variant 88% alike, such as Tiruchchirappalli), else of its largest town that matches; only places in the same state count when the source names one. A district still without a code takes the code of the nearest town that has one, in the same state and within 50 km (`Code Matched To` then says "nearest: …"). Release 2026-12-03: 23,840 of 43,051 districts (55%) have a code, 12,658 by name and 11,182 from the nearest town. Countries with closed numbering plans have no area codes (France, Denmark, Norway, the Baltic states, Singapore, Costa Rica, Guatemala, Qatar and others), so their districts show none. Known slip: Istanbul's Asian districts can show 0212 (the European side) because the source names both sides "Istanbul".
+
+Region numbers in the district files point into `regions.js`, so **the districts belong to the stamped release set**: after any rebuild of `geo.js` / `regions.js`, run the district steps again (from step 1) and publish `site/districts/` with the other stamped files. Each district file carries the `regions.js` stamp, and the page ignores a file whose stamp differs.
+
+Release 2026-12-03: 43,051 districts in 1,932 states of 109 countries; state coverage median 100% (101 states under 95%), overlap between districts at most 0.02%; `site/districts/` 15.1 MB, 9.5 MB gzipped, median country file 35 KB gzipped, largest Brazil 1.3 MB and Russia 1.1 MB gzipped.
+
 ## Known gaps
 - No outline: Osh (city), and Tuzi and Zeta in Montenegro (no open data).
 - Approximate: Taoudénit (Mali) is the old Salam commune; Naso Tjër Di (Panama) is the old Teribe corregimiento; Kavango West (Namibia) is three old constituencies. Kazakhstan's Aksuat district stays with East Kazakhstan.

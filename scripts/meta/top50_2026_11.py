@@ -98,7 +98,7 @@ def main():
     for table, (cs, ct) in ((BO, ('Bollards 2D', 'Bollards 2D Insight')), (PO, ('Utility Poles 2D', 'Utility Poles 2D Insight'))):
         for code, (spec, text) in table.items():
             r = rows[idx[by_dom[code]]]
-            assert not r[col[cs]], (code, cs, r[col[cs]])  # only fill gaps
+            assert not r[col[cs]] or r[col[cs]] == spec, (code, cs, r[col[cs]])  # only fill gaps (re-runs are fine)
             r[col[cs]], r[col[ct]] = spec, text
             n += 1
     with open(path, 'w', encoding='utf-8-sig', newline='') as f:

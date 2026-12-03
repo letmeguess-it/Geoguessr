@@ -222,7 +222,7 @@ function buildChrome() {
     <p><b>Compare</b> puts two countries side by side and marks the rows where they differ: press ⇄ on a Key Card, Compare on a look-alike pair or after a wrong Practice answer, or Shift-click a second country. Every view, country and comparison has its own link, so you can share it, and the browser's Back button steps back through them. The title brings you back to the start screen.</p>
     <p><b>Study</b> is a learning path in ten steps, from driving side and scripts to poles, bollards and look-alike pairs; each step opens the matching drill. <b>Look-alikes</b> lists the confusable pairs for every continent.</p>
     <p><b>Practice</b> quizzes you on the clues: a pole, bollard, plate, road-line drawing or a language sample, and four countries to choose from (keys 1 to 4, Enter for the next one). Wrong options are look-alikes and neighbours. Questions you miss come back sooner; progress is saved in this browser only.</p>
-    <p>Data: your Geoguessr learning sheet (${C.length} countries, snapshot ${esc(D.snapshot)}) and the Beginner, Amateur and Pro cheatsheets. Script and plate groupings are derived from those sheets. Borders: Natural Earth (public domain). Regions: Natural Earth and geoBoundaries (CC BY 4.0), brought up to the current provinces and matched to the sheet's region list. Towns: GeoNames (CC BY 4.0). Map: © OpenStreetMap contributors, tiles from OpenFreeMap (OpenMapTiles), drawn with MapLibre GL (BSD); place search beyond our town list by Photon (komoot) on OpenStreetMap data; land colours from the Köppen-Geiger climate map (Rubel et al. 2016, via kgcpy, BSD). Flags: country-flag-icons (MIT). Flags and clue drawings are simplified.</p>`;
+    <p>Data: your Geoguessr learning sheet (${C.length} countries, snapshot ${esc(D.snapshot)}) and the Beginner, Amateur and Pro cheatsheets. Script and plate groupings are derived from those sheets. Borders: Natural Earth (public domain). Regions: Natural Earth and geoBoundaries (CC BY 4.0), brought up to the current provinces and matched to the sheet's region list. Districts: geoBoundaries (CC BY 4.0); their calling codes from libphonenumber (Apache 2.0). Towns: GeoNames (CC BY 4.0). Map: © OpenStreetMap contributors, tiles from OpenFreeMap (OpenMapTiles), drawn with MapLibre GL (BSD); place search beyond our town list by Photon (komoot) on OpenStreetMap data; land colours from the Köppen-Geiger climate map (Rubel et al. 2016, via kgcpy, BSD). Flags: country-flag-icons (MIT). Flags and clue drawings are simplified.</p>`;
 }
 /* ---------- the zoom percentage: click or double-tap it to type a number from 0 to 100 ---------- */
 function wirePctEdit() {
@@ -324,7 +324,7 @@ function syncLangToPick() {
   let r = null;
   if (S.hp && RG) { if (S.hp.regions.length === 1) r = S.hp.regions[0]; else if (!S.hp.regions.length && S.hp.towns.length === 1 && T && T.r) r = T.r[S.hp.towns[0]]; }
   const R = r != null && r >= 0 ? RG[r] : null;
-  if (R && R.i.slice(0, 2) === c.code) {
+  if (R && R.c === c.code) { // regions.js's own country field (ISO prefixes differ: GB-WLS for UK, US-PR for PR)
     const hit = (L) => !!L[2] && L[2].split(' ').some((t) => (t.includes('-') ? R.i === t : R.n === t));
     let i = WL.findIndex(hit); if (i < 0) i = 0; // nothing listed for it: the country's main language
     if (i !== LANG_SEL.i || LANG_SEL.st !== R.n) LANG_APPLY(i, R.n);
@@ -717,21 +717,22 @@ function mountCanvasGlobe(host) {
     const boxes = [];
     const fits = (x, y, w) => !boxes.some((b) => Math.abs(b.x - x) < (b.w + w) / 2 + 5 && Math.abs(b.y - y) < 13);
     const named = new Set(); let nl = 0;
+    const nk = isMobile() ? 0.82 : 1, nfs = Math.round(11 * nk * 10) / 10; // every name one size (as map.js), smaller on a phone
     const text = (t, x, y, font, sw, a) => { ctx.font = font; ctx.globalAlpha = a; ctx.lineWidth = sw; ctx.strokeText(t, x, y); ctx.fillText(t, x, y); };
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.strokeStyle = COL.surface; ctx.fillStyle = COL.text;
     plD.regions.concat(plD.towns).forEach((d) => {
       if (nl >= 16 || (d.kind === 'town' && named.has(d.name)) || d3.geoDistance(d.ll, ctr) > 1.2) return; // a town named like its region is labelled once
       const p = proj(d.ll); if (!p) return;
-      const w = d.name.length * 6.8, y = d.kind === 'town' ? p[1] - 12 : p[1];
-      if (fits(p[0], y, w)) { text(d.name, p[0], y, `700 11.5px ${FONT}`, 3.5, 1); boxes.push({x: p[0], y, w}); if (d.kind === 'region') named.add(d.name); nl++; }
+      const w = d.name.length * 6.8 * nk, y = d.kind === 'town' ? p[1] - 12 : p[1];
+      if (fits(p[0], y, w)) { text(d.name, p[0], y, `700 ${nfs}px ${FONT}`, 3.5, 1); boxes.push({x: p[0], y, w}); if (d.kind === 'region') named.add(d.name); nl++; }
     });
     labD.forEach((d) => {
       if (d3.geoDistance(d.ll, ctr) > 1.15) return;
       const p = proj(d.ll); if (!p) return;
-      const nm = labelName(d.c.n), w = nm.length * 6.1, px = d.r * s * 1.1;
+      const nm = labelName(d.c.n), w = nm.length * 6.1 * nk, px = d.r * s * 1.1;
       if (d.micro ? K < 2.4 : px * 1.45 < w) return;
       const x = d.micro ? p[0] + 9 + w / 2 : p[0];
-      if (fits(x, p[1], w)) { text(nm, x, p[1], `600 11px ${FONT}`, 3, d.off ? 0.3 : d.wk ? 0.6 : 0.92); boxes.push({x, y: p[1], w}); }
+      if (fits(x, p[1], w)) { text(nm, x, p[1], `600 ${nfs}px ${FONT}`, 3, d.off ? 0.3 : d.wk ? 0.6 : 0.92); boxes.push({x, y: p[1], w}); }
     });
     ctx.globalAlpha = 1;
     STAT.last = performance.now() - t0; STAT.ms.push(STAT.last); if (STAT.ms.length > 400) STAT.ms.shift();
@@ -1039,7 +1040,7 @@ function centreOf(c) {
 function refsOf(c) {
   const o = centreOf(c), RG = window.REGIONS; if (!RG) return o ? [o] : [];
   if (!REFS) { REFS = new Map(); RG.forEach((r) => { if (!REFS.has(r.c)) REFS.set(r.c, []); REFS.get(r.c).push([r.x, r.y]); }); }
-  return (o ? [o] : []).concat(REFS.get(c.code === 'UK' ? 'GB' : c.code) || []);
+  return (o ? [o] : []).concat(REFS.get(c.code) || []);
 }
 function compassFrom(c) {
   const o = centreOf(c), out = {}; if (!o) return out;
@@ -1077,7 +1078,7 @@ function langHighlight(c, L) {
   const apply = () => {
     const RG = window.REGIONS; if (!RG || !window.TOWNS) return false;
     if (S.sel !== c.n) return true; // the card moved on while the map files loaded
-    const ids = []; toks.forEach((t) => RG.forEach((r, i) => { if ((t.includes('-') ? r.i === t : r.n === t && r.i.slice(0, 2) === c.code) && !ids.includes(i)) ids.push(i); }));
+    const ids = []; toks.forEach((t) => RG.forEach((r, i) => { if ((t.includes('-') ? r.i === t : r.n === t && r.c === c.code) && !ids.includes(i)) ids.push(i); }));
     S.hp = ids.length ? {regions: ids, towns: [], lang: c.n} : null; refresh();
     if (S.hp && VIEW && VIEW.focusOn) VIEW.focusOn([], S.hp); // zoom to where it is spoken
     return true;
@@ -1174,7 +1175,7 @@ function mountSearch() {
   // a state, province, territory or island from the map search that is one of our regions: which one (by name, else by where it is)
   function regionFor(e, c) {
     const RG = window.REGIONS; if (!RG || !c) return -1;
-    const code = c.code === 'UK' ? 'GB' : c.code, nk = CLUES.fold(e.k), mine = [];
+    const code = c.code, nk = CLUES.fold(e.k), mine = [];
     RG.forEach((r, i) => { if (r.c === code) mine.push(i); });
     const byName = mine.find((i) => { const r = RG[i]; return [r.n, r.n.replace(/ \(.*\)$/, ''), ...(r.a || '').split('|')].some((x) => x && CLUES.fold(x) === nk); });
     if (byName != null) return byName;
