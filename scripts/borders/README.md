@@ -81,9 +81,12 @@ node districts_3_sheet.mjs 1e-9       # the two sheet tables in data/csv/
 python3 districts_3b_codes.py         # calling codes into Districts.csv (libphonenumber geocoding, Apache 2.0)
 node districts_4_site.mjs             # site/districts/<CC>.js + index.js, from the sheet tables
 python3 districts_5_check.py          # keys, region numbers, build stamps, coverage, overlap and sizes
+python3 boundary_licences.py          # data/csv/Boundary Licences.csv: the licence of every geoBoundaries file used (states and districts)
 ```
 
 Calling codes: libphonenumber's geocoding data maps dialling prefixes to place names. A district takes the code of the place matching its own name (exactly, else a spelling variant 88% alike, such as Tiruchchirappalli), else of its largest town that matches; only places in the same state count when the source names one. A district still without a code takes the code of the nearest town that has one, in the same state and within 50 km (`Code Matched To` then says "nearest: …"). Release 2026-12-03: 23,840 of 43,051 districts (55%) have a code, 12,658 by name and 11,182 from the nearest town. Countries with closed numbering plans have no area codes (France, Denmark, Norway, the Baltic states, Singapore, Costa Rica, Guatemala, Qatar and others), so their districts show none. Known slip: Istanbul's Asian districts can show 0212 (the European side) because the source names both sides "Istanbul".
+
+Licences: geoBoundaries files carry different licences per country (CC BY, ODbL, CC BY-SA, public domain, national open licences); `boundary_licences.py` lists them from geoBoundaries' metadata. Oman is left out of the districts (`EXCLUDE` in step 3): its file is a direct permission to geoBoundaries, not an open licence. In the page files a calling code taken from the nearest town is stored with a leading ≈ and shown as approximate.
 
 Region numbers in the district files point into `regions.js`, so **the districts belong to the stamped release set**: after any rebuild of `geo.js` / `regions.js`, run the district steps again (from step 1) and publish `site/districts/` with the other stamped files. Each district file carries the `regions.js` stamp, and the page ignores a file whose stamp differs.
 

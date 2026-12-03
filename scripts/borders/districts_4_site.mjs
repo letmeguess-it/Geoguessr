@@ -39,7 +39,8 @@ for (const m of meta) {
   const b = border.get(m['District Key']); if (!b) continue;
   const r = +m['Region ID']; if (!ctx.REGIONS[r] || ctx.REGIONS[r].c !== m['Country Code']) throw new Error(`${m['District Key']}: region ${r} is not in ${m['Country Code']} (regions.js ${BUILD})`);
   if (!by.has(m['Country Code'])) by.set(m['Country Code'], []);
-  by.get(m['Country Code']).push({type: 'Feature', properties: {r, n: m.District, x: +m['Label Lon'], y: +m['Label Lat'], k: m['Calling Code'] || ''},
+  const near = (m['Code Matched To'] || '').startsWith('nearest'); // a code taken from a nearby town is marked ≈ (shown as approximate)
+  by.get(m['Country Code']).push({type: 'Feature', properties: {r, n: m.District, x: +m['Label Lon'], y: +m['Label Lat'], k: m['Calling Code'] ? (near ? '≈' : '') + m['Calling Code'] : ''},
     geometry: {type: 'MultiPolygon', coordinates: b.split(';').map((p) => p.split(' ').map(dec))}});
 }
 fs.rmSync(OUT, {recursive: true, force: true}); fs.mkdirSync(OUT, {recursive: true});

@@ -440,7 +440,13 @@
     /* ----- the selected state's districts (names and the borders between them), from districts/<CC>.js: one file per country,
        fetched the first time one of its states is selected. districts/index.js comes first, so a country without districts costs no
        request. Region numbers point into regions.js, so a file from another build (its stamp differs) is not drawn ----- */
-    const loadJS = (src) => new Promise((ok, no) => { const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = no; document.head.appendChild(el); });
+    const loadJS = (src) => new Promise((ok, no) => { const el = document.createElement('script'); el.src = src; el.onload = () => { el.remove(); ok(); }; el.onerror = () => { el.remove(); no(); }; document.head.appendChild(el); });
+    const dRecent = [];
+    function trimDistricts(cc) { // memory: decoded borders only for the open country; files for the last 3 countries (others come back from the browser cache)
+      const all = window.DISTRICTS || {}, i = dRecent.indexOf(cc); if (i >= 0) dRecent.splice(i, 1); dRecent.push(cc);
+      Object.keys(all).forEach((k) => { if (k !== cc) delete all[k].ll; });
+      while (dRecent.length > 3) { const old = dRecent.shift(); delete all[old]; dFiles.delete(old); }
+    }
     let dIndexP = null; const dFiles = new Map();
     function loadDistricts(cc) {
       dIndexP = dIndexP || loadJS('districts/index.js?v=' + (window.REGIONS_BUILD || '')).catch(() => null);
@@ -482,7 +488,8 @@
       goTo(frameCam(w, so, e, n, pctZoom(50), 0.9));
     }
     const tipDistrict = (d) => { const c = BYC.get(d.cc), R = window.REGIONS && window.REGIONS[d.r];
-      return `<div class="h">${c ? `<span class="fl">${c.flag}</span>` : ''}${esc(d.n)}</div><div class="tp">District${R ? ' of ' + esc(R.n) : ''}${d.k ? ' · ☎ ' + esc(d.k) : ''}</div>`; };
+      const k = d.k && d.k[0] === '≈' ? '≈ ' + esc(d.k.slice(1)) + ' (a nearby town’s code)' : esc(d.k); // ≈: taken from the nearest town with a known code
+      return `<div class="h">${c ? `<span class="fl">${c.flag}</span>` : ''}${esc(d.n)}</div><div class="tp">District${R ? ' of ' + esc(R.n) : ''}${d.k ? ' · ☎ ' + k : ''}</div>`; };
     function syncDistricts() {
       if (!map.getSource('dist')) return;
       const r = distState(), RG = window.REGIONS;
@@ -491,6 +498,7 @@
       if (r == null || !RG || !RG[r]) return;
       loadDistricts(RG[r].c).then((D) => {
         if (dead || dFor !== r || !D) return;
+        trimDistricts(D.cc);
         const A = districtArcs(D), use = new Map(), labs = [], fills = [];
         D.d.forEach(([dr, n, x, y, polys, k]) => {
           if (dr !== r) return;
