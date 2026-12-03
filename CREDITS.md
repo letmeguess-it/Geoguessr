@@ -16,6 +16,8 @@ This project combines our own work with open data and libraries. Each keeps its 
 | Country borders and region outlines (admin-1) | [Natural Earth](https://www.naturalearthdata.com/) | Public domain | Simplified for the web. No credit required; we give it anyway. |
 | Country outlines on the route maps (admin-0, 10m) | [Natural Earth](https://www.naturalearthdata.com/) | Public domain | Simplified for the web. |
 | Current regions where Natural Earth is out of date, and districts used to build newer provinces | [geoBoundaries](https://www.geoboundaries.org/) gbOpen (Runfola et al. 2020) | CC BY 4.0 | **Credit required.** Shown in the About popover. Cut to the Natural Earth country outlines and simplified. |
+| Districts inside each state (names and borders) | [geoBoundaries](https://www.geoboundaries.org/) gbOpen ADM2, or ADM3 for Belgium, Germany, Greece and Italy (Runfola et al. 2020) | CC BY 4.0 | **Credit required.** Shown in the About popover. Cut to our state outlines and simplified; tables in `data/csv/Districts.csv` and `District Borders.csv`. |
+| District calling codes | [libphonenumber](https://github.com/google/libphonenumber) geocoding data (Google) | Apache 2.0 | Dialling prefix to place name, matched to districts by name or their largest towns. Shown in the About popover. |
 | World base layer (countries without coverage) | [Natural Earth](https://www.naturalearthdata.com/) 10m admin-0 | Public domain | |
 | Towns (name, position, population) | [GeoNames](https://www.geonames.org/) via the npm package `all-the-cities` | CC BY 4.0 | **Credit required.** Data from GeoNames, https://www.geonames.org, licensed under CC BY 4.0. |
 | `all-the-cities` package (build step only) | npm | MIT | |

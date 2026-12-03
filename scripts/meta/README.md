@@ -14,9 +14,21 @@
 
 `geocoach_2026_11.py` holds the bollard and utility pole drawings reviewed against GeoCoach on 2026-11-24 (58 bollard and 40 pole specs with their captions) and writes them into **2D Visual Clues**, refreshing that table's spec legend. Bollard specs with a `b=` value draw the front and back side by side; the spec keys are listed in the legend columns of the table.
 
+`top50_2026_11.py` (release 2026-11-24) and `all_gaps_2026_11.py` (release 2026-11-30) fill the remaining pole and bollard gaps; their headers list the sources.
+
 ```
-python3 -I scripts/meta/americas_2026_11.py   # only needed to re-apply the Americas text
-python3 -I scripts/meta/africa_2026_11.py     # only needed to re-apply the Africa text
-python3 -I scripts/meta/geocoach_2026_11.py   # only needed to re-apply the GeoCoach bollard and pole drawings
-python3 -I scripts/meta/build_data.py 2026-11-24
+python3 -I scripts/meta/build_data.py         # rebuild site/data.js from the tables (snapshot from meta_extra.json, now 2026-11-30)
 ```
+
+The tables in `data/csv/` already hold every release, so the scripts below are only for re-applying one. They write over cells, so the order matters: a later script corrects an earlier one. **Re-applying one means running it and every script after it, in this order**, then `build_data.py`. Running `americas_2026_11.py` alone puts back 9 older pole and bollard drawings (Argentina, Canada, Chile, Curaçao, Ecuador, Guatemala and others) that `geocoach_2026_11.py` replaced.
+
+```
+python3 -I scripts/meta/americas_2026_11.py
+python3 -I scripts/meta/africa_2026_11.py
+python3 -I scripts/meta/geocoach_2026_11.py
+python3 -I scripts/meta/top50_2026_11.py
+python3 -I scripts/meta/all_gaps_2026_11.py
+python3 -I scripts/meta/build_data.py
+```
+
+Check: after the full chain, `git diff data/csv site/data.js` is empty.

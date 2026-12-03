@@ -210,7 +210,7 @@ window.WELCOME = {
   'Uganda': [['English', 'Welcome to Uganda'], ['Swahili', 'Karibu Uganda'], ['Luganda', 'Tukwaniriza mu Uganda', 'UG-C', 'The Central Region (Buganda)']],
   'Ukraine': [['Ukrainian', 'Ласкаво просимо до України']],
   'United Arab Emirates': [['Arabic', 'أهلاً بكم في الإمارات'], ['English', 'Welcome to the UAE']],
-  'United Kingdom': [['English', 'Welcome to the United Kingdom'], ['Welsh', "Croeso i'r Deyrnas Unedig", '', 'Wales: bilingual signs']],
+  'United Kingdom': [['English', 'Welcome to the United Kingdom'], ['Welsh', "Croeso i'r Deyrnas Unedig", 'GB-WLS', 'Wales: bilingual signs']],
   'United States': [['English', 'Welcome to the United States'], ['Spanish', 'Bienvenidos a los Estados Unidos', 'US-CA US-TX US-NM US-AZ US-FL', 'The Southwest and Florida']],
   'U.S. Virgin Islands': [['English', 'Welcome to the U.S. Virgin Islands']],
   'Uruguay': [['Spanish', 'Bienvenidos a Uruguay']],
