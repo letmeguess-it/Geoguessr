@@ -39,6 +39,24 @@
   const RANK = ['coalesce', ['get', 'rank'], 10], CAP2 = ['==', ['get', 'capital'], 2];
   const TIER = {1: ['any', CAP2, ['<=', RANK, 3]], 2: ['all', ['!', CAP2], ['>', RANK, 3], ['<=', RANK, 6]], 3: ['all', ['!', CAP2], ['>', RANK, 6]]};
   const CITY_LAYERS = {'b-city': 1, 'b-city-2': 2, 'b-city-3': 3};
+  // terrain: mountains shaded and land tinted by height, both read from one elevation source (AWS Terrain Tiles) that loads only for
+  // what is on screen, from zoom 3 (MapLibre fetches nothing for a hidden layer or below its minzoom). On by default; the Terrain
+  // button switches it off and the choice is remembered. Off by default when the browser asks to save data.
+  const TKEY = 'geo.terrain.v1', TERRAIN_LAYERS = ['b-relief', 'b-hill'];
+  const saveData = () => { try { return !!(navigator.connection && navigator.connection.saveData) || matchMedia('(prefers-reduced-data: reduce)').matches; } catch (e) { return false; } };
+  let terrainOn = (() => { try { const v = localStorage.getItem(TKEY); return v == null ? !saveData() : v === '1'; } catch (e) { return !saveData(); } })();
+  // switched off, the source and both layers are removed (a merely hidden layer could still fetch tiles), and added back when switched on
+  const demSource = () => ({type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium',
+    tileSize: 512, maxzoom: 11, // 512: one 256 px tile covers a 512 px square, a quarter of the downloads; past zoom 11 the zoom-11 tiles are stretched
+    attribution: 'Terrain: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> (Mapzen, AWS Open Data)'});
+  const terrainLayers = () => [ // height as a soft tint (lowlands left alone, highlands tan, high peaks pale), faded out by zoom 10 where the
+    // vegetation tiles take over; shading for the relief from zoom 3 on
+    {id: 'b-relief', type: 'color-relief', source: 'dem', minzoom: 3, maxzoom: 10,
+      paint: {'color-relief-opacity': Z(3, 0, 4, 0.5, 8, 0.45, 10, 0), 'color-relief-color': ['interpolate', ['linear'], ['elevation'],
+        0, 'rgba(0,0,0,0)', 400, 'rgba(0,0,0,0)', 900, 'rgba(222,212,182,0.55)', 1800, 'rgba(201,182,146,0.75)', 3000, 'rgba(186,170,150,0.85)', 4200, 'rgba(236,233,228,0.95)', 5500, '#ffffff']}},
+    {id: 'b-hill', type: 'hillshade', source: 'dem', minzoom: 3,
+      paint: {'hillshade-exaggeration': Z(3, 0, 4, 0.22, 8, 0.3, 12, 0.35), 'hillshade-shadow-color': 'rgba(70,60,45,0.45)', 'hillshade-highlight-color': 'rgba(255,255,255,0.3)',
+        'hillshade-accent-color': 'rgba(0,0,0,0)', 'hillshade-illumination-anchor': 'viewport'}}];
   const NAME_LAYERS = ['o-cname', 'o-rname', 'o-dname', 'o-cap-lab', 'o-pl-label', 'b-country-name', 'b-state-name', 'b-island-name'];
   const ZX = (...stops) => ['interpolate', ['exponential', 1.6], ['zoom'], ...stops];
   // dimmed by the search or the Right / Left filter: feature-state lv (0 dimmed, 1 half, 2 or unset full)
@@ -69,6 +87,7 @@
       {id: 'b-ice', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: cls('', ['ice', 'glacier']), paint: {'fill-color': P.ice, 'fill-opacity': 0.95}},
       {id: 'b-park', type: 'fill', source: 'omt', 'source-layer': 'park', minzoom: 5, paint: {'fill-color': P.park, 'fill-opacity': Z(5, 0, 8, 0.6, 12, 0.85)}},
       {id: 'b-res', type: 'fill', source: 'omt', 'source-layer': 'landuse', minzoom: 9, filter: cls('', ['residential', 'suburb', 'neighbourhood', 'commercial', 'industrial', 'retail']), paint: {'fill-color': P.res, 'fill-opacity': Z(9, 0, 11, 1)}},
+      ...(terrainOn ? terrainLayers() : []), // terrain: above the land colours, below water, roads and every name
       {id: 'b-water', type: 'fill', source: 'omt', 'source-layer': 'water', filter: ['!=', ['get', 'brunnel'], 'tunnel'], paint: {'fill-color': P.water}},
       {id: 'b-river', type: 'line', source: 'omt', 'source-layer': 'waterway', minzoom: 8, filter: ['!=', ['get', 'brunnel'], 'tunnel'], paint: {'line-color': P.water, 'line-width': ZX(8, 0.6, 12, 1.5, 18, 6)}},
       // our layers: not-covered countries washed grey, covered ones tinted by driving side (fading as the streets come in)
@@ -171,6 +190,7 @@
       sky: {'atmosphere-blend': 0},
       sources: {
         omt: {type: 'vector', url: TILES, attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'},
+        ...(terrainOn ? {dem: demSource()} : {}),
         lc: {type: 'raster', tiles: ['lc://{z}/{x}/{y}'], tileSize: 512, maxzoom: 3, attribution: 'Land colours: Köppen-Geiger climate map, Rubel et al. 2016'},
         cov: gj(), base: gj(), micro: gj(), reg: gj(), hreg: gj(), pl: gj(), pllab: gj(),
         cap: gj(), cname: gj(), rname: gj(), dist: gj(), dlab: gj(), dfill: gj(), dhov: gj(), dsel: gj()
@@ -243,7 +263,7 @@
     lcProtocol();
     const {$, esc, GEO, C, BY, BYC, S, MICRO, LABEL_AT, GLOBE_HOME, MICRO_AREA, REGION_PX, CARD_W, CLUES, sideOf, level, pick, select, hideTip, showTip, openCountryData, isMobile, reduceMotion, clamp, immersive, freeSpace} = X;
     host.innerHTML = `<div class="globewrap" id="gwrap"><div class="gmap" id="gmap" role="application" aria-label="Map. Drag to move, scroll or pinch to zoom, click a country to open its Key Card. The search line above the map gives keyboard access."></div>
-      <div class="gctl"><button class="ib" id="g-globe" aria-label="Back to the whole globe" title="The whole globe"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.6" fill="none" stroke="currentColor" stroke-width="1.5"/><ellipse cx="10" cy="10" rx="3.4" ry="7.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2.6 7.4h14.8M2.6 12.6h14.8" stroke="currentColor" stroke-width="1.3"/></svg></button><button class="ib" id="g-out" aria-label="Zoom out" title="Zoom out">−</button><label class="gzs" title="Zoom: drag, or use the arrow keys"><input type="range" id="g-zs" min="0" max="100" step="0.1" value="0" aria-label="Zoom level, in percent"><output id="g-zp" for="g-zs">0%</output></label><button class="ib" id="g-in" aria-label="Zoom in" title="Zoom in">+</button><button class="ib" id="g-eu" aria-label="Back: undo the last step" title="Back (undo the last step)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 5 3.5 9.5 8 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9.5h7.5a4.5 4.5 0 0 1 0 9H9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></div>
+      <div class="gctl"><button class="ib" id="g-globe" aria-label="Back to the whole globe" title="The whole globe"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.6" fill="none" stroke="currentColor" stroke-width="1.5"/><ellipse cx="10" cy="10" rx="3.4" ry="7.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2.6 7.4h14.8M2.6 12.6h14.8" stroke="currentColor" stroke-width="1.3"/></svg></button><button class="ib" id="g-out" aria-label="Zoom out" title="Zoom out">−</button><label class="gzs" title="Zoom: drag, or use the arrow keys"><input type="range" id="g-zs" min="0" max="100" step="0.1" value="0" aria-label="Zoom level, in percent"><output id="g-zp" for="g-zs">0%</output></label><button class="ib" id="g-in" aria-label="Zoom in" title="Zoom in">+</button><button class="ib" id="g-eu" aria-label="Back: undo the last step" title="Back (undo the last step)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 5 3.5 9.5 8 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9.5h7.5a4.5 4.5 0 0 1 0 9H9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button><button class="ib" id="g-ter" aria-pressed="true" aria-label="Terrain: shade mountains and tint land by height" title="Terrain (mountains and heights): on"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 16 7.5 7l3 4.6L13 8l5 8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m6.3 9 1.2.9 1.1-1" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
       <div class="gmsg hide" id="gmsg" role="status" aria-live="polite"></div></div>`;
     const wrap = $('#gwrap'), msgEl = $('#gmsg');
     const Z_TOP = 16; // the zoom at 100% on the zoom slider
@@ -377,6 +397,15 @@
     $('#g-in').onclick = () => map.zoomIn({duration: 220});
     $('#g-out').onclick = () => map.zoomOut({duration: 220});
     $('#g-eu').onclick = () => { if (dSel) { backToState(); return; } if (X.goBack) X.goBack(); }; // one step back (from a district: its state)
+    const terBtn = $('#g-ter');
+    const syncTerrainBtn = () => { terBtn.setAttribute('aria-pressed', String(terrainOn)); terBtn.title = 'Terrain (mountains and heights): ' + (terrainOn ? 'on' : 'off'); };
+    syncTerrainBtn();
+    terBtn.onclick = () => { // off removes the elevation source, so no more tiles are fetched; on adds it back under the water
+      terrainOn = !terrainOn; try { localStorage.setItem(TKEY, terrainOn ? '1' : '0'); } catch (e) { /* storage off: this visit only */ }
+      syncTerrainBtn(); if (!styleReady) return;
+      if (terrainOn) { if (!map.getSource('dem')) map.addSource('dem', demSource()); terrainLayers().forEach((l) => { if (!map.getLayer(l.id)) map.addLayer(l, 'b-water'); }); }
+      else { TERRAIN_LAYERS.forEach((id) => { if (map.getLayer(id)) map.removeLayer(id); }); if (map.getSource('dem')) map.removeSource('dem'); }
+    };
     $('#g-globe').onclick = () => { if (X.resetAll) X.resetAll(); home(); }; // the whole globe, nothing open
 
     /* ----- searched regions and towns ----- */
