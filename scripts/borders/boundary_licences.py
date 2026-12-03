@@ -20,13 +20,16 @@ def meta(a, l):
     try: return json.load(open(p))
     except Exception: return None
 
+missing = []
 rows = [['Country Code', 'ISO3', 'Level', 'Used for', 'Licence', 'Licence source', 'Data source', 'Note']]
 D = set(r['Country Code'] for r in csv.DictReader(open(os.path.join(ROOT, 'data', 'csv', 'Districts.csv'), encoding='utf-8')))
 for a, l, use in want:
     if use == 'districts' and CC.get(a) not in D and a not in EXCLUDED: continue
     m = meta(a, l)
-    if not m: continue
+    if not m: missing.append(f'{a} {l}'); continue
     rows.append([CC.get(a, ''), a, l, use, (m.get('boundaryLicense') or '').strip(), m.get('licenseSource') or '', m.get('boundarySource') or '', EXCLUDED.get(a, '') if use == 'districts' else ''])
+if missing:  # never replace the list with a partial one: a dropped row would hide that country's licence
+    raise SystemExit(f'Licence metadata missing for {len(missing)} file(s): {", ".join(missing)}. CSV left unchanged; delete any bad file in {WORK} and rerun.')
 with open(os.path.join(ROOT, 'data', 'csv', 'Boundary Licences.csv'), 'w', encoding='utf-8', newline='') as f:
     csv.writer(f, lineterminator='\n').writerows(rows)
 from collections import Counter
