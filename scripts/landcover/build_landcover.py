@@ -1,11 +1,11 @@
-"""Builds site/landcover.js: the green and cream land colours under the zoomed-out globe, in Google Maps' palette.
+"""Builds site/landcover.js: the land colours under the zoomed-out globe (forests green, steppe and desert sand, tundra grey-green, ice).
 Web Mercator tiles z0-3 (512 px, WebP) packed as base64 in one script (window.LANDCOVER = {"z/x/y": "..."}),
 so they load from a local file as well as from GitHub Pages; map.js serves them to MapLibre through the lc:// protocol.
 
 Source: the Köppen-Geiger climate map of Rubel et al. (2016), 100 arc-second grid, as shipped in the PyPI package kgcpy
 (BSD-3, file kgcpy/kmz_int_reshape.png: one byte per pixel, the zone number 1-32, 32 = ocean).
-Climate zones stand in for vegetation: rainforest dark green, savanna and temperate forest green, tundra light green,
-steppe and desert cream, ice white. The map is smoothed (majority filter, then a soft blur) so it reads as broad areas, not speckles.
+Climate zones stand in for vegetation: rainforest deep green, savanna and temperate forest green, Mediterranean olive, tundra
+grey-green, steppe straw, desert sand, ice blue-white, high mountains grey-brown. Strong colours (Dec 2026), so each reads at a glance. The map is smoothed (majority filter, then a soft blur) so it reads as broad areas, not speckles.
 Ocean is transparent; the map's own water layer draws the coastline on top.
 
 Run:  pip download --no-deps kgcpy && unzip kgcpy-*.whl 'kgcpy/kmz_int_reshape.png'
@@ -24,9 +24,10 @@ Image.MAX_IMAGE_PIXELS = None
 TILE = 512
 MAXZ = 3
 
-# colours sampled from Google Maps (world view)
-DENSE, GREEN, MID, LIGHT, PALE = '#90e0bc', '#a6e5ca', '#baebd6', '#cdeedd', '#e2f2e6'
-STEPPE, DESERT, ICE, HIGH = '#f4efe3', '#f6f1e6', '#ffffff', '#f3f4f1'
+# strong colours (Dec 2026; the earlier pastels, sampled from Google Maps, were '#90e0bc' '#a6e5ca' '#baebd6' '#cdeedd' '#e2f2e6',
+# steppe '#f4efe3', desert '#f6f1e6', ice '#ffffff', high '#f3f4f1'): greens stay clear of the sea's blue, deserts clear of white
+DENSE, GREEN, MID, LIGHT, PALE = '#2f9e5b', '#55b96f', '#7fca85', '#a9d58c', '#c3dbb8'
+STEPPE, DESERT, ICE, HIGH = '#e8d396', '#efc477', '#eef6ff', '#d6cfc2'
 ZONE = {  # Köppen zone number -> colour (None = leave the base land colour)
     1: DENSE, 2: DENSE, 3: MID, 4: GREEN,                      # Af Am As Aw
     5: STEPPE, 6: STEPPE, 7: DESERT, 8: DESERT,                # BSh BSk BWh BWk
@@ -85,7 +86,7 @@ def main(src, out):
             for tx in range(n):
                 tile = eq[r][:, cols[tx * TILE:(tx + 1) * TILE]]
                 b = io.BytesIO()
-                Image.fromarray(tile, 'RGBA').save(b, 'WEBP', quality=90, alpha_quality=100, method=6)  # one image per tile, full colour (a palette per tile shows as seams)
+                Image.fromarray(tile, 'RGBA').save(b, 'WEBP', quality=78, alpha_quality=100, method=6)  # quality 78 keeps the strong colours at the old 0.42 MB; one image per tile, full colour (a palette per tile shows as seams)
                 tiles[f'{z}/{tx}/{ty}'] = base64.b64encode(b.getvalue()).decode()
     js = ('/* Land colours for the zoomed-out globe (Google Maps palette), from the Koppen-Geiger climate map of Rubel et al. (2016) via kgcpy (BSD-3).\n'
           '   Built by scripts/landcover/build_landcover.py. WebP tiles z0-3, 512 px, Web Mercator. */\n'

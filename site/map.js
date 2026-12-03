@@ -13,8 +13,9 @@
   // colours of the base map, close to the map GeoGuessr shows after a guess
   // colours sampled from Google Maps (the map GeoGuessr shows): sea #6ad1e5, land #faf7f2, desert #f4efe3, greens #d9eddc → #90e0bc
   const P = {
-    land: '#faf7f2', water: '#6ad1e5', waterText: '#2f7f9c', wood: '#bfe9d2', forest: '#a6e5ca', grass: '#cdeedd', park: '#b4e6c5', sand: '#f4efe3',
-    ice: '#ffffff', wet: '#b9e6d4', farm: '#eef5e6', res: '#f2efea', bld: '#e9e6e1', bldLine: '#dcd8d1',
+    // water and land cover in strong colours (seas deep blue, forests green, deserts sand-yellow, ice blue-white), so each reads at a glance
+    land: '#faf7f2', water: '#3aa9df', waterText: '#1d5f86', wood: '#86d39c', forest: '#4fb878', grass: '#a9e2a2', park: '#7fd396', sand: '#f0d68f',
+    ice: '#e6f4ff', wet: '#7fcdb7', farm: '#e3edc6', res: '#f2efea', bld: '#e9e6e1', bldLine: '#dcd8d1',
     mw: '#fde293', mwCase: '#f0c464', trunk: '#fff1c2', trunkCase: '#ead9a8', road: '#ffffff', roadCase: '#dedad2', rail: '#c3c0ba',
     border: '#9aa0a6', state: '#c1c4c9', text: '#3c4043', textSoft: '#5f6368', halo: '#ffffff', ink: '#202124', other: '#b9b6ae'
   };
@@ -40,7 +41,7 @@
   const TIER = {1: ['any', CAP2, ['<=', RANK, 3]], 2: ['all', ['!', CAP2], ['>', RANK, 3], ['<=', RANK, 6]], 3: ['all', ['!', CAP2], ['>', RANK, 6]]};
   const CITY_LAYERS = {'b-city': 1, 'b-city-2': 2, 'b-city-3': 3};
   // terrain: mountains shaded and land tinted by height, both read from one elevation source (AWS Terrain Tiles) that loads only for
-  // what is on screen, from zoom 3 (MapLibre fetches nothing for a hidden layer or below its minzoom). On by default; the Terrain
+  // what is on screen, from zoom 2.5, a large country selected (MapLibre fetches nothing below a layer's minzoom; the opening globe is ~2). On by default; the Terrain
   // button switches it off and the choice is remembered. Off by default when the browser asks to save data.
   const TKEY = 'geo.terrain.v1', TERRAIN_LAYERS = ['b-relief', 'b-hill'];
   const saveData = () => { try { return !!(navigator.connection && navigator.connection.saveData) || matchMedia('(prefers-reduced-data: reduce)').matches; } catch (e) { return false; } };
@@ -50,12 +51,13 @@
     tileSize: 512, maxzoom: 11, // 512: one 256 px tile covers a 512 px square, a quarter of the downloads; past zoom 11 the zoom-11 tiles are stretched
     attribution: 'Terrain: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> (Mapzen, AWS Open Data)'});
   const terrainLayers = () => [ // height as a soft tint (lowlands left alone, highlands tan, high peaks pale), faded out by zoom 10 where the
-    // vegetation tiles take over; shading for the relief from zoom 3 on
-    {id: 'b-relief', type: 'color-relief', source: 'dem', minzoom: 3, maxzoom: 10,
-      paint: {'color-relief-opacity': Z(3, 0, 4, 0.5, 8, 0.45, 10, 0), 'color-relief-color': ['interpolate', ['linear'], ['elevation'],
-        0, 'rgba(0,0,0,0)', 400, 'rgba(0,0,0,0)', 900, 'rgba(222,212,182,0.55)', 1800, 'rgba(201,182,146,0.75)', 3000, 'rgba(186,170,150,0.85)', 4200, 'rgba(236,233,228,0.95)', 5500, '#ffffff']}},
-    {id: 'b-hill', type: 'hillshade', source: 'dem', minzoom: 3,
-      paint: {'hillshade-exaggeration': Z(3, 0, 4, 0.22, 8, 0.3, 12, 0.35), 'hillshade-shadow-color': 'rgba(70,60,45,0.45)', 'hillshade-highlight-color': 'rgba(255,255,255,0.3)',
+    // vegetation tiles take over; shading for the relief from zoom 2.5 on
+    // strong colour by height: foothills tan, highlands brown, high ground grey-brown, snow peaks white (lowlands keep the land colours)
+    {id: 'b-relief', type: 'color-relief', source: 'dem', minzoom: 2.5, maxzoom: 10,
+      paint: {'color-relief-opacity': Z(2.5, 0, 3.2, 0.85, 8, 0.8, 10, 0), 'color-relief-color': ['interpolate', ['linear'], ['elevation'],
+        0, 'rgba(0,0,0,0)', 300, 'rgba(0,0,0,0)', 700, 'rgba(214,186,112,0.6)', 1200, 'rgba(196,146,78,0.85)', 2000, 'rgba(160,104,58,0.92)', 3000, 'rgba(128,96,78,0.95)', 4000, 'rgba(214,210,208,0.97)', 4800, '#ffffff']}},
+    {id: 'b-hill', type: 'hillshade', source: 'dem', minzoom: 2.5,
+      paint: {'hillshade-exaggeration': Z(2.5, 0, 3.2, 0.5, 8, 0.6, 12, 0.55), 'hillshade-shadow-color': 'rgba(50,36,22,0.7)', 'hillshade-highlight-color': 'rgba(255,255,255,0.45)',
         'hillshade-accent-color': 'rgba(0,0,0,0)', 'hillshade-illumination-anchor': 'viewport'}}];
   const NAME_LAYERS = ['o-cname', 'o-rname', 'o-dname', 'o-cap-lab', 'o-pl-label', 'b-country-name', 'b-state-name', 'b-island-name'];
   const ZX = (...stops) => ['interpolate', ['exponential', 1.6], ['zoom'], ...stops];
@@ -78,7 +80,7 @@
       // our own country shapes as land: only shown when the tiles cannot be reached
       {id: 'o-land-c', type: 'fill', source: 'cov', layout: {visibility: 'none'}, paint: {'fill-color': P.land}},
       {id: 'o-land-b', type: 'fill', source: 'base', layout: {visibility: 'none'}, paint: {'fill-color': P.land}},
-      {id: 'b-landcover', type: 'raster', source: 'lc', maxzoom: 9, paint: {'raster-opacity': Z(0, 1, 5, 1, 8, 0), 'raster-resampling': 'linear', 'raster-fade-duration': 0}},
+      {id: 'b-landcover', type: 'raster', source: 'lc', maxzoom: 9, paint: {'raster-opacity': Z(0, 1, 5, 1, 8, 0), 'raster-resampling': 'linear', 'raster-fade-duration': 0}}, // strong climate colours, set in scripts/landcover/build_landcover.py
       {id: 'b-farm', type: 'fill', source: 'omt', 'source-layer': 'landcover', minzoom: 7, filter: cls('', ['farmland']), paint: {'fill-color': P.farm, 'fill-opacity': Z(7, 0, 9, 0.9)}},
       {id: 'b-wood', type: 'fill', source: 'omt', 'source-layer': 'landcover', minzoom: 5, filter: cls('', ['wood', 'forest']), paint: {'fill-color': Z(7, P.wood, 12, P.forest), 'fill-opacity': Z(5, 0, 8, 1)}},
       {id: 'b-grass', type: 'fill', source: 'omt', 'source-layer': 'landcover', minzoom: 6, filter: cls('', ['grass']), paint: {'fill-color': P.grass, 'fill-opacity': Z(6, 0, 8, 0.9)}},
