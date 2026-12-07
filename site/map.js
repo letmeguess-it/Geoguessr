@@ -748,11 +748,20 @@
       syncMinZoom(); paint(); buildPlaces();
       if (on3d) add3d();
       window.__globeReady = true;
-      // once the globe has settled, fetch every country's region lines and names in the background (1.8 MB, decoded in
-      // small slices), so a click on a country draws its borders at once instead of waiting 1-4 s for them.
-      // Skipped when the browser asks to save data or the connection is slow: then they still load on the first click.
+      // Fetch every country's region lines and names (1.8 MB, decoded in small slices) before the first click, so a
+      // clicked country draws its borders at once instead of waiting 1-4 s for them:
+      // - desktops and laptops (a mouse or trackpad, and 4 GB of memory or more where the browser says): in the background,
+      //   2.5 s after the globe is up;
+      // - phones and tablets: on the first touch or drag of the globe (someone turning it is about to pick a country), so a
+      //   quick look costs no data or memory;
+      // - Save-Data or a 2g/3g connection: only when a country is opened, as before.
       const cn = navigator.connection, slow = cn && (cn.saveData || /(^|-)2g$|^3g$/.test(cn.effectiveType || ''));
-      if (!slow) setTimeout(() => { const later = window.requestIdleCallback || ((f) => setTimeout(f, 30)); later(() => { if (!dead) X.openCountryData(); }, {timeout: 3000}); }, 2500); // not 'idle': a turning globe or slow tiles may never be idle
+      const desk = window.matchMedia('(pointer: fine)').matches && !(navigator.deviceMemory < 4);
+      const prefetch = () => { if (!dead) X.openCountryData(); };
+      if (slow) { /* on click only */ }
+      else if (desk) setTimeout(() => { const later = window.requestIdleCallback || ((f) => setTimeout(f, 30)); later(prefetch, {timeout: 3000}); }, 2500); // not 'idle': a turning globe or slow tiles may never be idle
+      else { const cv = map.getCanvasContainer(), first = () => { cv.removeEventListener('touchstart', first); cv.removeEventListener('pointerdown', first); prefetch(); };
+        cv.addEventListener('touchstart', first, {passive: true}); cv.addEventListener('pointerdown', first, {passive: true}); }
     };
     map.once('style.load', onLoad); // not 'load': that waits for the tiles, which may be slow or offline
     const onPhone = () => { // the window crossed the phone breakpoint: every name takes the other size and zoom range
