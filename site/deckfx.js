@@ -2,8 +2,8 @@
    these is needed, so the first page load is unchanged.
    1. Look-alike arcs: with a country open, arcs rise from it to each of its look-alike countries, a light runs along each and
       a ring pulses on the partner. Point at an arc or a ring: what tells the two apart. Click it: the two side by side.
-   2. Globe drill (the target button): a Practice clue (pole, bollard, plate, road lines or language); click the country on
-      the globe. An arc runs from your guess to the answer, the answer ripples, and the round scores as in GeoGuessr. Answers
+   2. Globe drill (Practice tab, "Globe drill" sub-tab, where app.js mounts a map with X.drillMode): a Practice clue (pole,
+      bollard, plate, road lines or language); click the country on the globe. An arc runs from your guess to the answer, the answer ripples, and the round scores as in GeoGuessr. Answers
       count towards Practice (same cards, same saved progress, same filters). "Choose from a list" answers with keys 1 to 4.
    3. Progress columns (in the drill): a column on each country, as tall as the share of its clues you have learnt, red to green.
    map.js calls DeckFX.attach(map, X, api) once the style is in. Without deck.gl (no WebGL2, the file blocked) the globe works
@@ -42,7 +42,7 @@
   const fmt = (n) => Math.round(n).toLocaleString('en');
 
   window.DeckFX = {attach(map, X, api) {
-    const {esc, C, BY, S, select, showTip, hideTip, reduceMotion, isMobile, sideOf, twinsOf, openCompare, QTYPES, QBY, QS, qLoad, qSave, matches, regionOf, isTop50} = X;
+    const {esc, C, BY, S, openCard, showTip, hideTip, reduceMotion, isMobile, sideOf, twinsOf, openCompare, QTYPES, QBY, QS, qLoad, qSave, matches, regionOf, isTop50} = X;
     if (!document.createElement('canvas').getContext('webgl2')) return null;
     let dead = false, overlay = null, raf = 0;
     const still = () => reduceMotion();
@@ -59,7 +59,7 @@
     /* ----- 1. look-alike arcs ----- */
     let arcs = [], arcKey = '';
     function syncArcs() {
-      const c = S.sel && !S.cmp && !drill.on ? BY.get(S.sel) : null;
+      const c = !X.drillMode && S.sel && !S.cmp ? BY.get(S.sel) : null; // the arcs belong to the Globe tab
       const key = c ? c.n : '';
       if (key === arcKey) return; arcKey = key; arcs = [];
       if (!c) { draw(); return; }
@@ -93,27 +93,16 @@
       return o;
     }
 
-    const ctl = api.wrap.querySelector('.gctl');
-    const btn = document.createElement('button');
-    btn.className = 'ib'; btn.id = 'g-drill'; btn.setAttribute('aria-pressed', 'false');
-    btn.setAttribute('aria-label', 'Globe drill: find the country for a clue on the globe'); btn.title = 'Globe drill: find the country on the globe';
-    btn.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="10" r="3.6" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="10" cy="10" r="1.1" fill="currentColor"/></svg>';
-    if (ctl) ctl.appendChild(btn);
     const panel = document.createElement('section');
     panel.className = 'gdrill'; panel.hidden = true; panel.setAttribute('aria-label', 'Globe drill');
     api.wrap.appendChild(panel);
 
     function openDrill() {
-      memInit(); drill.on = true; drill.pts = drill.n = drill.ok = 0; btn.setAttribute('aria-pressed', 'true');
-      if (S.sel) select(null);
-      panel.hidden = false; syncArcs(); ensure(); ask(); room(); // the panel's size on opening sets the room kept for it
+      memInit(); drill.on = true; drill.pts = drill.n = drill.ok = 0;
+      panel.hidden = false; ensure(); ask(); room(); // the panel's size on opening sets the room kept for it
     }
     const room = () => { if (!api.setInset) return; // keep the globe clear of the panel: beside it on a wide screen, under it on a phone
       if (!drill.on) api.setInset({}); else if (isMobile()) api.setInset({top: panel.offsetHeight + 10}); else api.setInset({left: panel.offsetWidth + 12}); };
-    function closeDrill(back) {
-      drill.on = false; drill.cur = null; drill.guess = null; panel.hidden = true; btn.setAttribute('aria-pressed', 'false'); room();
-      arcKey = '-'; syncArcs(); draw(); if (back) btn.focus();
-    }
     function ask() {
       const nc = nextCard(); drill.done = false; drill.list = false; drill.guess = null;
       if (!nc) { drill.cur = null; paintPanel(); draw(); return; }
@@ -137,7 +126,7 @@
       const nx = panel.querySelector('#gd-next'); if (nx) nx.focus({preventScroll: true});
     }
     function paintPanel() {
-      const head = `<div class="gd-head"><b>Globe drill</b><span class="gd-score">${fmt(drill.pts)} pts · ${drill.ok}/${drill.n}</span><button class="ib gd-x" aria-label="Close the drill" title="Close (Esc)">×</button></div>`;
+      const head = `<div class="gd-head"><b>Globe drill</b><span class="gd-score">${fmt(drill.pts)} pts · ${drill.ok}/${drill.n}</span></div>`;
       const foot = `<label class="gd-prog"><input type="checkbox" id="gd-cols"${drill.cols ? ' checked' : ''}> Show my progress on the globe</label>`;
       if (!drill.cur) { panel.innerHTML = head + `<p class="gd-empty"><b>No clues match these filters.</b> Change the clue types, region or Top 50 in the Practice tab, or clear the Right / Left chip.</p>` + foot; wirePanel(); return; }
       const {c, t} = drill.cur, q = QBY[t], g = drill.guess;
@@ -157,22 +146,19 @@
     }
     function wirePanel() {
       const on = (sel, f) => { const el = panel.querySelector(sel); if (el) el.onclick = f; };
-      on('.gd-x', () => closeDrill(true));
       on('#gd-list', () => { drill.list = true; paintPanel(); const b = panel.querySelector('.gd-opts .qz-a'); if (b) b.focus(); });
       on('#gd-skip', ask); on('#gd-next', ask);
-      on('#gd-card', () => { const n = drill.cur && drill.cur.c.n; closeDrill(false); if (n) select(n); });
+      on('#gd-card', () => { const n = drill.cur && drill.cur.c.n; if (n) openCard(n); }); // the Globe tab, with this country's Key Card
       on('#gd-vs', () => { const g = drill.guess, n = drill.cur && drill.cur.c.n; if (g && n && g.name) openCompare(n, g.name); });
       panel.querySelectorAll('.gd-opts .qz-a').forEach((b) => { b.onclick = () => answer(b.dataset.n, null); });
       const cb = panel.querySelector('#gd-cols'); if (cb) cb.onchange = () => { drill.cols = cb.checked; ensure().then(() => { if (!dead) kick(); }); draw(); };
     }
-    btn.onclick = () => (drill.on ? closeDrill(true) : openDrill());
     const onKey = (e) => {
       if (!drill.on || S.cmp) return;
       if (e.target.closest && e.target.closest('input:not([type=checkbox]),select,textarea')) return;
-      if (e.key === 'Escape') { closeDrill(true); return; }
       if (!drill.cur) return;
       if (!drill.done && drill.list && /^[1-4]$/.test(e.key)) { const o = drill.cur.opts && drill.cur.opts[+e.key - 1]; if (o) { e.preventDefault(); answer(o.n, null); } }
-      else if (drill.done && e.key === 'Enter' && !(e.target.closest && e.target.closest('#gd-card,#gd-vs,.gd-x'))) { e.preventDefault(); ask(); }
+      else if (drill.done && e.key === 'Enter' && !(e.target.closest && e.target.closest('#gd-card,#gd-vs'))) { e.preventDefault(); ask(); }
     };
     document.addEventListener('keydown', onKey);
 
@@ -232,6 +218,7 @@
     function kick() { if (!raf) raf = requestAnimationFrame(frame); }
     const onVis = () => { if (!document.hidden) kick(); };
     document.addEventListener('visibilitychange', onVis);
+    if (X.drillMode) openDrill();
 
     /* ----- pointer: map.js asks here first ----- */
     const pick = (e) => (overlay ? overlay.pickObject({x: e.point.x, y: e.point.y, radius: 6, layerIds: ['fx-arc', 'fx-ring', 'fx-end', 'fx-cols']}) : null);
@@ -244,24 +231,24 @@
       return true;
     }
     function click(e) {
-      if (drill.on && drill.cur && !drill.done) { // a guess: the country under the click, or the open sea
-        if (api.onGlobe && !api.onGlobe(e.point)) return true;
-        const fs = map.queryRenderedFeatures(e.point, {layers: ['o-micro', 'o-cov']}), f = fs.find((x) => x.properties && x.properties.n);
-        hideTip(); answer(f ? f.properties.n : null, [e.lngLat.lng, e.lngLat.lat]); return true;
+      if (drill.on) { // the drill map takes every click: a guess (the country under it, or the open sea), else nothing
+        if (drill.cur && !drill.done && (!api.onGlobe || api.onGlobe(e.point))) {
+          const fs = map.queryRenderedFeatures(e.point, {layers: ['o-micro', 'o-cov']}), f = fs.find((x) => x.properties && x.properties.n);
+          hideTip(); answer(f ? f.properties.n : null, [e.lngLat.lng, e.lngLat.lat]);
+        }
+        return true;
       }
       const p = pick(e); if (!p || !p.object) return false;
-      hideTip();
-      if (p.layer.id === 'fx-cols') { if (drill.on) closeDrill(false); select(p.object.c.n); return true; }
-      openCompare(p.object.a.n, p.object.b.n); return true;
+      hideTip(); openCompare(p.object.a.n, p.object.b.n); return true;
     }
 
     return {
-      update() { syncArcs(); if (drill.on && S.sel && !drill.done) { /* a country opened from the search: the drill steps aside */ closeDrill(false); } },
+      update() { syncArcs(); },
       hover, click,
       destroy() {
         dead = true; cancelAnimationFrame(raf); document.removeEventListener('keydown', onKey); document.removeEventListener('visibilitychange', onVis);
         if (overlay) { try { map.removeControl(overlay); overlay.finalize(); } catch (e) { /* the map is going too */ } }
-        btn.remove(); panel.remove();
+        panel.remove();
       }
     };
   }};
