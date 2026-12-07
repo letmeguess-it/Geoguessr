@@ -5,6 +5,10 @@
    - Our shapes come from the same topology as before (geo_lite.js / geo.js through GEO in app.js), turned into GeoJSON once
      and cut at the date line.
    - If the map tiles cannot be reached (offline), the page still works: our own country shapes are drawn as land on a blue sea.
+   - 3D view ("3D view" in the sidebar, off by default): the camera tilts as you zoom in (flat at globe zoom), the ground is raised from
+     a second elevation source, buildings stand up from zoom 14, and the globe gets an atmosphere.
+   - MapLibre 6 is an ES module: maplibre-boot.js puts it on window.maplibregl before this file's code runs (index.html).
+   - deckfx.js draws the deck.gl layers (look-alike arcs, the globe drill) on this map; this file hands it the map and hooks.
    Exposes window.mountMapGlobe(host) with the same interface as the canvas globe: {update, focusOn, home, stat, destroy}. */
 (function () {
   'use strict';
@@ -59,6 +63,21 @@
     {id: 'b-hill', type: 'hillshade', source: 'dem', minzoom: 2.5,
       paint: {'hillshade-exaggeration': Z(2.5, 0, 3.2, 0.5, 8, 0.6, 12, 0.55), 'hillshade-shadow-color': 'rgba(50,36,22,0.7)', 'hillshade-highlight-color': 'rgba(255,255,255,0.45)',
         'hillshade-accent-color': 'rgba(0,0,0,0)', 'hillshade-illumination-anchor': 'viewport'}}];
+  // 3D view: its own elevation source for the raised ground (finer tiles than the shading's, fetched only while 3D is on),
+  // buildings stood up from their OpenMapTiles heights, and a sky with an atmosphere round the globe
+  const K3D = 'geo.3d.v1';
+  const dem3dSource = () => ({type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium',
+    tileSize: 512, maxzoom: 12, attribution: 'Terrain: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> (Mapzen, AWS Open Data)'});
+  const TERRAIN_3D = {source: 'dem3d', exaggeration: 1.4};
+  // the raised ground is drawn only from zoom 3.6 (let go below 3.2): zoomed out it cannot be seen, and it would cost every frame
+  // of the globe and fetch elevation tiles for the whole planet (lag test, 7 Dec)
+  const TERRAIN_ON_Z = 3.6, TERRAIN_OFF_Z = 3.2;
+  const BLD3D = {id: 'b-bld3d', type: 'fill-extrusion', source: 'omt', 'source-layer': 'building', minzoom: 14.5, // standing buildings cost the most to draw: from street level only
+    paint: {'fill-extrusion-color': '#e4e0d8', 'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 6], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+      'fill-extrusion-opacity': Z(14.5, 0, 15.3, 0.9)}};
+  const SKY_FLAT = {'atmosphere-blend': 0};
+  const SKY_3D = {'sky-color': '#8fcbef', 'horizon-color': '#e2f1fb', 'fog-color': '#f2f7fa', 'sky-horizon-blend': 0.55, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.85,
+    'atmosphere-blend': Z(0, 0.85, 3, 0.6, 6, 0.25, 9, 0)};
   const NAME_LAYERS = ['o-cname', 'o-rname', 'o-dname', 'o-cap-lab', 'o-pl-label', 'b-country-name', 'b-state-name', 'b-island-name'];
   const ZX = (...stops) => ['interpolate', ['exponential', 1.6], ['zoom'], ...stops];
   // dimmed by the search or the Right / Left filter: feature-state lv (0 dimmed, 1 half, 2 or unset full)
@@ -189,7 +208,7 @@
     return {
       version: 8, glyphs: GLYPHS,
       projection: {type: 'globe'},
-      sky: {'atmosphere-blend': 0},
+      sky: SKY_FLAT, // the 3D view swaps in SKY_3D
       sources: {
         omt: {type: 'vector', url: TILES, attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'},
         ...(terrainOn ? {dem: demSource()} : {}),
@@ -247,7 +266,7 @@
     return {type: 'MultiLineString', coordinates: lines};
   }
 
-  const webgl = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } };
+  const webgl = () => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } }; // MapLibre 6 needs WebGL2; without it the canvas globe loads
 
   let lcReady = false;
   const lcProtocol = () => {
@@ -299,10 +318,19 @@
     })();
     const STAT = {ms: [], last: 0, build: performance.now() - T0};
 
+    /* ----- the 3D view's tilt: flat at globe zoom, rising to the tilt between zoom 3 and 6. Every camera update passes through
+       transformCameraUpdate, so flights, the wheel and the slider all tilt alike; amp eases the tilt in and out when 3D is
+       switched. A tilt the user drags (right-drag, Ctrl-drag, two fingers) becomes the new tilt. Off, the map always stays flat. ----- */
+    let on3d = (() => { try { return localStorage.getItem(K3D) === '1'; } catch (e) { return false; } })();
+    let tilt = 48, amp = on3d ? 1 : 0, userTilt = false; // a steeper tilt loads many more tiles towards the horizon
+    const TILT_MAX = 68, ramp = (z) => clamp((z - 3) / 3, 0, 1);
+    const tiltAt = (z) => tilt * amp * ramp(z);
+
     /* ----- the map ----- */
     const map = new maplibregl.Map({
-      container: 'gmap', style: style(), center: [-GLOBE_HOME[0], -GLOBE_HOME[1]], zoom: 1.2, minZoom: 0, maxZoom: 18.5,
-      attributionControl: false, dragRotate: false, pitchWithRotate: false, renderWorldCopies: false, fadeDuration: 150
+      container: 'gmap', style: style(), center: [-GLOBE_HOME[0], -GLOBE_HOME[1]], zoom: 1.2, minZoom: 0, maxZoom: 18.5, maxPitch: 70,
+      attributionControl: false, dragRotate: false, pitchWithRotate: false, renderWorldCopies: false, fadeDuration: 150,
+      transformCameraUpdate: (st) => { if (userTilt) return {}; const p = tiltAt(st.zoom); return Math.abs(st.pitch - p) > 0.01 ? {pitch: p} : {}; }
     });
     map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation();
     map.scrollZoom.setWheelZoomRate(1 / 600); map.scrollZoom.setZoomRate(1 / 140); // smaller, smoother steps per wheel notch and trackpad swipe
@@ -316,7 +344,7 @@
     const layout = () => { R0 = Math.max(50, Math.min(wrap.clientWidth, wrap.clientHeight) / 2 - 8); }; // never zero or negative: the map can start in a panel that is still opening
     let sized = wrap.clientWidth > 0 && wrap.clientHeight > 0;
     layout();
-    const pxPerRad = () => { const c = map.getCenter(), lat = Math.max(-80, Math.min(80, c.lat)), a = map.project([c.lng, lat]), b = map.project([c.lng, lat + 0.5]); return Math.hypot(a.x - b.x, a.y - b.y) / (0.5 / R2D); };
+    const pxPerRad = () => { const c = map.getCenter(), lat = Math.max(-80, Math.min(80, c.lat)), a = map.project([c.lng, lat]), b = map.project([c.lng + 0.5 / Math.cos(lat / R2D), lat]); return Math.hypot(a.x - b.x, a.y - b.y) / (0.5 / R2D); }; // measured east-west, which the 3D view's tilt leaves unchanged
     const zoomFor = (k, lat) => { // the globe keeps the scale of a flat map at its centre latitude, so the same radius needs less zoom further from the equator
       const c = map.getCenter(), now = pxPerRad(), cosr = Math.cos(Math.min(85, Math.abs(lat)) / R2D);
       let z = now > 0 && isFinite(now) ? map.getZoom() + Math.log2((R0 * k) / now) + Math.log2(cosr / Math.cos(Math.min(85, Math.abs(c.lat)) / R2D))
@@ -331,7 +359,14 @@
       if (ms <= 0 || reduceMotion()) map.jumpTo({center: [lon, lat], zoom, padding: padNow});
       else map.flyTo({center: [lon, lat], zoom, padding: padNow, duration: ms, curve: 1.3, essential: true});
     }
-    const wantPad = () => {
+    let inset = {top: 0, left: 0}; // room kept clear for a panel over the map (the globe drill), see setInset
+    const wantPad = () => { const p = basePad(); return {top: p.top + inset.top, bottom: p.bottom, left: p.left + inset.left, right: p.right}; };
+    const setInset = (q) => { // a panel over the map opened or closed: frame the map in the space it leaves
+      if ((q.top || 0) === inset.top && (q.left || 0) === inset.left) return;
+      inset = {top: q.top || 0, left: q.left || 0}; padNow = wantPad();
+      if (reduceMotion()) map.setPadding(padNow); else map.easeTo({padding: padNow, duration: 400});
+    };
+    const basePad = () => {
       if (!S.sel) return {top: 0, bottom: 0, left: 0, right: 0};
       if (isMobile()) return {top: 0, bottom: Math.round(Math.min($('#card').offsetHeight, innerHeight * 0.55)), left: 0, right: 0};
       if (immersive && immersive()) { const f = freeSpace(); return {top: 0, bottom: 0, left: f.l, right: f.r}; } // the map runs under the glass panels: frame between them
@@ -409,6 +444,57 @@
       else { TERRAIN_LAYERS.forEach((id) => { if (map.getLayer(id)) map.removeLayer(id); }); if (map.getSource('dem')) map.removeSource('dem'); }
     };
     $('#g-globe').onclick = () => { if (X.resetAll) X.resetAll(); home(); }; // the whole globe, nothing open
+
+    /* ----- the 3D view: raised ground, standing buildings, sky and atmosphere, turning and tilting by hand. Switched by
+       "3D view" in the sidebar (app.js), which saves the choice and sends a 'geo-3d' event to the open map ----- */
+    const sync3dBtn = () => { const b = $('#t3d'); if (b) b.setAttribute('aria-pressed', String(on3d)); };
+    const handsFree = (on) => { // turning by hand only in 3D
+      if (on) { map.dragRotate.enable(); map.touchZoomRotate.enableRotation(); map.keyboard.enableRotation(); }
+      else { map.dragRotate.disable(); map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation(); }
+    };
+    let terrainNow = false;
+    function syncTerrain3d() { // raised ground only where it shows (see TERRAIN_ON_Z); the elevation tiles load only while it is on
+      if (!styleReady) return;
+      const z = map.getZoom(), want = on3d && (terrainNow ? z >= TERRAIN_OFF_Z : z >= TERRAIN_ON_Z);
+      if (want === terrainNow) return; terrainNow = want;
+      map.setTerrain(want ? TERRAIN_3D : null);
+    }
+    map.on('moveend', syncTerrain3d); // switched only while the camera is still: switching mid-flight made a ~100 ms hitch
+    function add3d() {
+      if (!styleReady) return;
+      if (!map.getSource('dem3d')) map.addSource('dem3d', dem3dSource());
+      syncTerrain3d();
+      if (!map.getLayer('b-bld3d')) map.addLayer(BLD3D, 'o-dname'); // under every name
+      map.setSky(SKY_3D);
+    }
+    function drop3d() {
+      if (!styleReady) return;
+      terrainNow = false; map.setTerrain(null); if (map.getLayer('b-bld3d')) map.removeLayer('b-bld3d'); if (map.getSource('dem3d')) map.removeSource('dem3d');
+      map.setSky(SKY_FLAT);
+    }
+    let ampRaf = 0;
+    function set3d(on) {
+      on3d = on; try { localStorage.setItem(K3D, on ? '1' : '0'); } catch (e) { /* storage off: this visit only */ }
+      sync3dBtn(); handsFree(on); cancelAnimationFrame(ampRaf);
+      if (on) add3d();
+      const from = amp, to = on ? 1 : 0, b0 = map.getBearing(), t0 = performance.now(), ms = reduceMotion() ? 0 : 750;
+      const step = () => { // ease the tilt (and, switching off, the turn) in or out; jumpTo runs the camera through transformCameraUpdate
+        const k = ms ? Math.min(1, (performance.now() - t0) / ms) : 1, e = easeIO(k);
+        amp = from + (to - from) * e; map.jumpTo(on ? {} : {bearing: b0 * (1 - e)});
+        if (k < 1) { ampRaf = requestAnimationFrame(step); return; }
+        ampRaf = 0; if (!on) drop3d();
+      };
+      step();
+      if (on && map.getZoom() < 3) msg('3D on: zoom in to tilt the map · right-drag or two fingers to turn and tilt', 6000);
+    }
+    sync3dBtn(); handsFree(on3d);
+    const on3dEvt = (e) => { if (!!e.detail !== on3d) set3d(!!e.detail); };
+    window.addEventListener('geo-3d', on3dEvt);
+    map.on('pitchstart', (e) => { if (on3d && e.originalEvent) userTilt = true; }); // the user tilts by hand
+    map.on('pitchend', () => {
+      if (!userTilt) return; userTilt = false;
+      const r = ramp(map.getZoom()) * amp; if (r > 0.05) tilt = clamp(map.getPitch() / r, 0, TILT_MAX); // that tilt is kept as you zoom
+    });
 
     /* ----- searched regions and towns ----- */
     let plFor = null;
@@ -560,6 +646,7 @@
       syncPad(450);
       paint();
       if (S.sel !== lastSel) { lastSel = S.sel; regFor = null; if (S.sel && !selHasPlaces()) flyToCountry(S.sel); }
+      if (fx) fx.update();
     }
 
     /* ----- pointer ----- */
@@ -571,8 +658,10 @@
     };
     const tipOf = (c, q) => `<div class="h"><span class="fl">${c.flag}</span>${esc(c.short)}</div>${q ? regionLine(q) : ''}${S.why && S.why.get(c.n) ? `<div class="tp">${esc(S.why.get(c.n))}</div>` : ''}`;
     const HIT = ['o-micro', 'o-plt', 'o-dist-fill', 'o-pl-fill', 'o-cov', 'o-base'];
-    const onGlobe = (pt) => { // past the globe's edge MapLibre still answers with the nearest point on the horizon, so ask whether the point is on the surface
-      const tr = map.transform; return !tr || typeof tr.isPointOnMapSurface !== 'function' || tr.isPointOnMapSurface(pt);
+    const onGlobe = (pt) => { // past the globe's edge MapLibre still answers with the nearest point on the horizon: a point on the surface
+      // maps back to itself, one off the globe lands on the horizon, away from the pointer (MapLibre 6 has no public surface test)
+      if (map.getZoom() > 5) return true; // zoomed in, the globe fills the view
+      const q = map.project(map.unproject(pt)); return Math.hypot(q.x - pt.x, q.y - pt.y) < 3;
     };
     function hitAt(pt) {
       if (!styleReady || !onGlobe(pt)) return null;
@@ -597,6 +686,7 @@
     map.on('dragstart', () => { hideTip(); setHover(null); setRegion(null); });
     map.on('mousemove', (e) => {
       if (moving && e.originalEvent.buttons) return;
+      if (fx && fx.hover(e)) { setHover(null); setRegion(null); setDistrictHover(null); return; } // a deck.gl arc or ring answers first
       const h = hitAt(e.point), cv = map.getCanvas();
       cv.style.cursor = h && h.k !== 'base' ? 'pointer' : '';
       if (!h || (h.k !== 'mk' && h.k !== 'set')) { clearTimeout(intent); intent = 0; }
@@ -615,6 +705,7 @@
     });
     map.getCanvas().addEventListener('mouseleave', () => { setHover(null); setRegion(null); setDistrictHover(null); hideTip(); });
     map.on('click', (e) => {
+      if (fx && fx.click(e)) return; // an arc, a ring, or a guess in the globe drill
       const h = hitAt(e.point);
       if (!h) { if (S.sel) { hideTip(); select(null); } return; } // a click on the open sea or off the globe closes the Key Card
       if (h.k === 'dist') { hideTip(); selectDistrict(h.d); return; } // a district of the selected state
@@ -653,11 +744,13 @@
       }
     });
 
-    let styleReady = false;
+    let styleReady = false, fx = null; // fx: the deck.gl layers (deckfx.js), once the style is in
     const onLoad = () => {
       if (dead) return; styleReady = true;
       map.getSource('cov').setData(COV); map.getSource('base').setData(BASE); map.getSource('micro').setData(MICROS);
       syncMinZoom(); paint(); buildPlaces();
+      if (on3d) add3d();
+      if (window.DeckFX) { fx = window.DeckFX.attach(map, X, {llOf, fitTo, goTo, msg, wrap, onGlobe, setInset}); if (fx) fx.update(); } // a country already open gets its arcs
       window.__globeReady = true;
     };
     map.once('style.load', onLoad); // not 'load': that waits for the tiles, which may be slow or offline
@@ -673,7 +766,17 @@
       if (dead || !styleReady) return;
       regionGeo.clear(); regFor = null; plFor = undefined; rnFor = null; viewMode = null; // the state names are rebuilt, now with their shapes to size them by
       const later = window.requestIdleCallback || ((f) => setTimeout(f, 30));
-      later(() => { if (dead) return; map.getSource('cov').setData(covData()); paint(); });
+      // rebuilt a few countries at a time in idle moments (lag test, 7 Dec: in one go it froze the map for ~300 ms, longer on phones)
+      const feats = []; let i = 0;
+      const step = (dl) => {
+        if (dead) return; const end = performance.now() + Math.min(8, dl && dl.timeRemaining ? dl.timeRemaining() : 8);
+        while (i < setD.length && performance.now() < end) {
+          const d = setD[i], g = shapeGeo(d.T, d.sh, d.T.TOP); if (g) feats.push({type: 'Feature', id: i, properties: {n: d.n, s: sideOf(d.c)}, geometry: g}); i++;
+        }
+        if (i < setD.length) { later(step); return; }
+        later(() => { if (dead) return; map.getSource('cov').setData({type: 'FeatureCollection', features: feats}); paint(); }); // handing them to the map: a frame of its own
+      };
+      later(step);
     };
     GEO.onFull.push(onFull);
     GEO.warm(() => dead);
@@ -726,6 +829,7 @@
       const dx = ((((ll[0] - cam.center[0]) + 540) % 360) - 180) / R2D * Math.cos(cam.center[1] / R2D), dy = (ll[1] - cam.center[1]) / R2D;
       return Math.abs(R0 * k * Math.sin(dx)) <= aw / 2 - margin && Math.abs(R0 * k * Math.sin(dy)) <= ah / 2 - margin;
     }
+    const llOf = (n) => { const d = byN.get(n) || mkD.find((x) => x.n === n); return d ? d.ll : null; }; // a country's label spot (for arcs and the drill)
     const capOf = (n) => { const c = (window.CAPITALS || []).find((x) => x[0] === n); return c ? [c[2], c[3]] : null; };
     const rcapOf = (id) => { const c = (window.REGION_CAPITALS || {})[id]; return c ? [c[1], c[2]] : null; };
     function syncCaps() { // the capitals layer: the open country's, and that of each state or province picked
@@ -878,7 +982,7 @@
     return {update, focusOn, focusPlace, home, fitCountry: flyToCountry, bias, camera, flyCam, stat: STAT, map, destroy() {
       if (pin) pin.remove();
       dead = true; GEO.onFull.splice(GEO.onFull.indexOf(onFull), 1); if (ro) ro.disconnect(); PHONE.removeEventListener('change', onPhone); clearInterval(pendPick);
-      clearTimeout(msgT); clearTimeout(intent); hideTip(); map.remove(); if (window.__map === map) window.__map = null;
+      clearTimeout(msgT); clearTimeout(intent); cancelAnimationFrame(ampRaf); window.removeEventListener('geo-3d', on3dEvt); if (fx) fx.destroy(); hideTip(); map.remove(); if (window.__map === map) window.__map = null;
     }};
   };
 })();

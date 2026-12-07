@@ -5,7 +5,7 @@ This project combines our own work with open data and libraries. Each keeps its 
 ## Our own work
 | What | Files | Licence |
 |---|---|---|
-| Source code | `site/index.html`, `site/app.js`, `site/search.js`, `site/render.js`, `site/globe.js`, `site/map.js` (the MapLibre globe, its map style and colours) | MIT, see `LICENSE` |
+| Source code | `site/index.html`, `site/app.js`, `site/search.js`, `site/render.js`, `site/globe.js`, `site/map.js` (the MapLibre globe, its map style and colours), `site/deckfx.js` (the deck.gl layers), `site/maplibre-boot.js` | MIT, see `LICENSE` |
 | Route numbering, border and land-colour build scripts | `scripts/routes/*`, `scripts/borders/*`, `scripts/landcover/*` | MIT, see `LICENSE` |
 | Land-colour tiles (derived data) | `site/landcover.js` | Made from the Köppen-Geiger map listed below; credit it when reusing |
 | Clue content: country rows, sign and road-line specs, bollard and pole specs, language notes, hand-written search clues, route numbering rules and schematics | `site/data.js`, `site/clues.js`, `site/clues_world.js`, `site/routes.js`, `data/csv/*.csv` | CC BY 4.0, see `LICENSE-DATA` |
@@ -33,7 +33,8 @@ This project combines our own work with open data and libraries. Each keeps its 
 | Library (files in `site/`) | Licence |
 |---|---|
 | [d3](https://d3js.org/) v7 | ISC |
-| [MapLibre GL JS](https://maplibre.org/) v5 (`maplibre-gl.js`, `maplibre-gl.css`, licence in `maplibre-gl.LICENSE.txt`) | BSD-3-Clause |
+| [MapLibre GL JS](https://maplibre.org/) v6.21 (`maplibre-gl.mjs`, `maplibre-gl-worker.mjs`, `maplibre-gl.css`, loaded by `maplibre-boot.js`; licence in `maplibre-gl.LICENSE.txt`) | BSD-3-Clause |
+| [deck.gl](https://deck.gl/) v9.4 with luma.gl, loaders.gl, math.gl and probe.gl (`deck.min.js`, built by `scripts/vendor/build_deck.sh`; every bundled package's licence in `deck.min.LICENSE.txt`) | MIT (bundled helpers: Apache-2.0, ISC, BSD-2-Clause, 0BSD) |
 | [country-flag-icons](https://gitlab.com/catamphetamine/country-flag-icons) | MIT |
 
 Keep each library's licence header in its file if you copy it.
