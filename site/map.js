@@ -69,8 +69,8 @@
   const dem3dSource = () => ({type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium',
     tileSize: 512, maxzoom: 12, attribution: 'Terrain: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> (Mapzen, AWS Open Data)'});
   const TERRAIN_3D = {source: 'dem3d', exaggeration: 1.4};
-  // the raised ground is drawn only from zoom 3.6 (let go below 3.2): zoomed out it cannot be seen, and every frame of the globe
-  // would pay for it (lag test, 7 Dec: fly-outs in 3D stuttered with 280 ms frames)
+  // the raised ground is drawn only from zoom 3.6 (let go below 3.2): zoomed out it cannot be seen, and it would cost every frame
+  // of the globe and fetch elevation tiles for the whole planet (lag test, 7 Dec)
   const TERRAIN_ON_Z = 3.6, TERRAIN_OFF_Z = 3.2;
   const BLD3D = {id: 'b-bld3d', type: 'fill-extrusion', source: 'omt', 'source-layer': 'building', minzoom: 14.5, // standing buildings cost the most to draw: from street level only
     paint: {'fill-extrusion-color': '#e4e0d8', 'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 6], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
@@ -459,7 +459,7 @@
       if (want === terrainNow) return; terrainNow = want;
       map.setTerrain(want ? TERRAIN_3D : null);
     }
-    map.on('zoom', syncTerrain3d);
+    map.on('moveend', syncTerrain3d); // switched only while the camera is still: switching mid-flight made a ~100 ms hitch
     function add3d() {
       if (!styleReady) return;
       if (!map.getSource('dem3d')) map.addSource('dem3d', dem3dSource());
