@@ -766,7 +766,17 @@
       if (dead || !styleReady) return;
       regionGeo.clear(); regFor = null; plFor = undefined; rnFor = null; viewMode = null; // the state names are rebuilt, now with their shapes to size them by
       const later = window.requestIdleCallback || ((f) => setTimeout(f, 30));
-      later(() => { if (dead) return; map.getSource('cov').setData(covData()); paint(); });
+      // rebuilt a few countries at a time in idle moments (lag test, 7 Dec: in one go it froze the map for ~300 ms, longer on phones)
+      const feats = []; let i = 0;
+      const step = (dl) => {
+        if (dead) return; const end = performance.now() + Math.min(8, dl && dl.timeRemaining ? dl.timeRemaining() : 8);
+        while (i < setD.length && performance.now() < end) {
+          const d = setD[i], g = shapeGeo(d.T, d.sh, d.T.TOP); if (g) feats.push({type: 'Feature', id: i, properties: {n: d.n, s: sideOf(d.c)}, geometry: g}); i++;
+        }
+        if (i < setD.length) { later(step); return; }
+        later(() => { if (dead) return; map.getSource('cov').setData({type: 'FeatureCollection', features: feats}); paint(); }); // handing them to the map: a frame of its own
+      };
+      later(step);
     };
     GEO.onFull.push(onFull);
     GEO.warm(() => dead);
