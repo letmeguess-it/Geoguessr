@@ -133,6 +133,11 @@ h1{font-family:var(--serif);font-weight:400;font-size:1.35rem;margin:0;letter-sp
 .gpin svg{width:27px;height:41px;order:2}
 .gpin span{order:1;margin-bottom:3px;background:#fff;color:#202124;font:600 12px/1.3 system-ui,sans-serif;padding:2px 7px;border-radius:6px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .sug .ty.ty-map{color:#c5221f}
+/* the pin on the open district, state or country (map.js syncSelPin): it drops in at each new place */
+.gpin.spin svg{width:22px;height:33px}
+.gpin.spin.drop{animation:pinDrop .32s cubic-bezier(.3,1.4,.6,1)}
+@keyframes pinDrop{from{transform:translateY(-18px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.gpin.spin.drop{animation:none}}
 .gmap .maplibregl-ctrl-attrib{font-size:10px;background:rgba(255,255,255,.75)}
 .globe{display:block;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .globe.pt{cursor:pointer}
@@ -800,7 +805,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 <!-- MapLibre 6 is an ES module: the module and every script after it run in order once the page is parsed (defer) -->
 <script type="module" src="maplibre-boot.js?v=6.21.0"></script>
 <script defer src="landcover.js?v=2026-12-03a"></script>
-<script defer src="map.js?v=2026-12-07e"></script>
+<script defer src="map.js?v=2026-12-07f"></script>
 <script defer src="refs.js?v=2026-11-30a"></script>
 <script defer src="app.js?v=2026-12-07b"></script>
 </body>
