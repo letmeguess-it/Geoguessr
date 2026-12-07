@@ -704,6 +704,7 @@
     map.on('click', (e) => {
       const h = hitAt(e.point);
       if (!h) { if (S.sel) { hideTip(); select(null); } return; } // a click on the open sea or off the globe closes the Key Card
+      if (h.k !== 'pl' || BYC.get(h.d.code)) { clickAt = {ll: [e.lngLat.lng, e.lngLat.lat], t: performance.now()}; setTimeout(syncSelPin, 0); } // the pin goes where the click landed
       if (h.k === 'dist') { hideTip(); selectDistrict(h.d); return; } // a district of the selected state
       if (h.k === 'set' && !e.originalEvent.shiftKey && window.REGIONS && h.d.nreg > 1 && (h.d.n === S.sel || map.getZoom() >= 5)) { // a state or province
         const q = GEO.regionAt(h.d.n, [e.lngLat.lng, e.lngLat.lat]);
@@ -807,10 +808,10 @@
       pin = new maplibregl.Marker({element: el, anchor: 'bottom'}).setLngLat(ll).addTo(map);
       syncSelPin(); // one pin at a time: the searched place's
     };
-    /* ----- the selection pin: dropped on the open district, else the one picked state, else the open country, at the point its
-       name is drawn (always inside it). The zoom slider, the typed zoom and the + button aim at it. A searched place's red
-       pin takes its place while it is shown. ----- */
-    var selPin = null, selPinKey = ''; // var: syncSelPin can run from handlers set up above this line
+    /* ----- the selection pin: a red pin exactly where the map was clicked or tapped to open a country, state or district.
+       A place opened any other way (search, a link, Back, a list) gets it at the point its name is drawn (always inside it).
+       The zoom slider, the typed zoom and the + button aim at it. A searched place's pin takes its place while it is shown. ----- */
+    var selPin = null, selPinKey = '', selPinLLNow = null, clickAt = null; // var: read by handlers set up above this line. clickAt: {ll, t} of the last map click that opens a place
     function selPinAt() { // [lon, lat, name] of the most specific place open, or null
       if (dSel && dSel.ll) return [dSel.ll[0], dSel.ll[1], dSel.n];
       const r = distState(), RG = window.REGIONS;
@@ -818,17 +819,21 @@
       if (S.sel) { const d = byN.get(S.sel) || mkD.find((x) => x.n === S.sel); if (d && d.ll) return [d.ll[0], d.ll[1], S.sel]; }
       return null;
     }
-    function selPinLL() { const a = selPinAt(); return a ? [a[0], a[1]] : null; }
+    function selPinLL() { return selPin && !pin ? selPinLLNow : null; }
     function syncSelPin() {
-      const a = pin ? null : selPinAt(), key = a ? a.join('|') : '';
-      if (key === selPinKey) return; selPinKey = key;
-      if (!a) { if (selPin) { selPin.remove(); selPin = null; } return; }
+      const a = pin ? null : selPinAt(), key = a ? a[2] + '|' + a[0] + '|' + a[1] : '';
+      const c = a && clickAt && performance.now() - clickAt.t < 2000 ? clickAt : null, clk = c && c.ll; // a fresh click opened this place: pin it where it landed
+      if (key === selPinKey && (!c || c.used)) return;
+      if (c) { c.used = true; if (key !== selPinKey) clickAt = null; } // kept until the place it opens has opened (a state can open a moment after the click)
+      selPinKey = key;
+      if (!a) { if (selPin) { selPin.remove(); selPin = null; } selPinLLNow = null; return; }
+      const ll = clk || [a[0], a[1]]; selPinLLNow = ll;
       if (!selPin) {
         const el = document.createElement('div'); el.className = 'gpin spin';
-        el.innerHTML = `<svg viewBox="0 0 27 41" aria-hidden="true"><path d="M13.5 0C6 0 0 5.9 0 13.3 0 23.3 13.5 41 13.5 41S27 23.3 27 13.3C27 5.9 21 0 13.5 0z" fill="#1a73e8"/><circle cx="13.5" cy="13.5" r="5" fill="#fff"/></svg>`;
-        selPin = new maplibregl.Marker({element: el, anchor: 'bottom'}).setLngLat([a[0], a[1]]).addTo(map);
-      } else selPin.setLngLat([a[0], a[1]]);
-      const el = selPin.getElement(); el.title = a[2]; el.classList.remove('drop'); void el.offsetWidth; el.classList.add('drop'); // drops in again at each new place
+        el.innerHTML = `<svg viewBox="0 0 27 41" aria-hidden="true"><path d="M13.5 0C6 0 0 5.9 0 13.3 0 23.3 13.5 41 13.5 41S27 23.3 27 13.3C27 5.9 21 0 13.5 0z" fill="#ea4335"/><path d="M13.5 1.2c6.8 0 12.3 5.4 12.3 12.1 0 8.5-10.4 22.9-12.3 25.6C11.6 36.2 1.2 21.8 1.2 13.3 1.2 6.6 6.7 1.2 13.5 1.2z" fill="none" stroke="#a50e0e" stroke-width="1.2"/><circle cx="13.5" cy="13.5" r="4.6" fill="#7a0b0b"/></svg>`;
+        selPin = new maplibregl.Marker({element: el, anchor: 'bottom'}).setLngLat(ll).addTo(map);
+      } else selPin.setLngLat(ll);
+      const el = selPin.getElement(); el.title = a[2]; el.classList.remove('drop'); void el.offsetWidth; el.classList.add('drop'); // drops in again at each new spot
     }
     // Framing. The camera is worked out from the box's own size, in the space the panels leave (padNow):
     // the globe's cameraForBounds misjudges a box on the far side of the globe, so it is not used.
