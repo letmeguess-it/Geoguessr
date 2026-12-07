@@ -8,7 +8,6 @@
    - 3D view ("3D view" in the sidebar, off by default): the camera tilts as you zoom in (flat at globe zoom), the ground is raised from
      a second elevation source, buildings stand up from zoom 14, and the globe gets an atmosphere.
    - MapLibre 6 is an ES module: maplibre-boot.js puts it on window.maplibregl before this file's code runs (index.html).
-   - deckfx.js draws the deck.gl layers (look-alike arcs, the globe drill) on this map; this file hands it the map and hooks.
    Exposes window.mountMapGlobe(host) with the same interface as the canvas globe: {update, focusOn, home, stat, destroy}. */
 (function () {
   'use strict';
@@ -359,14 +358,7 @@
       if (ms <= 0 || reduceMotion()) map.jumpTo({center: [lon, lat], zoom, padding: padNow});
       else map.flyTo({center: [lon, lat], zoom, padding: padNow, duration: ms, curve: 1.3, essential: true});
     }
-    let inset = {top: 0, left: 0}; // room kept clear for a panel over the map (the globe drill), see setInset
-    const wantPad = () => { const p = basePad(); return {top: p.top + inset.top, bottom: p.bottom, left: p.left + inset.left, right: p.right}; };
-    const setInset = (q) => { // a panel over the map opened or closed: frame the map in the space it leaves
-      if ((q.top || 0) === inset.top && (q.left || 0) === inset.left) return;
-      inset = {top: q.top || 0, left: q.left || 0}; padNow = wantPad();
-      if (reduceMotion()) map.setPadding(padNow); else map.easeTo({padding: padNow, duration: 400});
-    };
-    const basePad = () => {
+    const wantPad = () => {
       if (!S.sel) return {top: 0, bottom: 0, left: 0, right: 0};
       if (isMobile()) return {top: 0, bottom: Math.round(Math.min($('#card').offsetHeight, innerHeight * 0.55)), left: 0, right: 0};
       if (immersive && immersive()) { const f = freeSpace(); return {top: 0, bottom: 0, left: f.l, right: f.r}; } // the map runs under the glass panels: frame between them
@@ -398,6 +390,7 @@
     // else the open country, else a single highlighted country; with none of these, the middle of the view
     function focusPoint() {
       if (pin) { const q = pin.getLngLat(); return [q.lng, q.lat]; }
+      const sp = selPinLL(); if (sp) return sp; // the pin on the open district, state or country
       const P = S.hp, RG = window.REGIONS, T = window.TOWNS, pts = [];
       if (P && RG && T) { P.regions.forEach((id) => { const g = GEO.regionGeom(id); if (g) { const [[w, so], [e, n]] = d3.geoBounds(g); pts.push([w, so], [e, n]); } else pts.push([RG[id].x, RG[id].y]); }); P.towns.forEach((id) => pts.push([T.x[id], T.y[id]])); }
       if (pts.length) { let w = 999, e = -999, so = 90, n = -90; pts.forEach(([x, y]) => { w = Math.min(w, x); e = Math.max(e, x); so = Math.min(so, y); n = Math.max(n, y); }); return [(w + e) / 2, (so + n) / 2]; }
@@ -431,8 +424,12 @@
     ZS.addEventListener('pointerup', zEnd); ZS.addEventListener('pointercancel', zEnd); ZS.addEventListener('change', zEnd);
     map.on('zoom', () => { if (!zDrag && zTarget == null) showPct(toPct(map.getZoom())); }); // buttons, wheel, pinch and flights move the thumb too
     map.once('load', () => showPct(toPct(map.getZoom())));
-    $('#g-in').onclick = () => map.zoomIn({duration: 220});
-    $('#g-out').onclick = () => map.zoomOut({duration: 220});
+    const zoomBy = (dz) => { // + and −: towards the pin (or the open place) when there is one, else the middle of the view
+      const a = focusPoint(), z = clamp(map.getZoom() + dz, map.getMinZoom(), map.getMaxZoom()), ms = reduceMotion() ? 0 : 260;
+      if (a && dz > 0) map.easeTo({zoom: z, center: a, duration: ms}); else map.easeTo({zoom: z, duration: ms});
+    };
+    $('#g-in').onclick = () => zoomBy(1);
+    $('#g-out').onclick = () => zoomBy(-1);
     $('#g-eu').onclick = () => { if (dSel) { backToState(); return; } if (X.goBack) X.goBack(); }; // one step back (from a district: its state)
     const terBtn = $('#g-ter');
     const syncTerrainBtn = () => { terBtn.setAttribute('aria-pressed', String(terrainOn)); terBtn.title = 'Terrain (mountains and heights): ' + (terrainOn ? 'on' : 'off'); };
@@ -567,6 +564,7 @@
       dSel = d; setDistrictHover(null);
       if (map.getSource('dsel')) map.getSource('dsel').setData(d ? {type: 'Feature', properties: {}, geometry: d.g} : EMPTY);
       if (d) frameDistrict(d);
+      syncSelPin();
     }
     function backToState() { // one step back from a district: the whole state again
       const r = dFor; selectDistrict(null); if (r == null) return;
@@ -594,7 +592,7 @@
             if (!k) A[a].forEach(([px, py]) => { if (px < w) w = px; if (px > e) e = px; if (py < so) so = py; if (py > no) no = py; });
           })));
           const g = {type: 'MultiPolygon', coordinates: polys.map((p) => p.map((ring) => ringLL(A, ring)))};
-          const d = {n, k: k || '', r, cc: D.cc, g, bb: [w, so, e, no]}; fills.push({type: 'Feature', properties: {i: distD.length}, geometry: g}); distD.push(d);
+          const d = {n, k: k || '', r, cc: D.cc, g, bb: [w, so, e, no], ll: [x, y]}; fills.push({type: 'Feature', properties: {i: distD.length}, geometry: g}); distD.push(d);
           if (!capNames.includes(n)) labs.push({type: 'Feature', properties: {n, a: (e - w) * (no - so)}, geometry: {type: 'Point', coordinates: [x, y]}}); // Chennai under its capital: named once
         });
         labs.sort((p, q) => q.properties.a - p.properties.a).forEach((f, o) => { f.properties.o = o; });
@@ -646,7 +644,7 @@
       syncPad(450);
       paint();
       if (S.sel !== lastSel) { lastSel = S.sel; regFor = null; if (S.sel && !selHasPlaces()) flyToCountry(S.sel); }
-      if (fx) fx.update();
+      syncSelPin();
     }
 
     /* ----- pointer ----- */
@@ -681,12 +679,11 @@
     };
     let moving = false;
     map.on('movestart', () => { moving = true; }); map.on('moveend', () => { moving = false; syncRegions(); syncCountryView(); queueNames(); });
-    map.on('move', () => { queueNames(); queueBgv(); }); map.on('zoomend', () => { syncCountryView(); if (viewMode && Math.abs(map.getZoom() - rnZoom) > 0.15) fitStateNames(); }); // (defined further down)
+    map.on('move', () => { queueNames(); }); map.on('zoomend', () => { syncCountryView(); if (viewMode && Math.abs(map.getZoom() - rnZoom) > 0.15) fitStateNames(); }); // (defined further down)
     map.on('moveend', () => { if (X.onCam) { const c = map.getCenter(); X.onCam({c: [c.lng, c.lat], z: map.getZoom()}); } }); // the Back button returns here
     map.on('dragstart', () => { hideTip(); setHover(null); setRegion(null); });
     map.on('mousemove', (e) => {
       if (moving && e.originalEvent.buttons) return;
-      if (fx && fx.hover(e)) { setHover(null); setRegion(null); setDistrictHover(null); return; } // a deck.gl arc or ring answers first
       const h = hitAt(e.point), cv = map.getCanvas();
       cv.style.cursor = h && h.k !== 'base' ? 'pointer' : '';
       if (!h || (h.k !== 'mk' && h.k !== 'set')) { clearTimeout(intent); intent = 0; }
@@ -705,7 +702,6 @@
     });
     map.getCanvas().addEventListener('mouseleave', () => { setHover(null); setRegion(null); setDistrictHover(null); hideTip(); });
     map.on('click', (e) => {
-      if (fx && fx.click(e)) return; // an arc, a ring, or a guess in the globe drill
       const h = hitAt(e.point);
       if (!h) { if (S.sel) { hideTip(); select(null); } return; } // a click on the open sea or off the globe closes the Key Card
       if (h.k === 'dist') { hideTip(); selectDistrict(h.d); return; } // a district of the selected state
@@ -744,13 +740,12 @@
       }
     });
 
-    let styleReady = false, fx = null; // fx: the deck.gl layers (deckfx.js), once the style is in
+    let styleReady = false;
     const onLoad = () => {
       if (dead) return; styleReady = true;
       map.getSource('cov').setData(COV); map.getSource('base').setData(BASE); map.getSource('micro').setData(MICROS);
       syncMinZoom(); paint(); buildPlaces();
       if (on3d) add3d();
-      if (window.DeckFX) { fx = window.DeckFX.attach(map, X, {llOf, fitTo, goTo, msg, wrap, onGlobe, setInset}); if (fx) fx.update(); } // a country already open gets its arcs
       window.__globeReady = true;
     };
     map.once('style.load', onLoad); // not 'load': that waits for the tiles, which may be slow or offline
@@ -806,11 +801,35 @@
     var pin = null; // the red pin on a searched place (var: read by handlers that can run before this line)
     const dropPin = (ll, name) => {
       if (pin) { pin.remove(); pin = null; }
-      if (!ll) return;
+      if (!ll) { syncSelPin(); return; }
       const el = document.createElement('div'); el.className = 'gpin';
       el.innerHTML = `<svg viewBox="0 0 27 41" aria-hidden="true"><path d="M13.5 0C6 0 0 5.9 0 13.3 0 23.3 13.5 41 13.5 41S27 23.3 27 13.3C27 5.9 21 0 13.5 0z" fill="#ea4335"/><path d="M13.5 1.2c6.8 0 12.3 5.4 12.3 12.1 0 8.5-10.4 22.9-12.3 25.5C11.6 36.2 1.2 21.8 1.2 13.3 1.2 6.6 6.7 1.2 13.5 1.2z" fill="none" stroke="#b31412" stroke-width="1"/><circle cx="13.5" cy="13.5" r="4.8" fill="#b31412"/></svg>${name ? `<span>${esc(name)}</span>` : ''}`;
       pin = new maplibregl.Marker({element: el, anchor: 'bottom'}).setLngLat(ll).addTo(map);
+      syncSelPin(); // one pin at a time: the searched place's
     };
+    /* ----- the selection pin: dropped on the open district, else the one picked state, else the open country, at the point its
+       name is drawn (always inside it). The zoom slider, the typed zoom and the + button aim at it. A searched place's red
+       pin takes its place while it is shown. ----- */
+    var selPin = null, selPinKey = ''; // var: syncSelPin can run from handlers set up above this line
+    function selPinAt() { // [lon, lat, name] of the most specific place open, or null
+      if (dSel && dSel.ll) return [dSel.ll[0], dSel.ll[1], dSel.n];
+      const r = distState(), RG = window.REGIONS;
+      if (r != null && RG && RG[r] && S.sel) return [RG[r].x, RG[r].y, RG[r].n];
+      if (S.sel) { const d = byN.get(S.sel) || mkD.find((x) => x.n === S.sel); if (d && d.ll) return [d.ll[0], d.ll[1], S.sel]; }
+      return null;
+    }
+    function selPinLL() { const a = selPinAt(); return a ? [a[0], a[1]] : null; }
+    function syncSelPin() {
+      const a = pin ? null : selPinAt(), key = a ? a.join('|') : '';
+      if (key === selPinKey) return; selPinKey = key;
+      if (!a) { if (selPin) { selPin.remove(); selPin = null; } return; }
+      if (!selPin) {
+        const el = document.createElement('div'); el.className = 'gpin spin';
+        el.innerHTML = `<svg viewBox="0 0 27 41" aria-hidden="true"><path d="M13.5 0C6 0 0 5.9 0 13.3 0 23.3 13.5 41 13.5 41S27 23.3 27 13.3C27 5.9 21 0 13.5 0z" fill="#1a73e8"/><circle cx="13.5" cy="13.5" r="5" fill="#fff"/></svg>`;
+        selPin = new maplibregl.Marker({element: el, anchor: 'bottom'}).setLngLat([a[0], a[1]]).addTo(map);
+      } else selPin.setLngLat([a[0], a[1]]);
+      const el = selPin.getElement(); el.title = a[2]; el.classList.remove('drop'); void el.offsetWidth; el.classList.add('drop'); // drops in again at each new place
+    }
     // Framing. The camera is worked out from the box's own size, in the space the panels leave (padNow):
     // the globe's cameraForBounds misjudges a box on the far side of the globe, so it is not used.
     const pctZoom = (p) => map.getMinZoom() + (Z_TOP - map.getMinZoom()) * p / 100;
@@ -829,7 +848,6 @@
       const dx = ((((ll[0] - cam.center[0]) + 540) % 360) - 180) / R2D * Math.cos(cam.center[1] / R2D), dy = (ll[1] - cam.center[1]) / R2D;
       return Math.abs(R0 * k * Math.sin(dx)) <= aw / 2 - margin && Math.abs(R0 * k * Math.sin(dy)) <= ah / 2 - margin;
     }
-    const llOf = (n) => { const d = byN.get(n) || mkD.find((x) => x.n === n); return d ? d.ll : null; }; // a country's label spot (for arcs and the drill)
     const capOf = (n) => { const c = (window.CAPITALS || []).find((x) => x[0] === n); return c ? [c[2], c[3]] : null; };
     const rcapOf = (id) => { const c = (window.REGION_CAPITALS || {})[id]; return c ? [c[1], c[2]] : null; };
     function syncCaps() { // the capitals layer: the open country's, and that of each state or province picked
@@ -862,13 +880,6 @@
       });
       const key = keep.map((o) => o + ':' + mws[o]).join(','); if (key === cnKey) return; cnKey = key;
       map.getSource('cname').setData({type: 'FeatureCollection', features: keep.map((o) => ({type: 'Feature', properties: {t: NAMES[o].t, o, mw: mws[o]}, geometry: {type: 'Point', coordinates: NAMES[o].ll}}))});
-    }
-    var bgvRaf = 0;
-    function queueBgv() { if (!bgvRaf) bgvRaf = requestAnimationFrame(syncBgv); }
-    function syncBgv() { // is any of the page round the globe left uncovered (a corner, an edge)? the background plays only then
-      bgvRaf = 0; const c = map.getCenter(), cp = map.project(c), Rp = pxPerRad(), W = wrap.clientWidth, H = wrap.clientHeight;
-      const far = Math.max(...[[0, 0], [W, 0], [0, H], [W, H]].map(([x, y]) => Math.hypot(x - cp.x, y - cp.y)));
-      wrap.dataset.bgv = far > Rp + 2 ? '1' : '0';
     }
     function queueNames() { if (!cnRaf) cnRaf = requestAnimationFrame(syncCountryNames); }
     /* ----- the open country fills the view: only its states' and provinces' names (and its capital) ----- */
@@ -980,9 +991,9 @@
     const camera = () => { const c = map.getCenter(); return {c: [c.lng, c.lat], z: map.getZoom()}; };
     const flyCam = (k) => { if (k && k.c) goTo({center: k.c, zoom: k.z}); };
     return {update, focusOn, focusPlace, home, fitCountry: flyToCountry, bias, camera, flyCam, stat: STAT, map, destroy() {
-      if (pin) pin.remove();
+      if (pin) pin.remove(); if (selPin) selPin.remove();
       dead = true; GEO.onFull.splice(GEO.onFull.indexOf(onFull), 1); if (ro) ro.disconnect(); PHONE.removeEventListener('change', onPhone); clearInterval(pendPick);
-      clearTimeout(msgT); clearTimeout(intent); cancelAnimationFrame(ampRaf); window.removeEventListener('geo-3d', on3dEvt); if (fx) fx.destroy(); hideTip(); map.remove(); if (window.__map === map) window.__map = null;
+      clearTimeout(msgT); clearTimeout(intent); cancelAnimationFrame(ampRaf); window.removeEventListener('geo-3d', on3dEvt); hideTip(); map.remove(); if (window.__map === map) window.__map = null;
     }};
   };
 })();

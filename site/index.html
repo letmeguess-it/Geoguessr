@@ -127,13 +127,17 @@ h1{font-family:var(--serif);font-weight:400;font-size:1.35rem;margin:0;letter-sp
 
 /* globe */
 .globewrap{position:absolute;inset:0}
-.gmap{position:absolute;inset:0;background:transparent} /* round the globe: the living background (bgfx.js) shows through */
-.gbg{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.gmap{position:absolute;inset:0;background:transparent}
 .gmap .maplibregl-canvas{outline:none}
 .gpin{display:flex;flex-direction:column;align-items:center;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
 .gpin svg{width:27px;height:41px;order:2}
 .gpin span{order:1;margin-bottom:3px;background:#fff;color:#202124;font:600 12px/1.3 system-ui,sans-serif;padding:2px 7px;border-radius:6px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .sug .ty.ty-map{color:#c5221f}
+/* the pin on the open district, state or country (map.js syncSelPin): it drops in at each new place */
+.gpin.spin svg{width:22px;height:33px}
+.gpin.spin.drop{animation:pinDrop .32s cubic-bezier(.3,1.4,.6,1)}
+@keyframes pinDrop{from{transform:translateY(-18px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.gpin.spin.drop{animation:none}}
 .gmap .maplibregl-ctrl-attrib{font-size:10px;background:rgba(255,255,255,.75)}
 .globe{display:block;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .globe.pt{cursor:pointer}
@@ -672,39 +676,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 @media (max-width:760px){.mslide>.t3d{flex:none;width:auto;margin:0 0 0 6px;padding:5px 10px;border-radius:999px;border:1px solid var(--line-2);font-size:.8rem;gap:6px}.mslide>.t3d svg{width:16px;height:16px}.mslide>.t3d .sw{width:24px;height:14px}.mslide>.t3d .sw::after{width:10px;height:10px}.mslide>.t3d[aria-pressed="true"] .sw::after{transform:translateX(10px)}}
 /* map controls: Terrain sits just above the whole-globe button, so the row stays short */
 #g-ter{position:absolute;left:0;bottom:calc(100% + 6px)}
-/* Practice: Clue quiz | Globe drill */
-.ptabs{display:flex;gap:2px;width:max-content;margin:12px auto 0;background:var(--surface-2);padding:2px;border-radius:10px;border:1px solid var(--line)}
-.ptab{border:0;background:transparent;padding:5px 16px;border-radius:8px;cursor:pointer;color:var(--text-2);font:inherit;font-size:.85rem;font-weight:500}
-.ptab[aria-selected="true"]{background:var(--surface);color:var(--text);box-shadow:0 0 0 1px var(--line-2)}
-.ptab:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
-#view.pfill{display:flex;flex-direction:column}
-#view.pfill .ptabs{flex:none;margin-bottom:10px}
-.pdrill{flex:1;min-height:0;position:relative}
-.pdrill>.qz-empty{margin:40px auto;max-width:420px}
-/* the globe drill (deckfx.js): a clue in a panel over the map, answered by clicking the globe */
-.gdrill{position:absolute;left:10px;top:10px;width:min(320px,calc(100% - 20px));max-height:calc(100% - 70px);overflow:auto;background:var(--pop);border:1px solid var(--line-2);border-radius:14px;box-shadow:var(--shadow);padding:10px 12px 12px;font-size:.84rem;color:var(--text);z-index:5}
-.body.immersive .gdrill{left:286px}
-.gd-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
-.gd-head b{font-family:var(--serif);font-size:1.05rem}
-.gd-score{margin-left:auto;font-size:.75rem;color:var(--text-2);font-variant-numeric:tabular-nums}
-.gd-x{font-size:1rem}
-.gd-kind{font-size:.72rem;color:var(--muted);font-weight:600}
-.gd-ask{margin:2px 0 8px;font-weight:600;line-height:1.3;outline:none}
-.gd-art{display:flex;justify-content:center;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px;min-height:110px}
-.gd-art .draw-pole,.gd-art .draw-bollard{height:150px;width:auto}
-.gd-art .draw-road,.gd-art .draw-plate{width:100%;max-width:none}
-.gd-art .qz-sample{font-size:1.05rem}
-.gd-opts{display:grid;gap:6px;margin-top:8px}
-.gd-opts .qz-a{min-height:40px;font-size:.88rem}
-.gd-fb{margin-top:8px;border-radius:10px;padding:8px 10px;border:1px solid var(--line);background:var(--surface)}
-.gd-fb.ok{border-left:4px solid #1f8a4c}.gd-fb.bad{border-left:4px solid #c33a32}
-.gd-pts{float:right;font-weight:600;font-variant-numeric:tabular-nums}
-.gd-fb p,.gd-why{margin:4px 0 0;color:var(--text-2);line-height:1.35}
-.gd-acts{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;margin-top:10px}
-.gd-acts .btn{min-height:34px;padding:5px 11px;font-size:.82rem}
-.gd-prog{display:flex;align-items:center;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:.76rem;color:var(--text-2);cursor:pointer}
-.gd-empty{color:var(--text-2);line-height:1.4}
-@media (max-width:760px){.gctl{gap:4px}.gzs input[type=range]{width:56px}.gd-art .draw-road svg,.gd-art .draw-plate svg{display:block;width:100%;height:96px}.gdrill{width:calc(100% - 20px);max-height:46%}.gd-art{min-height:80px}.gd-art .draw-pole,.gd-art .draw-bollard{height:96px}}
+@media (max-width:760px){.gctl{gap:4px}.gzs input[type=range]{width:56px}}
 /* Poles, Bollards, Road lines: one full-width row each; the drawing keeps its size, the name | description and detail sit beside it */
 .g3.rows{display:flex;flex-direction:column;gap:6px}
 .g3.rows .t{display:grid;grid-template-columns:112px minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:10px;row-gap:2px;align-items:start;padding:6px 8px}
@@ -824,7 +796,6 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 <script src="welcome.js?v=2026-12-03a"></script>
 <script src="capitals.js?v=2026-12-02a"></script>
 <script src="region_capitals.js?v=2026-12-02a"></script>
-<script src="bgfx.js?v=2026-12-02c"></script>
 <script src="geo_lite.js?v=2026-11-24a"></script>
 <script src="world.js?v=2026-11-24a"></script>
 <script src="clues.js?v=2026-11-24a"></script>
@@ -834,9 +805,8 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 <!-- MapLibre 6 is an ES module: the module and every script after it run in order once the page is parsed (defer) -->
 <script type="module" src="maplibre-boot.js?v=6.21.0"></script>
 <script defer src="landcover.js?v=2026-12-03a"></script>
-<script defer src="map.js?v=2026-12-07d"></script>
-<script defer src="deckfx.js?v=2026-12-07a"></script>
+<script defer src="map.js?v=2026-12-07f"></script>
 <script defer src="refs.js?v=2026-11-30a"></script>
-<script defer src="app.js?v=2026-12-07a"></script>
+<script defer src="app.js?v=2026-12-07b"></script>
 </body>
 </html>
