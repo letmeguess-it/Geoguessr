@@ -8,7 +8,6 @@
    - 3D view ("3D view" in the sidebar, off by default): the camera tilts as you zoom in (flat at globe zoom), the ground is raised from
      a second elevation source, buildings stand up from zoom 14, and the globe gets an atmosphere.
    - MapLibre 6 is an ES module: maplibre-boot.js puts it on window.maplibregl before this file's code runs (index.html).
-   - deckfx.js draws the deck.gl layers (look-alike arcs, the globe drill) on this map; this file hands it the map and hooks.
    Exposes window.mountMapGlobe(host) with the same interface as the canvas globe: {update, focusOn, home, stat, destroy}. */
 (function () {
   'use strict';
@@ -359,14 +358,7 @@
       if (ms <= 0 || reduceMotion()) map.jumpTo({center: [lon, lat], zoom, padding: padNow});
       else map.flyTo({center: [lon, lat], zoom, padding: padNow, duration: ms, curve: 1.3, essential: true});
     }
-    let inset = {top: 0, left: 0}; // room kept clear for a panel over the map (the globe drill), see setInset
-    const wantPad = () => { const p = basePad(); return {top: p.top + inset.top, bottom: p.bottom, left: p.left + inset.left, right: p.right}; };
-    const setInset = (q) => { // a panel over the map opened or closed: frame the map in the space it leaves
-      if ((q.top || 0) === inset.top && (q.left || 0) === inset.left) return;
-      inset = {top: q.top || 0, left: q.left || 0}; padNow = wantPad();
-      if (reduceMotion()) map.setPadding(padNow); else map.easeTo({padding: padNow, duration: 400});
-    };
-    const basePad = () => {
+    const wantPad = () => {
       if (!S.sel) return {top: 0, bottom: 0, left: 0, right: 0};
       if (isMobile()) return {top: 0, bottom: Math.round(Math.min($('#card').offsetHeight, innerHeight * 0.55)), left: 0, right: 0};
       if (immersive && immersive()) { const f = freeSpace(); return {top: 0, bottom: 0, left: f.l, right: f.r}; } // the map runs under the glass panels: frame between them
@@ -646,7 +638,6 @@
       syncPad(450);
       paint();
       if (S.sel !== lastSel) { lastSel = S.sel; regFor = null; if (S.sel && !selHasPlaces()) flyToCountry(S.sel); }
-      if (fx) fx.update();
     }
 
     /* ----- pointer ----- */
@@ -681,12 +672,11 @@
     };
     let moving = false;
     map.on('movestart', () => { moving = true; }); map.on('moveend', () => { moving = false; syncRegions(); syncCountryView(); queueNames(); });
-    map.on('move', () => { queueNames(); queueBgv(); }); map.on('zoomend', () => { syncCountryView(); if (viewMode && Math.abs(map.getZoom() - rnZoom) > 0.15) fitStateNames(); }); // (defined further down)
+    map.on('move', () => { queueNames(); }); map.on('zoomend', () => { syncCountryView(); if (viewMode && Math.abs(map.getZoom() - rnZoom) > 0.15) fitStateNames(); }); // (defined further down)
     map.on('moveend', () => { if (X.onCam) { const c = map.getCenter(); X.onCam({c: [c.lng, c.lat], z: map.getZoom()}); } }); // the Back button returns here
     map.on('dragstart', () => { hideTip(); setHover(null); setRegion(null); });
     map.on('mousemove', (e) => {
       if (moving && e.originalEvent.buttons) return;
-      if (fx && fx.hover(e)) { setHover(null); setRegion(null); setDistrictHover(null); return; } // a deck.gl arc or ring answers first
       const h = hitAt(e.point), cv = map.getCanvas();
       cv.style.cursor = h && h.k !== 'base' ? 'pointer' : '';
       if (!h || (h.k !== 'mk' && h.k !== 'set')) { clearTimeout(intent); intent = 0; }
@@ -705,7 +695,6 @@
     });
     map.getCanvas().addEventListener('mouseleave', () => { setHover(null); setRegion(null); setDistrictHover(null); hideTip(); });
     map.on('click', (e) => {
-      if (fx && fx.click(e)) return; // an arc, a ring, or a guess in the globe drill
       const h = hitAt(e.point);
       if (!h) { if (S.sel) { hideTip(); select(null); } return; } // a click on the open sea or off the globe closes the Key Card
       if (h.k === 'dist') { hideTip(); selectDistrict(h.d); return; } // a district of the selected state
@@ -744,13 +733,12 @@
       }
     });
 
-    let styleReady = false, fx = null; // fx: the deck.gl layers (deckfx.js), once the style is in
+    let styleReady = false;
     const onLoad = () => {
       if (dead) return; styleReady = true;
       map.getSource('cov').setData(COV); map.getSource('base').setData(BASE); map.getSource('micro').setData(MICROS);
       syncMinZoom(); paint(); buildPlaces();
       if (on3d) add3d();
-      if (window.DeckFX) { fx = window.DeckFX.attach(map, X, {llOf, fitTo, goTo, msg, wrap, onGlobe, setInset}); if (fx) fx.update(); } // a country already open gets its arcs
       window.__globeReady = true;
     };
     map.once('style.load', onLoad); // not 'load': that waits for the tiles, which may be slow or offline
@@ -829,7 +817,6 @@
       const dx = ((((ll[0] - cam.center[0]) + 540) % 360) - 180) / R2D * Math.cos(cam.center[1] / R2D), dy = (ll[1] - cam.center[1]) / R2D;
       return Math.abs(R0 * k * Math.sin(dx)) <= aw / 2 - margin && Math.abs(R0 * k * Math.sin(dy)) <= ah / 2 - margin;
     }
-    const llOf = (n) => { const d = byN.get(n) || mkD.find((x) => x.n === n); return d ? d.ll : null; }; // a country's label spot (for arcs and the drill)
     const capOf = (n) => { const c = (window.CAPITALS || []).find((x) => x[0] === n); return c ? [c[2], c[3]] : null; };
     const rcapOf = (id) => { const c = (window.REGION_CAPITALS || {})[id]; return c ? [c[1], c[2]] : null; };
     function syncCaps() { // the capitals layer: the open country's, and that of each state or province picked
@@ -862,13 +849,6 @@
       });
       const key = keep.map((o) => o + ':' + mws[o]).join(','); if (key === cnKey) return; cnKey = key;
       map.getSource('cname').setData({type: 'FeatureCollection', features: keep.map((o) => ({type: 'Feature', properties: {t: NAMES[o].t, o, mw: mws[o]}, geometry: {type: 'Point', coordinates: NAMES[o].ll}}))});
-    }
-    var bgvRaf = 0;
-    function queueBgv() { if (!bgvRaf) bgvRaf = requestAnimationFrame(syncBgv); }
-    function syncBgv() { // is any of the page round the globe left uncovered (a corner, an edge)? the background plays only then
-      bgvRaf = 0; const c = map.getCenter(), cp = map.project(c), Rp = pxPerRad(), W = wrap.clientWidth, H = wrap.clientHeight;
-      const far = Math.max(...[[0, 0], [W, 0], [0, H], [W, H]].map(([x, y]) => Math.hypot(x - cp.x, y - cp.y)));
-      wrap.dataset.bgv = far > Rp + 2 ? '1' : '0';
     }
     function queueNames() { if (!cnRaf) cnRaf = requestAnimationFrame(syncCountryNames); }
     /* ----- the open country fills the view: only its states' and provinces' names (and its capital) ----- */
@@ -982,7 +962,7 @@
     return {update, focusOn, focusPlace, home, fitCountry: flyToCountry, bias, camera, flyCam, stat: STAT, map, destroy() {
       if (pin) pin.remove();
       dead = true; GEO.onFull.splice(GEO.onFull.indexOf(onFull), 1); if (ro) ro.disconnect(); PHONE.removeEventListener('change', onPhone); clearInterval(pendPick);
-      clearTimeout(msgT); clearTimeout(intent); cancelAnimationFrame(ampRaf); window.removeEventListener('geo-3d', on3dEvt); if (fx) fx.destroy(); hideTip(); map.remove(); if (window.__map === map) window.__map = null;
+      clearTimeout(msgT); clearTimeout(intent); cancelAnimationFrame(ampRaf); window.removeEventListener('geo-3d', on3dEvt); hideTip(); map.remove(); if (window.__map === map) window.__map = null;
     }};
   };
 })();

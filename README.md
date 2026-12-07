@@ -15,7 +15,7 @@ An interactive globe for learning GeoGuessr metas across all 143 countries with 
 - **Real photos:** open a country and the Key Card's Photos tab (next to Routes) has a sub-tab per clue (plates, bollards, poles, Google car, houses, road lines, chevrons, full guides) linking straight to the real photos on Plonk It, Geometas and GeoCoach (133 countries).
 - **Decode search:** type what you read on a sign and the matching countries, regions and towns light up. Pick a town or any place name (even a bridge or a hamlet, from OpenStreetMap) and the map flies to that exact spot with a red pin.
 - **Study, Practice, Look-alikes:** a 10-step learning path, a clue quiz, and 99 confusable pairs.
-- **3D view and the globe drill:** the sidebar's 3D view switch tilts the map as you zoom in and raises mountains and buildings; an open country shows animated arcs to its look-alikes; Practice has a Globe drill sub-tab where you find a clue's country on the globe (deck.gl).
+- **3D view:** the sidebar's 3D view switch tilts the map as you zoom in and raises mountains and buildings.
 - **Compare and share:** two countries side by side; every view has its own link.
 
 ## Known gaps

@@ -224,8 +224,8 @@ function buildChrome() {
     <p>The map's colours show the land at a glance: forests green, deserts sand, seas blue, ice pale, mountains brown with white peaks (Terrain button: on or off). Land colours far out come from climate zones, so they are approximate. Hover a country to see whether it is on the sheet; the Right / Left filter greys out the countries that drive on the other side. Click a country and, once it is big enough on screen, its regions appear: hover one to see its name and ISO code; pick a state to see its districts, each with its own calling code where known (≈ marks the code of a nearby town). Type something you read (a street word, letter, route, region, town, phone area code or .domain) in the search line and the countries it could be light up on the globe. A region gets its outline and a town gets a dot. Press / to jump to the search line.</p>
     <p><b>Compare</b> puts two countries side by side and marks the rows where they differ: press ⇄ on a Key Card, Compare on a look-alike pair or after a wrong Practice answer, or Shift-click a second country. Every view, country and comparison has its own link, so you can share it, and the browser's Back button steps back through them. The title brings you back to the start screen.</p>
     <p><b>Study</b> is a learning path in ten steps, from driving side and scripts to poles, bollards and look-alike pairs; each step opens the matching drill. <b>Look-alikes</b> lists the confusable pairs for every continent.</p>
-    <p><b>Practice</b> quizzes you on the clues: a pole, bollard, plate, road-line drawing or a language sample, and four countries to choose from (keys 1 to 4, Enter for the next one). Wrong options are look-alikes and neighbours. Questions you miss come back sooner; progress is saved in this browser only. Its <b>Globe drill</b> sub-tab asks the same clues on a map: click the country on the globe. <b>3D view</b> in the sidebar tilts the map as you zoom in and raises mountains and buildings.</p>
-    <p>Data: your Geoguessr learning sheet (${C.length} countries, snapshot ${esc(D.snapshot)}) and the Beginner, Amateur and Pro cheatsheets. Script and plate groupings are derived from those sheets. Borders: Natural Earth (public domain). Regions and districts: Natural Earth (public domain) and geoBoundaries (Runfola et al. 2020), each country's outlines under their own source licence (CC BY, ODbL, CC BY-SA, national open licences; <a href="${REPO_URL}/blob/main/data/csv/Boundary%20Licences.csv" target="_blank" rel="noopener">list by country</a>), brought up to the current provinces and matched to the sheet's region list. District calling codes: libphonenumber (Apache 2.0). Terrain: Terrain Tiles by Mapzen on AWS Open Data: United States 3DEP and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey; global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration; and national data from Australia, Austria, Canada, the EU, Mexico, New Zealand, Norway and the UK (<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">full credits</a>). Towns: GeoNames (CC BY 4.0). Map: © OpenStreetMap contributors, tiles from OpenFreeMap (OpenMapTiles), drawn with MapLibre GL (BSD), arcs, the globe drill and progress columns with deck.gl (MIT); place search beyond our town list by Photon (komoot) on OpenStreetMap data; land colours from the Köppen-Geiger climate map (Rubel et al. 2016, via kgcpy, BSD). Flags: country-flag-icons (MIT). Flags and clue drawings are simplified.</p>
+    <p><b>Practice</b> quizzes you on the clues: a pole, bollard, plate, road-line drawing or a language sample, and four countries to choose from (keys 1 to 4, Enter for the next one). Wrong options are look-alikes and neighbours. Questions you miss come back sooner; progress is saved in this browser only. <b>3D view</b> in the sidebar tilts the map as you zoom in and raises mountains and buildings.</p>
+    <p>Data: your Geoguessr learning sheet (${C.length} countries, snapshot ${esc(D.snapshot)}) and the Beginner, Amateur and Pro cheatsheets. Script and plate groupings are derived from those sheets. Borders: Natural Earth (public domain). Regions and districts: Natural Earth (public domain) and geoBoundaries (Runfola et al. 2020), each country's outlines under their own source licence (CC BY, ODbL, CC BY-SA, national open licences; <a href="${REPO_URL}/blob/main/data/csv/Boundary%20Licences.csv" target="_blank" rel="noopener">list by country</a>), brought up to the current provinces and matched to the sheet's region list. District calling codes: libphonenumber (Apache 2.0). Terrain: Terrain Tiles by Mapzen on AWS Open Data: United States 3DEP and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey; global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration; and national data from Australia, Austria, Canada, the EU, Mexico, New Zealand, Norway and the UK (<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">full credits</a>). Towns: GeoNames (CC BY 4.0). Map: © OpenStreetMap contributors, tiles from OpenFreeMap (OpenMapTiles), drawn with MapLibre GL (BSD); place search beyond our town list by Photon (komoot) on OpenStreetMap data; land colours from the Köppen-Geiger climate map (Rubel et al. 2016, via kgcpy, BSD). Flags: country-flag-icons (MIT). Flags and clue drawings are simplified.</p>
     <p><b>Unofficial fan project</b>, not affiliated with or endorsed by GeoGuessr. Much of the data was drafted with AI and then curated, so double-check anything important. Privacy: your progress stays in this browser; what you type in the search goes to Photon (komoot) to find places, and the map asks OpenFreeMap (streets) and AWS (terrain) for the area on screen.</p>`;
 }
 /* ---------- the zoom percentage: click or double-tap it to type a number from 0 to 100 ---------- */
@@ -354,12 +354,10 @@ function mountView() {
   if (VIEW && VIEW.destroy) VIEW.destroy();
   syncImmersive(); // the page's final layout before the globe is made, so the map starts at its real size
   const host = $('#view'); host.innerHTML = ''; hideTip();
-  const drillOn = S.view === 'practice' && PMODE === 'drill';
-  host.classList.toggle('fill', S.view === 'globe' || drillOn); host.classList.toggle('pfill', drillOn); host.scrollTop = 0;
+  host.classList.toggle('fill', S.view === 'globe'); host.scrollTop = 0;
   $('#stage').classList.toggle('on-globe', S.view === 'globe');
   setTimeout(showActiveTab, 0);
   VIEW = ({globe: mountGlobe, study: mountStudy, 'look-alikes': mountTwins, table: mountTable, practice: mountPractice}[S.view])(host);
-  if (S.view === 'globe' && window.BGFX) window.BGFX.attach($('#gwrap')); // pins, guesses and duels playing out round the globe
   if (S.view === 'globe') wirePctEdit();
   renderCard();
   syncChrome();
@@ -380,7 +378,6 @@ function stateHash() {
   const p = [];
   if (S.cmp) p.push('vs=' + S.cmp.map(codeOf).join(','));
   if (S.view === 'globe' && S.q && S.q.trim()) p.push('q=' + encodeURIComponent(S.q.trim()));
-  if (S.view === 'practice' && PMODE === 'drill') p.push('mode=drill');
   if (S.drive) p.push('side=' + S.drive.toLowerCase());
   return p.length ? h + '?' + p.join('&') : h;
 }
@@ -395,14 +392,14 @@ function readURL() {
   const [v, k] = path.split('/');
   const vs = (P.get('vs') || '').split(',').map(byCode).filter(Boolean);
   return {landing: !v || v === 'home', view: VIEWS.some((x) => x[0] === v) ? v : 'globe', sel: byCode(k), q: P.get('q') || '',
-    drive: {l: 'L', r: 'R'}[(P.get('side') || '').toLowerCase()] || null, pmode: P.get('mode') === 'drill' ? 'drill' : 'quiz', cmp: vs.length === 2 && vs[0] !== vs[1] ? vs : null};
+    drive: {l: 'L', r: 'R'}[(P.get('side') || '').toLowerCase()] || null, cmp: vs.length === 2 && vs[0] !== vs[1] ? vs : null};
 }
 function applyURL() { // put the page in the state the address bar describes (first load, Back, Forward, a pasted link)
   const u = readURL();
   urlMute++;
   try {
     S.drive = u.drive;
-    if (u.view !== S.view || !VIEW || (u.view === 'practice' && u.pmode !== PMODE)) { S.view = u.view; if (u.view === 'practice') PMODE = u.pmode; mountView(); }
+    if (u.view !== S.view || !VIEW) { S.view = u.view; mountView(); }
     if (searchSet && (u.q || '') !== ($('#sq').value || '').trim()) searchSet(u.q);
     if (u.sel !== S.sel) { S.sel = u.sel; if (u.sel) openCountryData(); renderCard(); }
     S.cmp = u.cmp; renderCompare();
@@ -559,13 +556,11 @@ const GEO = (() => {
 })();
 
 // the globe: the real map (map.js, MapLibre) where WebGL works, else the canvas globe below
-const globeX = () => ({$, esc, GEO, C, BY, BYC, S, MICRO, LABEL_AT, GLOBE_HOME, MICRO_AREA, REGION_PX, CARD_W, CLUES, sideOf, level, pick, select, hideTip, showTip, openCountryData, isMobile, reduceMotion, clamp, immersive, freeSpace, resetAll, goBack,
-      twinsOf, openCompare, QTYPES, QBY, QS, qLoad, qSave, matches, regionOf, isTop50, catOf, LBY, onCam: (k) => { if (histCur && !restoring) histCur.cam = k; }, pickRegion: (id) => { if (searchRegion) searchRegion(id); },
-      openCard: (n) => { setView('globe'); select(n); }, // from the Practice tab's globe drill: the country's Key Card on the Globe tab
-      get seen() { return GLOBE_SEEN; }, set seen(v) { GLOBE_SEEN = v; }});
 function mountGlobe(host) {
   if (window.mountMapGlobe) {
-    try { const v = window.mountMapGlobe(host, globeX()); if (v) return v; } catch (e) { console.warn('Map failed, using the canvas globe', e); } }
+    const X = {$, esc, GEO, C, BY, BYC, S, MICRO, LABEL_AT, GLOBE_HOME, MICRO_AREA, REGION_PX, CARD_W, CLUES, sideOf, level, pick, select, hideTip, showTip, openCountryData, isMobile, reduceMotion, clamp, immersive, freeSpace, resetAll, goBack, onCam: (k) => { if (histCur && !restoring) histCur.cam = k; }, pickRegion: (id) => { if (searchRegion) searchRegion(id); },
+      get seen() { return GLOBE_SEEN; }, set seen(v) { GLOBE_SEEN = v; }};
+    try { const v = window.mountMapGlobe(host, X); if (v) return v; } catch (e) { console.warn('Map failed, using the canvas globe', e); } }
   return mountCanvasGlobe(host);
 }
 function mountCanvasGlobe(host) {
@@ -1371,7 +1366,7 @@ function startDrill(dr) {
   if (!QS.mem) QS.mem = qLoad().cards || {};
   QS.types = new Set(dr.types); QS.region = dr.region; QS.top = dr.top; QS.cur = null; QS.recent = [];
   qSave({cards: QS.mem, prefs: {types: [...QS.types], region: QS.region, top: QS.top}});
-  PMODE = 'quiz'; setView('practice');
+  setView('practice');
 }
 function drillScope(dr) { // [learnt, total] Practice cards for a drill
   const mem = QS.mem || qLoad().cards || {};
@@ -1450,38 +1445,14 @@ const qLoad = () => { try { return JSON.parse(localStorage.getItem(QKEY)) || {};
 const qSave = (m) => { try { localStorage.setItem(QKEY, JSON.stringify(m)); } catch (e) { /* storage off */ } };
 const QS = {types: new Set(QTYPES.map((q) => q.id)), region: 'all', top: false, mem: null, cur: null, done: false, n: 0, ok: 0, streak: 0, best: 0, byType: {}, recent: []};
 
-// Practice has two sub-tabs: the Clue quiz (four countries to choose from) and the Globe drill (find the country on the map,
-// drawn by deckfx.js). The sub-tab is in the link: #practice?mode=drill
-let PMODE = 'quiz';
-const ptabs = () => `<div class="ptabs" role="tablist" aria-label="Practice modes">${[['quiz', 'Clue quiz'], ['drill', 'Globe drill']].map(([m, l]) =>
-  `<button class="ptab" role="tab" data-pm="${m}" aria-selected="${PMODE === m}" tabindex="${PMODE === m ? 0 : -1}">${l}</button>`).join('')}</div>`;
-function wirePtabs(host) {
-  const bs = [...host.querySelectorAll('.ptab')];
-  const go = (m) => { if (m === PMODE) return; PMODE = m; syncURL(true); mountView(); const b = $(`.ptab[data-pm="${m}"]`); if (b) b.focus(); };
-  bs.forEach((b, i) => {
-    b.onclick = () => go(b.dataset.pm);
-    b.onkeydown = (e) => { if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; e.preventDefault(); e.stopPropagation(); go(bs[(i + (e.key === 'ArrowRight' ? 1 : bs.length - 1)) % bs.length].dataset.pm); };
-  });
-}
-function mountGlobeDrill(host) {
-  host.innerHTML = ptabs() + '<div class="pdrill" id="pdrill"></div>';
-  wirePtabs(host);
-  const box = $('#pdrill', host);
-  let v = null;
-  if (window.mountMapGlobe) { const x = globeX(); Object.defineProperty(x, 'seen', {value: true, writable: true}); x.drillMode = true; // no spin-in or hint here
-    try { v = window.mountMapGlobe(box, x); } catch (e) { console.warn('Map failed', e); } }
-  if (!v) { box.innerHTML = `<div class="qz-empty"><b>The globe drill needs a browser that draws 3D maps (WebGL2).</b><span>The Clue quiz works everywhere.</span></div>`; return {}; }
-  return v;
-}
 function mountPractice(host) {
-  if (PMODE === 'drill') return mountGlobeDrill(host);
   if (!QS.mem) {
     const m = qLoad();
     QS.mem = m.cards || {};
     if (m.prefs) { QS.types = new Set((m.prefs.types || []).filter((t) => QBY[t])); if (!QS.types.size) QS.types = new Set(QTYPES.map((q) => q.id)); QS.region = m.prefs.region || 'all'; QS.top = !!m.prefs.top; }
   }
   const save = () => qSave({cards: QS.mem, prefs: {types: [...QS.types], region: QS.region, top: QS.top}});
-  host.innerHTML = ptabs() + `<div class="qz">
+  host.innerHTML = `<div class="qz">
     <div class="qz-bar">
       <div class="qz-chips" role="group" aria-label="Clue types">${QTYPES.map((q) => `<button class="chip qz-t" data-t="${q.id}" aria-pressed="false">${q.label}</button>`).join('')}</div>
       <div class="qz-opts"><label class="qz-sel">Region <select id="qz-region"><option value="all">All</option>${Object.keys(REGIONS).map((r) => `<option>${r}</option>`).join('')}</select></label>
@@ -1489,7 +1460,6 @@ function mountPractice(host) {
     </div>
     <div class="qz-main"><div class="qz-q" id="qz-q"></div><aside class="qz-side" id="qz-side"></aside></div>
   </div>`;
-  wirePtabs(host);
   const qEl = $('#qz-q', host), side = $('#qz-side', host), regionSel = $('#qz-region', host);
   regionSel.value = QS.region;
   const syncOpts = () => {
