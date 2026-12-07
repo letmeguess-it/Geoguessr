@@ -67,11 +67,14 @@
   // buildings stood up from their OpenMapTiles heights, and a sky with an atmosphere round the globe
   const K3D = 'geo.3d.v1';
   const dem3dSource = () => ({type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium',
-    tileSize: 256, maxzoom: 13, attribution: 'Terrain: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> (Mapzen, AWS Open Data)'});
+    tileSize: 512, maxzoom: 12, attribution: 'Terrain: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> (Mapzen, AWS Open Data)'});
   const TERRAIN_3D = {source: 'dem3d', exaggeration: 1.4};
-  const BLD3D = {id: 'b-bld3d', type: 'fill-extrusion', source: 'omt', 'source-layer': 'building', minzoom: 14,
+  // the raised ground is drawn only from zoom 3.6 (let go below 3.2): zoomed out it cannot be seen, and every frame of the globe
+  // would pay for it (lag test, 7 Dec: fly-outs in 3D stuttered with 280 ms frames)
+  const TERRAIN_ON_Z = 3.6, TERRAIN_OFF_Z = 3.2;
+  const BLD3D = {id: 'b-bld3d', type: 'fill-extrusion', source: 'omt', 'source-layer': 'building', minzoom: 14.5, // standing buildings cost the most to draw: from street level only
     paint: {'fill-extrusion-color': '#e4e0d8', 'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 6], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
-      'fill-extrusion-opacity': Z(14, 0, 15, 0.9)}};
+      'fill-extrusion-opacity': Z(14.5, 0, 15.3, 0.9)}};
   const SKY_FLAT = {'atmosphere-blend': 0};
   const SKY_3D = {'sky-color': '#8fcbef', 'horizon-color': '#e2f1fb', 'fog-color': '#f2f7fa', 'sky-horizon-blend': 0.55, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.85,
     'atmosphere-blend': Z(0, 0.85, 3, 0.6, 6, 0.25, 9, 0)};
@@ -319,7 +322,7 @@
        transformCameraUpdate, so flights, the wheel and the slider all tilt alike; amp eases the tilt in and out when 3D is
        switched. A tilt the user drags (right-drag, Ctrl-drag, two fingers) becomes the new tilt. Off, the map always stays flat. ----- */
     let on3d = (() => { try { return localStorage.getItem(K3D) === '1'; } catch (e) { return false; } })();
-    let tilt = 52, amp = on3d ? 1 : 0, userTilt = false;
+    let tilt = 48, amp = on3d ? 1 : 0, userTilt = false; // a steeper tilt loads many more tiles towards the horizon
     const TILT_MAX = 68, ramp = (z) => clamp((z - 3) / 3, 0, 1);
     const tiltAt = (z) => tilt * amp * ramp(z);
 
@@ -449,16 +452,24 @@
       if (on) { map.dragRotate.enable(); map.touchZoomRotate.enableRotation(); map.keyboard.enableRotation(); }
       else { map.dragRotate.disable(); map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation(); }
     };
+    let terrainNow = false;
+    function syncTerrain3d() { // raised ground only where it shows (see TERRAIN_ON_Z); the elevation tiles load only while it is on
+      if (!styleReady) return;
+      const z = map.getZoom(), want = on3d && (terrainNow ? z >= TERRAIN_OFF_Z : z >= TERRAIN_ON_Z);
+      if (want === terrainNow) return; terrainNow = want;
+      map.setTerrain(want ? TERRAIN_3D : null);
+    }
+    map.on('zoom', syncTerrain3d);
     function add3d() {
       if (!styleReady) return;
       if (!map.getSource('dem3d')) map.addSource('dem3d', dem3dSource());
-      map.setTerrain(TERRAIN_3D);
+      syncTerrain3d();
       if (!map.getLayer('b-bld3d')) map.addLayer(BLD3D, 'o-dname'); // under every name
       map.setSky(SKY_3D);
     }
     function drop3d() {
       if (!styleReady) return;
-      map.setTerrain(null); if (map.getLayer('b-bld3d')) map.removeLayer('b-bld3d'); if (map.getSource('dem3d')) map.removeSource('dem3d');
+      terrainNow = false; map.setTerrain(null); if (map.getLayer('b-bld3d')) map.removeLayer('b-bld3d'); if (map.getSource('dem3d')) map.removeSource('dem3d');
       map.setSky(SKY_FLAT);
     }
     let ampRaf = 0;
