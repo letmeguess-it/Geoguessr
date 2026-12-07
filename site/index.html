@@ -789,20 +789,20 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
   </div>
 </div>
 <div class="tip" id="tip" hidden></div>
-<script src="d3.min.js?v=2026-11-24a"></script>
-<script src="render.js?v=2026-11-30a"></script>
-<script src="flags.js?v=2026-11-24a"></script>
-<script src="data.js?v=2026-11-30b"></script>
-<script src="welcome.js?v=2026-12-03a"></script>
-<script src="capitals.js?v=2026-12-02a"></script>
-<script src="region_capitals.js?v=2026-12-02a"></script>
-<script src="geo_lite.js?v=2026-11-24a"></script>
-<script src="world.js?v=2026-11-24a"></script>
-<script src="clues.js?v=2026-11-24a"></script>
-<script src="clues_world.js?v=2026-11-24a"></script>
-<script src="search.js?v=2026-11-24a"></script>
-<script src="globe.js?v=2026-11-24a"></script>
-<!-- MapLibre 6 is an ES module: the module and every script after it run in order once the page is parsed (defer) -->
+<script defer src="d3.min.js?v=2026-11-24a"></script>
+<script defer src="render.js?v=2026-11-30a"></script>
+<script defer src="flags.js?v=2026-11-24a"></script>
+<script defer src="data.js?v=2026-11-30b"></script>
+<script defer src="welcome.js?v=2026-12-03a"></script>
+<script defer src="capitals.js?v=2026-12-02a"></script>
+<script defer src="region_capitals.js?v=2026-12-02a"></script>
+<script defer src="geo_lite.js?v=2026-11-24a"></script>
+<script defer src="world.js?v=2026-11-24a"></script>
+<script defer src="clues.js?v=2026-11-24a"></script>
+<script defer src="clues_world.js?v=2026-11-24a"></script>
+<script defer src="search.js?v=2026-11-24a"></script>
+<script defer src="globe.js?v=2026-11-24a"></script>
+<!-- Every script is deferred (MapLibre 6 is an ES module, deferred too): all download at once, then run in this order once the page is parsed. Plain blocking scripts were fetched one after another, one round trip each. -->
 <script type="module" src="maplibre-boot.js?v=6.21.0"></script>
 <script defer src="landcover.js?v=2026-12-03a"></script>
 <script defer src="map.js?v=2026-12-07g"></script>
