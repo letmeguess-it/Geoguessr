@@ -748,6 +748,11 @@
       syncMinZoom(); paint(); buildPlaces();
       if (on3d) add3d();
       window.__globeReady = true;
+      // once the globe has settled, fetch every country's region lines and names in the background (1.8 MB, decoded in
+      // small slices), so a click on a country draws its borders at once instead of waiting 1-4 s for them.
+      // Skipped when the browser asks to save data or the connection is slow: then they still load on the first click.
+      const cn = navigator.connection, slow = cn && (cn.saveData || /(^|-)2g$|^3g$/.test(cn.effectiveType || ''));
+      if (!slow) setTimeout(() => { const later = window.requestIdleCallback || ((f) => setTimeout(f, 30)); later(() => { if (!dead) X.openCountryData(); }, {timeout: 3000}); }, 2500); // not 'idle': a turning globe or slow tiles may never be idle
     };
     map.once('style.load', onLoad); // not 'load': that waits for the tiles, which may be slow or offline
     const onPhone = () => { // the window crossed the phone breakpoint: every name takes the other size and zoom range
