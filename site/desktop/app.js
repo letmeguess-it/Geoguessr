@@ -1991,6 +1991,9 @@ function showActiveTab() { // keep the current view's tab in sight in the slidin
 buildChrome();
 placeChrome();
 if (PHONE.addEventListener) PHONE.addEventListener('change', placeChrome);
+// mobile/keycard.js (mobile layout): the Key Card sheet changed height, or was swiped to the next / previous country
+document.addEventListener('geo-card-snap', () => { if (VIEW && VIEW.update) VIEW.update(); });
+document.addEventListener('geo-card-step', (e) => { if (!S.sel || S.cmp) return; const i = C.indexOf(BY.get(S.sel)); select(C[(i + (e.detail > 0 ? 1 : -1) + C.length) % C.length].n); });
 mountSearch();
 setTimeout(() => { // the route schematics (Key Card, Routes tab) are not needed for the first picture
   const el = document.createElement('script'); el.src = 'shared/data/routes.js?v=2026-11-24a'; el.onload = () => { if (S.sel) renderCard(); }; document.head.appendChild(el);
