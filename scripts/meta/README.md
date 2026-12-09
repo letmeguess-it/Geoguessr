@@ -1,6 +1,6 @@
-# Clue data (`site/data.js`)
+# Clue data (`site/shared/data/data.js`)
 
-`build_data.py` builds `site/data.js` from the sheet tables in `data/csv/`:
+`build_data.py` builds `site/shared/data/data.js` from the sheet tables in `data/csv/`:
 - **All Countries:** domain, driving side, calling code and plate text;
 - **2D Visual Clues:** the drawing specs for poles, bollards, road lines and plates, plus their captions;
 - **Language Clues:** language, sample words and look-alike note;
@@ -17,7 +17,7 @@
 `top50_2026_11.py` (release 2026-11-24) and `all_gaps_2026_11.py` (release 2026-11-30) fill the remaining pole and bollard gaps; their headers list the sources.
 
 ```
-python3 -I scripts/meta/build_data.py         # rebuild site/data.js from the tables (snapshot from meta_extra.json, now 2026-11-30)
+python3 -I scripts/meta/build_data.py         # rebuild site/shared/data/data.js from the tables (snapshot from meta_extra.json, now 2026-11-30)
 ```
 
 The tables in `data/csv/` already hold every release, so the scripts below are only for re-applying one. They write over cells, so the order matters: a later script corrects an earlier one. **Re-applying one means running it and every script after it, in this order**, then `build_data.py`. Running `americas_2026_11.py` alone puts back 9 older pole and bollard drawings (Argentina, Canada, Chile, Curaçao, Ecuador, Guatemala and others) that `geocoach_2026_11.py` replaced.
@@ -31,4 +31,4 @@ python3 -I scripts/meta/all_gaps_2026_11.py
 python3 -I scripts/meta/build_data.py
 ```
 
-Check: after the full chain, `git diff data/csv site/data.js` is empty.
+Check: after the full chain, `git diff data/csv site/shared/data/data.js` is empty.

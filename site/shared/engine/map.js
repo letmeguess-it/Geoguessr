@@ -532,10 +532,10 @@
     }
     let dIndexP = null; const dFiles = new Map();
     function loadDistricts(cc) {
-      dIndexP = dIndexP || loadJS('districts/index.js?v=' + (window.REGIONS_BUILD || '')).catch(() => null);
+      dIndexP = dIndexP || loadJS('shared/geo/districts/index.js?v=' + (window.REGIONS_BUILD || '')).catch(() => null);
       return dIndexP.then(() => {
         const I = window.DISTRICT_INDEX; if (!I || I.build !== window.REGIONS_BUILD || !I.n[cc]) return null;
-        if (!dFiles.has(cc)) dFiles.set(cc, loadJS(`districts/${cc}.js?v=${I.build}`).then(() => { const D = (window.DISTRICTS || {})[cc]; return D && D.build === window.REGIONS_BUILD ? D : null; }).catch(() => null));
+        if (!dFiles.has(cc)) dFiles.set(cc, loadJS(`shared/geo/districts/${cc}.js?v=${I.build}`).then(() => { const D = (window.DISTRICTS || {})[cc]; return D && D.build === window.REGIONS_BUILD ? D : null; }).catch(() => null));
         return dFiles.get(cc);
       });
     }

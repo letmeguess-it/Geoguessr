@@ -1,4 +1,4 @@
-# Schematic route data for the African Key Cards (version 1, 2026-11-24). Rebuild site/routes.js with build_routes.py.
+# Schematic route data for the African Key Cards (version 1, 2026-11-24). Rebuild site/shared/data/routes.js with build_routes.py.
 # Same format as route_spec_americas.py. Town coordinates are GeoNames positions (via all-the-cities); small places set by hand
 # (marked # hand). A town name used in two countries carries the country code: 'Saint-Louis SN', 'Saint-Louis RE'.
 # Route lists: Wikipedia and OpenStreetMap wiki road lists (Nigeria A1-A4, Ghana N-roads, Senegal N1-N7, Botswana A-roads,

@@ -1,7 +1,7 @@
 // Districts, step 3: writes the two sheet tables the dashboard's district files are built from.
 //   data/csv/Districts.csv         one row per district (piece) with its country, state (region number and name), label spot and area
 //   data/csv/District Borders.csv  District Key -> its border, simplified with shared borders kept identical (no gaps or overlaps)
-// Border format: lon/lat at 1e-5 degrees, zig-zag deltas, 5 bits a character (+63), the same scheme as the arcs in site/geo.js;
+// Border format: lon/lat at 1e-5 degrees, zig-zag deltas, 5 bits a character (+63), the same scheme as the arcs in site/shared/geo/geo.js;
 // rings of one polygon are separated by a space (outer ring first), polygons by ';'.
 // Simplification: topojson-simplify, triangles under CUT steradians dropped (default 1e-9, about 0.04 km2).
 // Run from scripts/borders after step 2: node districts_3_sheet.mjs [CUT]      (--stats: print sizes for several CUT values, write nothing)
@@ -16,7 +16,7 @@ const WORK = path.join(process.env.BORDERS_WORK || path.join(HERE, 'work'), 'dis
 const stats = process.argv.includes('--stats');
 const CUT = +(process.argv.find((a) => /^[0-9.e-]+$/i.test(a)) || 1e-9);
 const vm = await import('node:vm'), ctx = {}; ctx.window = ctx; vm.createContext(ctx);
-for (const f of ['data.js', 'regions.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'site', f), 'utf8'), ctx);
+for (const f of ['shared/data/data.js', 'shared/geo/regions.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'site', f), 'utf8'), ctx);
 const NAME = {}; ctx.GEO_DATA.countries.forEach((c) => { NAME[c.code || c.dom.slice(1).toUpperCase()] = c.n; });
 const RG = ctx.REGIONS;
 

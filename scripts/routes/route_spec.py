@@ -1,4 +1,4 @@
-# Schematic route data for the European Key Cards (version 1, 2026-11-18). Rebuild site/routes.js with build_routes.py.
+# Schematic route data for the European Key Cards (version 1, 2026-11-18). Rebuild site/shared/data/routes.js with build_routes.py.
 # Each route: (label, group, [(lat, lon), ...]) through real towns, simplified.
 # Groups: rad = radial from main hub, rad2 = radial from second hub, odd = odd number (N-S),
 #         even = even number (E-W), oth = other main route.

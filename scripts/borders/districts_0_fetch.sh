@@ -19,7 +19,7 @@ echo "district files: $(ls "$OUT" | wc -l)"
 # Calling codes (step 3b): libphonenumber's geocoding data (Apache 2.0), dialling prefix -> place name, one file per country code
 PH="$(dirname "$OUT")/phone"; mkdir -p "$PH"; LPN=https://raw.githubusercontent.com/google/libphonenumber/master/resources
 [ -s "$PH/PhoneNumberMetadata.xml" ] || curl -sSL -o "$PH/PhoneNumberMetadata.xml" "$LPN/PhoneNumberMetadata.xml"
-for c in $(python3 -c "import json,re;d=open('$HERE/../../site/data.js').read();D=json.loads(d[d.index('=')+1:].rstrip().rstrip(';'));print(' '.join(sorted({re.sub(r'\\D','',x['call'].split()[0]) for x in D['countries'] if x.get('call')})))"); do
+for c in $(python3 -c "import json,re;d=open('$HERE/../../site/shared/data/data.js').read();D=json.loads(d[d.index('=')+1:].rstrip().rstrip(';'));print(' '.join(sorted({re.sub(r'\\D','',x['call'].split()[0]) for x in D['countries'] if x.get('call')})))"); do
   [ -s "$PH/en_$c.txt" ] || curl -sSLf -o "$PH/en_$c.txt" "$LPN/geocoding/en/$c.txt" || rm -f "$PH/en_$c.txt"   # closed numbering plans have none
 done
 echo "calling-code files: $(ls "$PH" | wc -l)"

@@ -5,8 +5,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://tiles.openfreemap.org https://photon.komoot.io https://s3.amazonaws.com data: blob:; worker-src 'self' blob:; child-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>World Meta Explorer</title>
-<link rel="stylesheet" href="maplibre-gl.css?v=6.21.0">
-<link rel="modulepreload" href="maplibre-gl.mjs?v=6.21.0"><!-- MapLibre starts downloading at once, not after maplibre-boot.js -->
+<link rel="stylesheet" href="shared/vendor/maplibre-gl.css?v=6.21.0">
+<link rel="modulepreload" href="shared/vendor/maplibre-gl.mjs?v=6.21.0"><!-- MapLibre starts downloading at once, not after maplibre-boot.js -->
 <style>
 :root{
   color-scheme: light;
@@ -789,24 +789,24 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
   </div>
 </div>
 <div class="tip" id="tip" hidden></div>
-<script defer src="d3.min.js?v=2026-11-24a"></script>
-<script defer src="render.js?v=2026-11-30a"></script>
-<script defer src="flags.js?v=2026-11-24a"></script>
-<script defer src="data.js?v=2026-11-30b"></script>
-<script defer src="welcome.js?v=2026-12-03a"></script>
-<script defer src="capitals.js?v=2026-12-02a"></script>
-<script defer src="region_capitals.js?v=2026-12-02a"></script>
-<script defer src="geo_lite.js?v=2026-11-24a"></script>
-<script defer src="world.js?v=2026-11-24a"></script>
-<script defer src="clues.js?v=2026-11-24a"></script>
-<script defer src="clues_world.js?v=2026-11-24a"></script>
-<script defer src="search.js?v=2026-11-24a"></script>
-<script defer src="globe.js?v=2026-11-24a"></script>
+<script defer src="shared/vendor/d3.min.js?v=2026-11-24a"></script>
+<script defer src="shared/engine/render.js?v=2026-11-30a"></script>
+<script defer src="shared/data/flags.js?v=2026-11-24a"></script>
+<script defer src="shared/data/data.js?v=2026-11-30b"></script>
+<script defer src="desktop/welcome.js?v=2026-12-03a"></script>
+<script defer src="shared/data/capitals.js?v=2026-12-02a"></script>
+<script defer src="shared/data/region_capitals.js?v=2026-12-02a"></script>
+<script defer src="shared/geo/geo_lite.js?v=2026-11-24a"></script>
+<script defer src="shared/geo/world.js?v=2026-11-24a"></script>
+<script defer src="shared/data/clues.js?v=2026-11-24a"></script>
+<script defer src="shared/geo/clues_world.js?v=2026-11-24a"></script>
+<script defer src="shared/engine/search.js?v=2026-11-24a"></script>
+<script defer src="shared/engine/globe.js?v=2026-11-24a"></script>
 <!-- Every script is deferred (MapLibre 6 is an ES module, deferred too): all download at once, then run in this order once the page is parsed. Plain blocking scripts were fetched one after another, one round trip each. -->
-<script type="module" src="maplibre-boot.js?v=6.21.0"></script>
-<script defer src="landcover.js?v=2026-12-03a"></script>
-<script defer src="map.js?v=2026-12-07i"></script>
-<script defer src="refs.js?v=2026-11-30a"></script>
-<script defer src="app.js?v=2026-12-07b"></script>
+<script type="module" src="shared/vendor/maplibre-boot.js?v=6.21.0"></script>
+<script defer src="shared/data/landcover.js?v=2026-12-03a"></script>
+<script defer src="shared/engine/map.js?v=2026-12-07i"></script>
+<script defer src="shared/data/refs.js?v=2026-11-30a"></script>
+<script defer src="desktop/app.js?v=2026-12-07b"></script>
 </body>
 </html>

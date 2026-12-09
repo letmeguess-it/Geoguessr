@@ -4,7 +4,7 @@
 #   Code Matched To    the place in the source the code was taken from, to check by hand
 # Source: libphonenumber's geocoding data (Apache 2.0), dialling prefix -> place name, fetched by districts_0_fetch.sh into
 # work/districts/phone. A district takes the code of the place matching its own name, else of its largest town that matches (towns from
-# site/places.js inside the district's outline). Only places in the same state count when the source names a state. Spelling variants
+# site/shared/geo/places.js inside the district's outline). Only places in the same state count when the source names a state. Spelling variants
 # (Tiruchchirappalli / Tiruchirappalli) match when they are 88% alike. A district still without a code takes the code of the nearest town
 # that has one (by name), in the same state and at most 50 km from the district's label spot: area codes cover areas around their towns.
 # Those rows say "nearest: <place>" in Code Matched To. Countries with closed numbering plans have no area codes: blank.
@@ -102,9 +102,9 @@ def find(cc, names, reg):
 def js_value(path, prefix):
     s = open(path, encoding='utf-8').read(); i = s.index(prefix) + len(prefix); j = s.find('\n', i); j = len(s) if j < 0 else j
     return json.loads(s[i:j].rstrip().rstrip(';'))
-REG = js_value(os.path.join(ROOT, 'site', 'regions.js'), 'window.REGIONS=')
-T = js_value(os.path.join(ROOT, 'site', 'places.js'), 'window.TOWNS=')
-D = js_value(os.path.join(ROOT, 'site', 'data.js'), 'window.GEO_DATA=')
+REG = js_value(os.path.join(ROOT, 'site', 'shared', 'geo', 'regions.js'), 'window.REGIONS=')
+T = js_value(os.path.join(ROOT, 'site', 'shared', 'geo', 'places.js'), 'window.TOWNS=')
+D = js_value(os.path.join(ROOT, 'site', 'shared', 'data', 'data.js'), 'window.GEO_DATA=')
 CALL = {(c.get('code') or c['dom'][1:].upper()): re.sub(r'\D', '', c['call'].split()[0]) for c in D['countries'] if c.get('call')}
 towns_by_cc = collections.defaultdict(list)
 for j, n in enumerate(T['n']): towns_by_cc[T['cc'][T['c'][j]]].append(j)

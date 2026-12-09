@@ -3,10 +3,10 @@
 import json, re, unicodedata, sys
 from shapely.geometry import shape, Point
 from shapely import make_valid
-from common import OUT as B, SITE, read_js
+from common import OUT as B, GEO, read_js
 REG = json.load(open(B + 'REGIONS.json'))
 TR = json.load(open(B + 'town_r.json'))
-T = read_js(SITE + 'places.js')
+T = read_js(GEO + 'places.js')
 units = json.load(open(B + 'units.geojson'))['features']
 geo = {f['properties']['r']: make_valid(shape(f['geometry'])) for f in units if f['properties']['r'] >= 0}
 def soft(s):

@@ -29,10 +29,19 @@ cd site && python3 -m http.server 8000
 ```
 Opened straight from disk (`site/index.html`), the page uses the simpler drawn globe: MapLibre 6 is an ES module, which browsers only load from a server.
 
+## Folders
+- `site/index.html`: the page (layout, styles, script order).
+- `site/desktop/`: the screens and controls (`app.js`, `welcome.js`). A phone and tablet layout will sit beside it.
+- `site/shared/data/`: country data, clues, photo links, routes, flags, land colours. Built from `data/csv/` and `scripts/`; do not edit by hand.
+- `site/shared/geo/`: borders, regions, towns and districts. One release set: rebuilt and published together (see `scripts/borders/README.md`).
+- `site/shared/engine/`: map, canvas globe, search and clue drawings, used by every layout.
+- `site/shared/vendor/`: third-party libraries (MapLibre, d3) with their licences.
+- `data/csv/`: source tables. `scripts/`: the generators that turn them into `site/shared/`.
+
 ## More
 - [Project notes](docs/notes.md): feature details, what's new, repository layout, known gaps and ideas.
-- Real-photo links: `site/refs.js`; how they were gathered: [scripts/refs/README.md](scripts/refs/README.md).
-- Land colours of the zoomed-out globe: `site/landcover.js`, built by [scripts/landcover/build_landcover.py](scripts/landcover/build_landcover.py).
+- Real-photo links: `site/shared/data/refs.js`; how they were gathered: [scripts/refs/README.md](scripts/refs/README.md).
+- Land colours of the zoomed-out globe: `site/shared/data/landcover.js`, built by [scripts/landcover/build_landcover.py](scripts/landcover/build_landcover.py).
 - Publishing: `.github/workflows/pages.yml` builds `main`'s `site/` at the root and `new-version-dashboard`'s `site/` under `/new/`.
 
 ## Credits and licences

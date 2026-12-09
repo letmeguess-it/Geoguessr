@@ -1,6 +1,6 @@
 # Route numbering schematics
 
-Builds `site/routes.js`, the data behind the **Routes** tab of the Key Card. For each covered country it holds a simplified map: the country outline, the main numbered routes drawn as straight lines through the real towns they pass, a legend and a one-paragraph rule. Places with no useful numbering get a text note instead (9 in Europe, such as Monaco and Malta; 22 in Asia and Oceania, such as Singapore, Indonesia and the Pacific territories).
+Builds `site/shared/data/routes.js`, the data behind the **Routes** tab of the Key Card. For each covered country it holds a simplified map: the country outline, the main numbered routes drawn as straight lines through the real towns they pass, a legend and a one-paragraph rule. Places with no useful numbering get a text note instead (9 in Europe, such as Monaco and Malta; 22 in Asia and Oceania, such as Singapore, Indonesia and the Pacific territories).
 
 | File | What it does |
 |---|---|
@@ -8,8 +8,8 @@ Builds `site/routes.js`, the data behind the **Routes** tab of the Key Card. For
 | `route_spec_asia.py` | Asia and Oceania, same format. Each entry also has `n`, the footnote under the drawing (the Asian Highway note, or none); text notes are `(text, footnote)` pairs. European entries have no `n`, so the page shows the E-road note |
 | `route_spec_americas.py` | North and South America, same format (15 drawn, 12 text notes). Footnotes: the Pan-American Highway, or the Central American CA numbers. Town positions are GeoNames coordinates; a name used in two countries carries the country code ('Cartago CR'), which the drawing drops from hub labels |
 | `route_spec_africa.py` | Africa, same format (10 drawn, 8 text notes). Footnote: the Trans-African Highway note (none for Réunion and the islands). Hand-placed towns are marked in the town list |
-| `build_routes.py` | Clips and simplifies the outline, projects everything to a 340 px wide drawing, places the route labels so they do not overlap, and writes `site/routes.js` |
-| `routes_view.js` | The SVG drawing function. The same code is in `site/app.js` (`routeSvg`); keep the two in step |
+| `build_routes.py` | Clips and simplifies the outline, projects everything to a 340 px wide drawing, places the route labels so they do not overlap, and writes `site/shared/data/routes.js` |
+| `routes_view.js` | The SVG drawing function. The same code is in `site/desktop/app.js` (`routeSvg`); keep the two in step |
 | `preview.js` | Writes every drawing to `preview/<CODE>.svg` so you can check them by eye |
 
 ## Rebuild

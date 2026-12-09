@@ -1,8 +1,8 @@
 // Districts, step 4: builds the page's district files from the two sheet tables (data/csv/Districts.csv, District Borders.csv).
-//   site/districts/<CC>.js    one file per country: its districts' names, state (region number), label spot, calling code and borders as a topology
+//   site/shared/geo/districts/<CC>.js    one file per country: its districts' names, state (region number), label spot, calling code and borders as a topology
 //                             (shared borders stored once). Fetched by map.js the first time a state of that country is selected.
-//   site/districts/index.js   which countries have districts and how many, read before any country file (avoids requests for none).
-// Each file carries the build stamp of site/regions.js (region numbers point into it); map.js ignores a file whose stamp differs.
+//   site/shared/geo/districts/index.js   which countries have districts and how many, read before any country file (avoids requests for none).
+// Each file carries the build stamp of site/shared/geo/regions.js (region numbers point into it); map.js ignores a file whose stamp differs.
 // Run from scripts/borders after step 3: node districts_4_site.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,9 +10,9 @@ import vm from 'node:vm';
 import {fileURLToPath} from 'node:url';
 import {topology} from 'topojson-server';
 
-const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, '..', '..'), OUT = path.join(ROOT, 'site', 'districts');
+const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, '..', '..'), OUT = path.join(ROOT, 'site', 'shared', 'geo', 'districts');
 const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(path.join(ROOT, 'site', 'regions.js'), 'utf8'), ctx);
+vm.runInContext(fs.readFileSync(path.join(ROOT, 'site', 'shared', 'geo', 'regions.js'), 'utf8'), ctx);
 const BUILD = ctx.REGIONS_BUILD;
 const STEP = 1e-4; // grid of the stored points, degrees (about 11 m)
 

@@ -5,10 +5,10 @@ This project combines our own work with open data and libraries. Each keeps its 
 ## Our own work
 | What | Files | Licence |
 |---|---|---|
-| Source code | `site/index.html`, `site/app.js`, `site/search.js`, `site/render.js`, `site/globe.js`, `site/map.js` (the MapLibre globe, its map style and colours), `site/maplibre-boot.js` | MIT, see `LICENSE` |
+| Source code | `site/index.html`, `site/desktop/app.js`, `site/shared/engine/search.js`, `site/shared/engine/render.js`, `site/shared/engine/globe.js`, `site/shared/engine/map.js` (the MapLibre globe, its map style and colours), `site/shared/vendor/maplibre-boot.js` | MIT, see `LICENSE` |
 | Route numbering, border and land-colour build scripts | `scripts/routes/*`, `scripts/borders/*`, `scripts/landcover/*` | MIT, see `LICENSE` |
-| Land-colour tiles (derived data) | `site/landcover.js` | Made from the Köppen-Geiger map listed below; credit it when reusing |
-| Clue content: country rows, sign and road-line specs, bollard and pole specs, language notes, hand-written search clues, route numbering rules and schematics | `site/data.js`, `site/clues.js`, `site/clues_world.js`, `site/routes.js`, `data/csv/*.csv` | CC BY 4.0, see `LICENSE-DATA` |
+| Land-colour tiles (derived data) | `site/shared/data/landcover.js` | Made from the Köppen-Geiger map listed below; credit it when reusing |
+| Clue content: country rows, sign and road-line specs, bollard and pole specs, language notes, hand-written search clues, route numbering rules and schematics | `site/shared/data/data.js`, `site/shared/data/clues.js`, `site/shared/geo/clues_world.js`, `site/shared/data/routes.js`, `data/csv/*.csv` | CC BY 4.0, see `LICENSE-DATA` |
 
 ## Third-party data
 | What | Source | Licence | Notes |
@@ -22,12 +22,12 @@ This project combines our own work with open data and libraries. Each keeps its 
 | World base layer (countries without coverage) | [Natural Earth](https://www.naturalearthdata.com/) 10m admin-0 | Public domain | |
 | Towns (name, position, population) | [GeoNames](https://www.geonames.org/) via the npm package `all-the-cities` | CC BY 4.0 | **Credit required.** Data from GeoNames, https://www.geonames.org, licensed under CC BY 4.0. |
 | `all-the-cities` package (build step only) | npm | MIT | |
-| Green and cream land colours on the zoomed-out globe (`site/landcover.js`) | Köppen-Geiger climate map, Rubel et al. 2016 (doi:10.1127/metz/2016/0816), as packaged in [kgcpy](https://pypi.org/project/kgcpy/) | kgcpy: BSD-3-Clause; map freely provided by the authors at koeppen-geiger.vu-wien.ac.at | **Credit given** in the map corner and About. Recoloured to the Google Maps palette by `scripts/landcover/build_landcover.py`. |
+| Green and cream land colours on the zoomed-out globe (`site/shared/data/landcover.js`) | Köppen-Geiger climate map, Rubel et al. 2016 (doi:10.1127/metz/2016/0816), as packaged in [kgcpy](https://pypi.org/project/kgcpy/) | kgcpy: BSD-3-Clause; map freely provided by the authors at koeppen-geiger.vu-wien.ac.at | **Credit given** in the map corner and About. Recoloured to the Google Maps palette by `scripts/landcover/build_landcover.py`. |
 | Place search for names not on our town list (the search line's "Map" results) | [Photon](https://photon.komoot.io) by komoot, OpenStreetMap data | Free public service (fair use); data ODbL | **Credit given** in About. Asked only after a pause in typing, at most once per search. |
 | Street map under the globe (roads, water, land cover, place names) | [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, served as vector tiles by [OpenFreeMap](https://openfreemap.org) in the [OpenMapTiles](https://openmaptiles.org) schema | ODbL (data), free tile service | **Credit required.** Shown in the map's corner and in About. Loaded from the internet at view time; nothing is stored in this repository. |
 
 ### Licence of the files made from these outlines
-`site/geo.js`, `site/geo_lite.js`, `site/regions.js`, `site/districts/*.js`, `data/csv/Districts.csv` and `data/csv/District Borders.csv` are made from the outlines above and are **not** covered by our CC BY 4.0 (`LICENSE-DATA`). Each country's part keeps its source's licence, listed in `data/csv/Boundary Licences.csv`: where the source is ODbL 1.0, that part is offered under ODbL 1.0 (Contains information from geoBoundaries, which is made available under the ODbL); where it is CC BY-SA, under the same CC BY-SA version; otherwise under the source's terms, with its credit.
+`site/shared/geo/geo.js`, `site/shared/geo/geo_lite.js`, `site/shared/geo/regions.js`, `site/shared/geo/districts/*.js`, `data/csv/Districts.csv` and `data/csv/District Borders.csv` are made from the outlines above and are **not** covered by our CC BY 4.0 (`LICENSE-DATA`). Each country's part keeps its source's licence, listed in `data/csv/Boundary Licences.csv`: where the source is ODbL 1.0, that part is offered under ODbL 1.0 (Contains information from geoBoundaries, which is made available under the ODbL); where it is CC BY-SA, under the same CC BY-SA version; otherwise under the source's terms, with its credit.
 
 ## Third-party libraries
 | Library (files in `site/`) | Licence |
