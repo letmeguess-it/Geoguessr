@@ -16,19 +16,9 @@ html[data-ui="mobile"] .kc-grab:focus-visible{outline:2px solid var(--focus);out
 html[data-ui="mobile"] .card .kc-h{padding-top:2px}
 @media (prefers-reduced-motion: reduce){html[data-ui="mobile"] .card{transition:none}}
 
-/* Phones turned sideways get the desktop layout, but the screen is short: the side panel (search, filter, views) is tucked
-   away and opens from the ☰ button over the map, so the map and the Key Card get the width. See mobile/sidebar.js. */
-.side-tg{display:none}
-@media (max-height: 500px){
-  html[data-ui="desktop"][data-touch] .side{position:absolute;top:8px;left:8px;bottom:8px;border-radius:18px;transform:translateX(calc(-100% - 24px));visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s;overflow-y:auto;box-shadow:var(--shadow);animation:none}
-  html[data-ui="desktop"][data-touch].side-open .side{transform:none;visibility:visible;transition:transform .22s ease}
-  html[data-ui="desktop"][data-touch] .side-tg{display:flex;align-items:center;justify-content:center;position:absolute;top:10px;left:10px;z-index:45;width:42px;height:42px;padding:0;border:1px solid var(--line-2);border-radius:12px;background:var(--pop);color:inherit;box-shadow:var(--shadow);cursor:pointer}
-  html[data-ui="desktop"][data-touch] .side-tg svg{width:20px;height:20px}
-  html[data-ui="desktop"][data-touch] #view:not(.fill){padding-top:58px} /* Study, Table…: start below the ☰ button */
-  html[data-ui="desktop"][data-touch] .side-tg:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-}
-@media (max-height: 500px) and (prefers-reduced-motion: reduce){html[data-ui="desktop"][data-touch] .side{transition:none}}
 /* the map's zoom buttons and hints ride just above the Key Card sheet (keycard.js sets --sheet-h); hidden at full height */
 html[data-ui="mobile"] .gctl{bottom:max(44px, calc(var(--sheet-h, 0px) + 12px));transition:bottom .24s cubic-bezier(.2,.8,.2,1)}
 html[data-ui="mobile"] .gmsg{bottom:max(88px, calc(var(--sheet-h, 0px) + 60px))}
 html[data-ui="mobile"].sheet-full .gctl,html[data-ui="mobile"].sheet-full .gmsg{visibility:hidden}
+/* the coloured icon tiles of the views (index.html), a little smaller in the mobile tab row */
+html[data-ui="mobile"] .tab svg{width:22px;height:22px;padding:3px;border-radius:7px}

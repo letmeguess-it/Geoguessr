@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://tiles.openfreemap.org https://photon.komoot.io https://s3.amazonaws.com data: blob:; worker-src 'self' blob:; child-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="shared/engine/layout.js?v=2026-12-09c"></script><!-- picks desktop or mobile before the first paint -->
-<link rel="stylesheet" href="mobile/mobile.css?v=2026-12-09c"><!-- mobile layout only (rules scoped to data-ui="mobile") -->
+<link rel="stylesheet" href="mobile/mobile.css?v=2026-12-09d"><!-- mobile layout only (rules scoped to data-ui="mobile") -->
 <title>World Meta Explorer</title>
 <link rel="stylesheet" href="shared/vendor/maplibre-gl.css?v=6.21.0">
 <link rel="modulepreload" href="shared/vendor/maplibre-gl.mjs?v=6.21.0"><!-- MapLibre starts downloading at once, not after maplibre-boot.js -->
@@ -76,6 +76,11 @@ h1{font-family:var(--serif);font-weight:400;font-size:1.35rem;margin:0;letter-sp
 .tab[aria-selected="true"]{background:var(--surface-2);color:var(--text);font-weight:600}
 .tab[aria-selected="true"]::before{content:"";position:absolute;left:-10px;top:7px;bottom:7px;width:3px;border-radius:0 3px 3px 0;background:var(--s1)}
 .tab[aria-selected="true"] svg{opacity:1;color:var(--s1)}
+/* each view has its own colour: a tinted tile behind a coloured icon (globe blue, study amber, look-alikes pink, table teal, practice red, GitHub grey) */
+.tab{--ic:#6b7280}.tab[data-v="globe"]{--ic:#2a78d6}.tab[data-v="study"]{--ic:#d4860b}.tab[data-v="look-alikes"]{--ic:#d4537e}.tab[data-v="table"]{--ic:#0f8f75}.tab[data-v="practice"]{--ic:#e0533d}
+@media (prefers-color-scheme: dark){.tab[data-v="globe"]{--ic:#5aa2ff}.tab[data-v="study"]{--ic:#f2b33d}.tab[data-v="look-alikes"]{--ic:#f07aa5}.tab[data-v="table"]{--ic:#3cc7a6}.tab[data-v="practice"]{--ic:#ff7a63}.tab{--ic:#9aa0a8}}
+.tab svg,.tab[aria-selected="true"] svg{width:26px;height:26px;padding:4px;box-sizing:border-box;border-radius:8px;opacity:1;color:var(--ic);background:color-mix(in srgb,var(--ic) 15%,transparent)}
+.tab[aria-selected="true"] svg{background:color-mix(in srgb,var(--ic) 24%,transparent)}
 .tab-link{text-decoration:none}
 .tab-link .ext{margin-left:auto;font-size:.8rem;color:var(--muted)}
 .ib{width:28px;height:28px;border:1px solid var(--line-2);background:var(--surface);border-radius:8px;cursor:pointer;display:inline-grid;place-items:center;line-height:1;padding:0;flex:none}
@@ -683,6 +688,8 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 /* mobile layout (data-ui, set by shared/engine/layout.js) */:where(html[data-ui="mobile"]) .mslide>.t3d{flex:none;width:auto;margin:0 0 0 6px;padding:5px 10px;border-radius:999px;border:1px solid var(--line-2);font-size:.8rem;gap:6px}:where(html[data-ui="mobile"]) .mslide>.t3d svg{width:16px;height:16px}:where(html[data-ui="mobile"]) .mslide>.t3d .sw{width:24px;height:14px}:where(html[data-ui="mobile"]) .mslide>.t3d .sw::after{width:10px;height:10px}:where(html[data-ui="mobile"]) .mslide>.t3d[aria-pressed="true"] .sw::after{transform:translateX(10px)}
 /* map controls: Terrain sits just above the whole-globe button, so the row stays short */
 #g-ter{position:absolute;left:0;bottom:calc(100% + 6px)}
+#g-3d{position:absolute;left:0;bottom:calc(200% + 12px)} /* 3D sits on top of Terrain */
+.t3d{display:none!important} /* the old sidebar switch: replaced by the map's 3D button (#g-3d) */
 /* mobile layout (data-ui, set by shared/engine/layout.js) */:where(html[data-ui="mobile"]) .gctl{gap:4px}:where(html[data-ui="mobile"]) .gzs input[type=range]{width:56px}
 /* Poles, Bollards, Road lines: one full-width row each; the drawing keeps its size, the name | description and detail sit beside it */
 .g3.rows{display:flex;flex-direction:column;gap:6px}
@@ -762,6 +769,32 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
   font-family:inherit;font-size:.74rem;font-weight:600;line-height:18px;text-align:right;padding:0 3px;font-variant-numeric:tabular-nums;outline:none;box-shadow:0 0 0 2px color-mix(in srgb,var(--s1) 25%,transparent)}
 @media (max-width: 430px){ :where(html[data-ui="mobile"]) .dchip{padding:4px 8px} :where(html[data-ui="mobile"]) .slab{display:none} }
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
+
+/* side panel (search, filter, views) can be folded away in the desktop layout: the « handle on its edge closes it, the ☰ button
+   over the map opens it, remembered in localStorage geo.side.v1 (desktop/sidebar.js). On a short touch screen (a phone turned
+   sideways) it starts folded and opens over the map instead. Map buttons and the title move left while it is folded. */
+.side-tg,.side-x{display:none}
+html[data-ui="desktop"] .side-x{display:flex;align-items:center;justify-content:center;position:absolute;top:16px;right:-13px;z-index:3;width:26px;height:26px;padding:0;border:1px solid var(--line-2);border-radius:50%;background:var(--pop);color:var(--text-2);box-shadow:var(--shadow);cursor:pointer}
+html[data-ui="desktop"] .side-x:hover{color:var(--text)}
+html[data-ui="desktop"] .side-x svg,html[data-ui="desktop"] .side-tg svg{width:16px;height:16px}
+html[data-ui="desktop"] .side-tg{align-items:center;justify-content:center;position:absolute;top:10px;left:10px;z-index:45;width:42px;height:42px;padding:0;border:1px solid var(--line-2);border-radius:12px;background:var(--pop);color:inherit;box-shadow:var(--shadow);cursor:pointer}
+html[data-ui="desktop"] .side-tg svg{width:20px;height:20px}
+html[data-ui="desktop"] .side-x:focus-visible,html[data-ui="desktop"] .side-tg:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+html[data-ui="desktop"].side-closed .side{display:none}
+html[data-ui="desktop"].side-closed .side-tg{display:flex}
+html[data-ui="desktop"].side-closed .immersive .gctl{left:12px}
+html[data-ui="desktop"].side-closed .immersive .stage.on-globe .ttl{left:64px}
+html[data-ui="desktop"].side-closed #view:not(.fill){padding-top:58px} /* Study, Table…: start below the ☰ button */
+@media (max-height: 500px){
+  html[data-ui="desktop"][data-touch] .side{position:absolute;top:8px;left:8px;bottom:8px;border-radius:18px;transform:translateX(calc(-100% - 24px));visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s;overflow-y:auto;box-shadow:var(--shadow);animation:none}
+  html[data-ui="desktop"][data-touch].side-open .side{transform:none;visibility:visible;transition:transform .22s ease}
+  html[data-ui="desktop"][data-touch] .side-tg{display:flex}
+  html[data-ui="desktop"][data-touch] .side-x{right:8px;top:auto;bottom:8px}
+  html[data-ui="desktop"][data-touch] #view:not(.fill){padding-top:58px}
+  html[data-ui="desktop"][data-touch] .immersive .gctl{left:12px}
+  html[data-ui="desktop"][data-touch] .immersive .stage.on-globe .ttl{left:64px}
+}
+@media (max-height: 500px) and (prefers-reduced-motion: reduce){html[data-ui="desktop"][data-touch] .side{transition:none}}
 </style>
 </head>
 <body>
@@ -812,10 +845,10 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 <!-- Every script is deferred (MapLibre 6 is an ES module, deferred too): all download at once, then run in this order once the page is parsed. Plain blocking scripts were fetched one after another, one round trip each. -->
 <script type="module" src="shared/vendor/maplibre-boot.js?v=6.21.0"></script>
 <script defer src="shared/data/landcover.js?v=2026-12-03a"></script>
-<script defer src="shared/engine/map.js?v=2026-12-09b"></script>
+<script defer src="shared/engine/map.js?v=2026-12-09c"></script>
 <script defer src="shared/data/refs.js?v=2026-11-30a"></script>
-<script defer src="desktop/app.js?v=2026-12-09f"></script>
+<script defer src="desktop/app.js?v=2026-12-09g"></script>
 <script defer src="mobile/keycard.js?v=2026-12-09b"></script>
-<script defer src="mobile/sidebar.js?v=2026-12-09a"></script>
+<script defer src="desktop/sidebar.js?v=2026-12-09a"></script>
 </body>
 </html>
