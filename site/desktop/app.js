@@ -1990,7 +1990,8 @@ function showActiveTab() { // keep the current view's tab in sight in the slidin
 /* ---------- wiring ---------- */
 buildChrome();
 placeChrome();
-if (PHONE.addEventListener) PHONE.addEventListener('change', placeChrome);
+// the layout switched (a phone or tablet turned): move the tabs, redo the glass panels and re-frame the map, as a resize does
+if (PHONE.addEventListener) PHONE.addEventListener('change', () => { placeChrome(); syncImmersive(); if (VIEW && VIEW.update) VIEW.update(); showActiveTab(); });
 mountSearch();
 setTimeout(() => { // the route schematics (Key Card, Routes tab) are not needed for the first picture
   const el = document.createElement('script'); el.src = 'shared/data/routes.js?v=2026-11-24a'; el.onload = () => { if (S.sel) renderCard(); }; document.head.appendChild(el);
