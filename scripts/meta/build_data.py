@@ -1,4 +1,4 @@
-# Builds site/data.js (window.GEO_DATA) from the sheet tables in data/csv/.
+# Builds site/shared/data/data.js (window.GEO_DATA) from the sheet tables in data/csv/.
 # Country rows: All Countries, Visual Clues, 2D Visual Clues, Language Clues, Visual Clue Sources.
 # Camera notes ("cam"), look-alike pairs ("twins") and a few hand fixes are kept in scripts/meta/meta_extra.json.
 # Run from the repository root: python3 -I scripts/meta/build_data.py [snapshot-date]
@@ -34,5 +34,5 @@ for n, a in AC.items():
     out.append(c)
 snap = sys.argv[1] if len(sys.argv) > 1 else extra['snapshot']
 D = {'countries': out, 'cam': extra['cam'], 'twins': extra['twins'], 'snapshot': snap}
-open(os.path.join(ROOT, 'site', 'data.js'), 'w').write('window.GEO_DATA=' + json.dumps(D, ensure_ascii=False, separators=(',', ':')) + ';')
+open(os.path.join(ROOT, 'site', 'shared', 'data', 'data.js'), 'w').write('window.GEO_DATA=' + json.dumps(D, ensure_ascii=False, separators=(',', ':')) + ';')
 print('countries', len(out))

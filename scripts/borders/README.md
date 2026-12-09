@@ -45,10 +45,10 @@ python3 step1_frames.py               # Natural Earth units per country
 python3 step2_regions.py              # one shape per sheet region (prints problems per country; report in work/report.json)
 python3 step3_export.py               # units.geojson, world.geojson, REGIONS.json, areas.json, town links
 python3 step3b_clean_names.py         # drops other-names that point to another region or another country's town
-node step4_topo.mjs work/units.geojson ../../site/geo.js UNIT_TOPO u 2e5 1e-8
-node step4_topo.mjs work/world.geojson ../../site/world.js WORLD_TOPO w 2e5 1e-8
+node step4_topo.mjs work/units.geojson ../../site/shared/geo/geo.js UNIT_TOPO u 2e5 1e-8
+node step4_topo.mjs work/world.geojson ../../site/shared/geo/world.js WORLD_TOPO w 2e5 1e-8
 BUILD=2026-11-24a python3 step5_write_site.py   # regions.js, places.js links, clues_world.js, build stamps, ?v= in index.html
-node make_geo_lite.cjs ../../site     # geo_lite.js (countries only, the file the globe starts from); run after step5 so it carries the stamp
+node make_geo_lite.cjs ../../site/shared/geo     # geo_lite.js (countries only, the file the globe starts from); run after step5 so it carries the stamp
 python3 check_towns.py                # optional: regions named after a town must contain that town (flags need a human look)
 ```
 
@@ -75,11 +75,11 @@ How a district is placed: it goes to the state holding most of it and is cut to 
 
 ```
 ./districts_0_fetch.sh                # geoBoundaries ADM2 (+ ADM3 for BE, DE, GR, IT) into work/districts/gb
-node districts_1_regions.cjs          # the state shapes as drawn, from site/geo.js + site/regions.js
+node districts_1_regions.cjs          # the state shapes as drawn, from site/shared/geo/geo.js + site/shared/geo/regions.js
 python3 districts_2_assign.py         # district pieces per state (work/districts/pieces/<CC>.geojson); add country codes to redo some
 node districts_3_sheet.mjs 1e-9       # the two sheet tables in data/csv/
 python3 districts_3b_codes.py         # calling codes into Districts.csv (libphonenumber geocoding, Apache 2.0)
-node districts_4_site.mjs             # site/districts/<CC>.js + index.js, from the sheet tables
+node districts_4_site.mjs             # site/shared/geo/districts/<CC>.js + index.js, from the sheet tables
 python3 districts_5_check.py          # keys, region numbers, build stamps, coverage, overlap and sizes
 python3 boundary_licences.py          # data/csv/Boundary Licences.csv: the licence of every geoBoundaries file used (states and districts)
 ```
@@ -88,9 +88,9 @@ Calling codes: libphonenumber's geocoding data maps dialling prefixes to place n
 
 Licences: geoBoundaries files carry different licences per country (CC BY, ODbL, CC BY-SA, public domain, national open licences); `boundary_licences.py` lists them from geoBoundaries' metadata. Oman is left out of the districts (`EXCLUDE` in step 3): its file is a direct permission to geoBoundaries, not an open licence. In the page files a calling code taken from the nearest town is stored with a leading ≈ and shown as approximate.
 
-Region numbers in the district files point into `regions.js`, so **the districts belong to the stamped release set**: after any rebuild of `geo.js` / `regions.js`, run the district steps again (from step 1) and publish `site/districts/` with the other stamped files. Each district file carries the `regions.js` stamp, and the page ignores a file whose stamp differs.
+Region numbers in the district files point into `regions.js`, so **the districts belong to the stamped release set**: after any rebuild of `geo.js` / `regions.js`, run the district steps again (from step 1) and publish `site/shared/geo/districts/` with the other stamped files. Each district file carries the `regions.js` stamp, and the page ignores a file whose stamp differs.
 
-Release 2026-12-03: 43,051 districts in 1,932 states of 109 countries; state coverage median 100% (101 states under 95%), overlap between districts at most 0.02%; `site/districts/` 15.1 MB, 9.5 MB gzipped, median country file 35 KB gzipped, largest Brazil 1.3 MB and Russia 1.1 MB gzipped.
+Release 2026-12-03: 43,051 districts in 1,932 states of 109 countries; state coverage median 100% (101 states under 95%), overlap between districts at most 0.02%; `site/shared/geo/districts/` 15.1 MB, 9.5 MB gzipped, median country file 35 KB gzipped, largest Brazil 1.3 MB and Russia 1.1 MB gzipped.
 
 ## Known gaps
 - No outline: Osh (city), and Tuzi and Zeta in Montenegro (no open data).

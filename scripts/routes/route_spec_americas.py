@@ -1,4 +1,4 @@
-# Schematic route data for the North and South American Key Cards (version 1, 2026-11-19). Rebuild site/routes.js with build_routes.py.
+# Schematic route data for the North and South American Key Cards (version 1, 2026-11-19). Rebuild site/shared/data/routes.js with build_routes.py.
 # Same format as route_spec.py and route_spec_asia.py. Town coordinates are GeoNames positions (via all-the-cities), a few small places by hand.
 # A town name used in two countries (or already used in Europe or Asia for another place) carries the country code: 'Cartago CR', 'London CA'.
 C = {  # town coordinates (lat, lon)

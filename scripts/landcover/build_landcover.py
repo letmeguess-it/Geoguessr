@@ -1,4 +1,4 @@
-"""Builds site/landcover.js: the land colours under the zoomed-out globe (forests green, steppe and desert sand, tundra grey-green, ice).
+"""Builds site/shared/data/landcover.js: the land colours under the zoomed-out globe (forests green, steppe and desert sand, tundra grey-green, ice).
 Web Mercator tiles z0-3 (512 px, WebP) packed as base64 in one script (window.LANDCOVER = {"z/x/y": "..."}),
 so they load from a local file as well as from GitHub Pages; map.js serves them to MapLibre through the lc:// protocol.
 
@@ -9,7 +9,7 @@ grey-green, steppe straw, desert sand, ice blue-white, high mountains grey-brown
 Ocean is transparent; the map's own water layer draws the coastline on top.
 
 Run:  pip download --no-deps kgcpy && unzip kgcpy-*.whl 'kgcpy/kmz_int_reshape.png'
-      python3 scripts/landcover/build_landcover.py kgcpy/kmz_int_reshape.png site/landcover.js
+      python3 scripts/landcover/build_landcover.py kgcpy/kmz_int_reshape.png site/shared/data/landcover.js
 """
 import base64
 import io

@@ -1,4 +1,4 @@
-# Schematic route data for the Asian and Oceanian Key Cards (version 1, 2026-11-18). Rebuild site/routes.js with build_routes.py.
+# Schematic route data for the Asian and Oceanian Key Cards (version 1, 2026-11-18). Rebuild site/shared/data/routes.js with build_routes.py.
 # Same format as route_spec.py. Each spec may also carry n = footnote shown under the drawing
 # (Europe's footnote is the E-road grid; here it is the Asian Highway note, or nothing).
 C = {  # town coordinates (lat, lon)

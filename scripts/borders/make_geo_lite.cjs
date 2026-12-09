@@ -4,7 +4,7 @@
 // - Only the points of levels 0..MAXL (the finest level is left out).
 // Arc numbers and order are unchanged, so geo.js (every point, every region) can be swapped in later without redrawing anything.
 // Each country keeps its region count in properties.n.
-// Usage: node make_geo_lite.cjs <site folder> [MAXL=3]
+// Usage: node make_geo_lite.cjs <folder holding geo.js, normally site/shared/geo> [MAXL=3]
 const fs = require('fs'), path = require('path');
 const dir = process.argv[2], MAXL = +(process.argv[3] || 3);
 global.window = {};

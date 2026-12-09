@@ -515,7 +515,7 @@ const GEO = (() => {
   const loadFull = () => {
     if (!lite || fullState) return; fullState = 1;
     const build = window.UNIT_TOPO.build, el = document.createElement('script');
-    el.src = 'geo.js?v=' + build;
+    el.src = 'shared/geo/geo.js?v=' + build;
     el.onload = () => {
       const t = window.UNIT_TOPO;
       if (!t || t.lite || t.build !== build) { fullState = 3; return; }
@@ -1300,13 +1300,13 @@ const loadStamped = (file, fresh) => addScript(file + '?v=' + BUILD).then(() => 
 const extraFresh = () => !window.WORLD_EXTRA || window.WORLD_EXTRA.build === BUILD;
 let regionsP = null, placesStarted = false;
 function loadRegionNames() {
-  return regionsP || (regionsP = loadStamped('regions.js', () => window.REGIONS_BUILD === BUILD && extraFresh())
+  return regionsP || (regionsP = loadStamped('shared/geo/regions.js', () => window.REGIONS_BUILD === BUILD && extraFresh())
     .catch(() => { console.warn('Map files are from different builds; regions and towns are switched off.'); window.REGIONS = undefined; }));
 }
 function openCountryData() { GEO.loadFull(); loadRegionNames(); } // a country was opened: its region lines and names
 function loadPlaces() {
   if (placesStarted) return; placesStarted = true;
-  Promise.all([loadRegionNames(), loadStamped('places.js', () => window.TOWNS_BUILD === BUILD).catch(() => { window.TOWNS = undefined; })]).then(() => {
+  Promise.all([loadRegionNames(), loadStamped('shared/geo/places.js', () => window.TOWNS_BUILD === BUILD).catch(() => { window.TOWNS = undefined; })]).then(() => {
     if (!window.REGIONS || !window.TOWNS) { window.REGIONS = undefined; window.TOWNS = undefined; return; }
     return CLUES.attachAsync(window.REGIONS, window.TOWNS).then(() => { if (searchReapply) searchReapply(); });
   }).catch(() => {}).then(() => GEO.loadFull());
@@ -1990,7 +1990,7 @@ placeChrome();
 if (PHONE.addEventListener) PHONE.addEventListener('change', placeChrome);
 mountSearch();
 setTimeout(() => { // the route schematics (Key Card, Routes tab) are not needed for the first picture
-  const el = document.createElement('script'); el.src = 'routes.js?v=2026-11-24a'; el.onload = () => { if (S.sel) renderCard(); }; document.head.appendChild(el);
+  const el = document.createElement('script'); el.src = 'shared/data/routes.js?v=2026-11-24a'; el.onload = () => { if (S.sel) renderCard(); }; document.head.appendChild(el);
 }, 150);
 $('#sq').addEventListener('focus', loadPlaces);
 $('#sbox').addEventListener('pointerenter', loadPlaces); // a pointer heading for the search line: start fetching its index

@@ -4,7 +4,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 WORK = os.environ.get('BORDERS_WORK', os.path.join(HERE, 'work'))          # downloads and intermediate files (not committed)
 NE = os.path.join(WORK, 'ne') + '/'                                        # Natural Earth 10m GeoJSON
 GBD = os.path.join(WORK, 'gb') + '/'                                       # geoBoundaries GeoJSON
-SITE = os.environ.get('SITE_DIR', os.path.join(HERE, '..', '..', 'site')) + '/'
+SITE = os.environ.get('SITE_DIR', os.path.join(HERE, '..', '..', 'site')) + '/'   # index.html
+GEO = SITE + 'shared/geo/'                                                 # geo.js, world.js, regions.js, places.js, clues_world.js (one release set)
+DATA = SITE + 'shared/data/'                                               # data.js
 OUT = WORK + '/'
 
 

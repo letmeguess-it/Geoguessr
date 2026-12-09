@@ -1,9 +1,9 @@
 # Step 3b: Remove other names that point somewhere else: a name that is another region's main name (in any country), or a
 # town of 20,000+ people in another country (e.g. "Dubrovnik" as an old spelling of Slovenia's Dobrovnik).
 import json, re, unicodedata, sys
-from common import OUT as B, SITE, read_js
+from common import OUT as B, GEO, read_js
 REG = json.load(open(B + 'REGIONS.json'))
-T = read_js(SITE + 'places.js')
+T = read_js(GEO + 'places.js')
 def k(s):
     s = unicodedata.normalize('NFD', str(s or '').lower()); s = ''.join(ch for ch in s if unicodedata.category(ch) != 'Mn')
     return re.sub(r'[^\w]', '', re.sub(r'\(.*?\)', ' ', s))

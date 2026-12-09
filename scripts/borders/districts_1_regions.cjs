@@ -1,4 +1,4 @@
-// Districts, step 1: the state (region) shapes exactly as the page draws them, read back from site/geo.js and site/regions.js.
+// Districts, step 1: the state (region) shapes exactly as the page draws them, read back from site/shared/geo/geo.js and site/regions.js.
 // Writes work/districts/regions.geojson: one feature per region number, properties {r, cc, n, iso}. The district build clips to these
 // shapes, so district lines always fall inside the state outline the user sees. Run from scripts/borders: node districts_1_regions.cjs
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -6,9 +6,9 @@ const SITE = process.env.SITE_DIR || path.join(__dirname, '..', '..', 'site');
 const WORK = path.join(process.env.BORDERS_WORK || path.join(__dirname, 'work'), 'districts');
 fs.mkdirSync(WORK, {recursive: true});
 const ctx = {}; ctx.window = ctx; vm.createContext(ctx);
-for (const f of ['geo.js', 'regions.js']) vm.runInContext(fs.readFileSync(path.join(SITE, f), 'utf8'), ctx, {filename: f});
+for (const f of ['geo.js', 'regions.js']) vm.runInContext(fs.readFileSync(path.join(SITE, 'shared', 'geo', f), 'utf8'), ctx, {filename: f});
 const t = ctx.UNIT_TOPO, RG = ctx.REGIONS;
-if (!t || t.lite) throw new Error('site/geo.js must be the full topology');
+if (!t || t.lite) throw new Error('site/shared/geo/geo.js must be the full topology');
 if (t.build !== ctx.REGIONS_BUILD) throw new Error(`build stamps differ: geo.js ${t.build}, regions.js ${ctx.REGIONS_BUILD}`);
 const [kx, ky] = t.transform.scale, [ox, oy] = t.transform.translate;
 const arcs = t.arcs.map(([s]) => { // same arc encoding as step4_topo.mjs: quantized deltas, zig-zag, 5 bits a character (+63)

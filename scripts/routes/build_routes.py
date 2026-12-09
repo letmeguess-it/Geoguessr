@@ -4,7 +4,7 @@
 #        + Natural Earth 10m country outlines (public domain).
 # Usage (from the repository root):
 #   python3 scripts/routes/build_routes.py path/to/ne_10m_admin_0_countries.geojson
-# Writes site/routes.js. Needs: pip install shapely
+# Writes site/shared/data/routes.js. Needs: pip install shapely
 # Output: window.ROUTES = {CODE: {v:[W,H], o:outline path, r:[[label,group,points]], l:[[label,group,x,y]],
 #          h:[[name,x,y,anchor]], z:[[digit,x,y]], g:[[group,text]], s:summary, n:footnote?}} and {CODE: {t: text, n:footnote?}} for text-only countries.
 #          n is left out for Europe (the page shows the E-road note); '' means no footnote.
@@ -108,5 +108,5 @@ for code, spec in S.items():
 for code, t in TEXT.items():
     R[code] = {'t': t[0], 'n': t[1]} if isinstance(t, tuple) else {'t': t}
 js = 'window.ROUTES=' + json.dumps(R, separators=(',', ':'), ensure_ascii=False) + ';'
-open(os.path.join(ROOT, 'site', 'routes.js'), 'w', encoding='utf-8').write(js)
+open(os.path.join(ROOT, 'site', 'shared', 'data', 'routes.js'), 'w', encoding='utf-8').write(js)
 print('countries', len(R), 'drawn', len(S), 'size KB', round(len(js) / 1024))
