@@ -335,6 +335,8 @@
     map.scrollZoom.setWheelZoomRate(1 / 600); map.scrollZoom.setZoomRate(1 / 140); // smaller, smoother steps per wheel notch and trackpad swipe
     map.dragPan.enable(reduceMotion() ? {maxSpeed: 0} : {linearity: 0.25, easing: (t) => 1 - Math.pow(1 - t, 3), maxSpeed: 1400, deceleration: 2200}); // a drag glides to a stop
     map.addControl(new maplibregl.AttributionControl({compact: true}), 'bottom-right');
+    // phones and tablets: the credits open at first, then fold into their (i) button so they stop covering the zoom controls
+    if (document.documentElement.hasAttribute('data-touch')) setTimeout(() => { const a = wrap.querySelector('.maplibregl-ctrl-attrib.maplibregl-compact-show'); if (a && !dead) a.classList.remove('maplibregl-compact-show'); }, 6000);
     map.getCanvas().setAttribute('tabindex', '0');
     window.__map = map; // handy for debugging
 
@@ -406,7 +408,7 @@
       zOwn = false;
     };
     map.on('movestart', () => { if (!zOwn && zTarget != null) { zTarget = null; cancelAnimationFrame(zRaf); zRaf = 0; } }); // a flight, a drag or the wheel takes over from the slider
-    const showPct = (p) => { ZS.value = p.toFixed(1); ZP.textContent = Math.round(p) + '%'; ZS.style.setProperty('--p', p.toFixed(1) + '%'); };
+    const showPct = (p) => { ZS.value = p.toFixed(1); ZP.textContent = Math.round(p) + '%'; ZS.style.setProperty('--p', p.toFixed(1) + '%'); document.getElementById('stage').classList.toggle('zoomed', p >= 6); }; // the title only shows at the whole-globe view, 0–5% (index.html)
     const zStep = () => {
       zRaf = 0; if (zTarget == null) return;
       const z = map.getZoom(), d = zTarget - z;

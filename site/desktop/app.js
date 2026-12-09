@@ -816,7 +816,7 @@ function mountCanvasGlobe(host) {
   const ZS = $('#g-zs'), ZP = $('#g-zp'), kLo = 0.85, toPct = (k) => clamp(100 * Math.log(k / kLo) / Math.log(KMAX / kLo), 0, 100), toK = (p) => kLo * Math.pow(KMAX / kLo, p / 100);
   let kTarget = null, kRaf = 0, kDrag = false, lastPct = -1, kAnchor = null;
   const kFocus = () => { const RG = window.REGIONS; if (S.hp && RG && S.hp.regions.length) { const r = RG[S.hp.regions[0]]; return [r.x, r.y]; } const d = S.sel && (byN.get(S.sel) || mkD.find((x) => x.n === S.sel)); return d ? d.ll : null; };
-  const showPct = (p) => { ZS.value = p.toFixed(1); ZP.textContent = Math.round(p) + '%'; ZS.style.setProperty('--p', p.toFixed(1) + '%'); lastPct = p; };
+  const showPct = (p) => { ZS.value = p.toFixed(1); ZP.textContent = Math.round(p) + '%'; ZS.style.setProperty('--p', p.toFixed(1) + '%'); lastPct = p; document.getElementById('stage').classList.toggle('zoomed', p >= 6); }; // the title only shows at the whole-globe view, 0–5% (index.html)
   const kStep = () => {
     kRaf = 0; if (kTarget == null) return; const d = kTarget - K;
     if (kAnchor) { const t0 = [-kAnchor[0], -kAnchor[1]], dl = ((((t0[0] - rot[0] + 540) % 360) + 360) % 360) - 180; rot = [rot[0] + dl * 0.38, rot[1] + (t0[1] - rot[1]) * 0.38, 0]; }
@@ -1893,7 +1893,7 @@ function paintLanding() {
       <button class="btn" data-l="random">Random country</button>
       <button class="btn" data-l="pair">Random look-alike pair ⇄</button>
     </div>
-    <p class="land-foot">Progress stays in this browser. The title “World Meta Explorer” always brings you back here.</p>
+    <p class="land-foot">Progress stays in this browser. The title “World Meta Explorer” (shown on the whole-globe view) brings you back here.</p>
   </div>`;
 }
 $('#land').addEventListener('click', (e) => {

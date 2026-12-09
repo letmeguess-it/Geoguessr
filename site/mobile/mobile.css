@@ -28,3 +28,7 @@ html[data-ui="mobile"] .card .kc-h{padding-top:2px}
   html[data-ui="desktop"][data-touch] .side-tg:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 }
 @media (max-height: 500px) and (prefers-reduced-motion: reduce){html[data-ui="desktop"][data-touch] .side{transition:none}}
+/* the map's zoom buttons and hints ride just above the Key Card sheet (keycard.js sets --sheet-h); hidden at full height */
+html[data-ui="mobile"] .gctl{bottom:max(44px, calc(var(--sheet-h, 0px) + 12px));transition:bottom .24s cubic-bezier(.2,.8,.2,1)}
+html[data-ui="mobile"] .gmsg{bottom:max(88px, calc(var(--sheet-h, 0px) + 60px))}
+html[data-ui="mobile"].sheet-full .gctl,html[data-ui="mobile"].sheet-full .gmsg{visibility:hidden}
