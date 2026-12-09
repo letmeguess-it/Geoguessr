@@ -1,0 +1,24 @@
+/* Mobile layout only: every rule is scoped to html[data-ui="mobile"] (set by shared/engine/layout.js).
+   The Key Card sheet snaps to three heights: peek (name, flag and the first row of clues; the map stays visible),
+   half, and full. A grab bar on top cycles them; dragging the bar or the header moves the sheet; swiping the header
+   sideways opens the next or previous country. See mobile/keycard.js. */
+html[data-ui="mobile"] .card{max-height:none;height:min(262px,42dvh);transition:transform .22s ease,opacity .18s ease,height .24s cubic-bezier(.2,.8,.2,1)}
+html[data-ui="mobile"] .card.snap-half{height:58dvh}
+html[data-ui="mobile"] .card.snap-full{height:calc(100dvh - 100px)} /* the tab row and search line stay visible above it */
+html[data-ui="mobile"] .card.dragging{transition:none}
+html[data-ui="mobile"] .card.snap-peek{touch-action:none}
+html[data-ui="mobile"] .card.snap-peek .kc-b,html[data-ui="mobile"] .card.snap-peek .kc-r,html[data-ui="mobile"] .card.snap-peek .kc-p{overflow:hidden}
+html[data-ui="mobile"] .card .kc-h{touch-action:none}
+.kc-grab{display:none}
+html[data-ui="mobile"] .kc-grab{display:flex;align-items:center;justify-content:center;flex:none;width:100%;height:20px;margin:0;padding:0;border:0;background:var(--surface);cursor:grab;touch-action:none;border-radius:16px 16px 0 0}
+html[data-ui="mobile"] .kc-grab::before{content:"";width:40px;height:5px;border-radius:3px;background:var(--line-2)}
+html[data-ui="mobile"] .kc-grab:focus-visible{outline:2px solid var(--focus);outline-offset:-3px}
+html[data-ui="mobile"] .card .kc-h{padding-top:2px}
+@media (prefers-reduced-motion: reduce){html[data-ui="mobile"] .card{transition:none}}
+
+/* the map's zoom buttons and hints ride just above the Key Card sheet (keycard.js sets --sheet-h); hidden at full height */
+html[data-ui="mobile"] .gctl{bottom:max(44px, calc(var(--sheet-h, 0px) + 12px));transition:bottom .24s cubic-bezier(.2,.8,.2,1)}
+html[data-ui="mobile"] .gmsg{bottom:max(88px, calc(var(--sheet-h, 0px) + 60px))}
+html[data-ui="mobile"].sheet-full .gctl,html[data-ui="mobile"].sheet-full .gmsg{visibility:hidden}
+/* the coloured icon tiles of the views (index.html), a little smaller in the mobile tab row */
+html[data-ui="mobile"] .tab svg{width:22px;height:22px;padding:3px;border-radius:7px}

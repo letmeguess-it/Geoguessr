@@ -26,10 +26,10 @@
   const REG = ['Noto Sans Regular'], BOLD = ['Noto Sans Bold'], ITAL = ['Noto Sans Italic'];
   const Z = (...stops) => ['interpolate', ['linear'], ['zoom'], ...stops];
   // names of countries, states, provinces, districts, islands and capitals: the same size for all at a given zoom (8 at the globe
-  // view), growing as you zoom. On a phone (the app's 760 px breakpoint) every name is smaller, and each kind of name only shows
+  // view), growing as you zoom. In the mobile layout (shared/engine/layout.js) every name is smaller, and each kind of name only shows
   // from a closer zoom (NAME_MINZ), so the small screen never fills with names it cannot hold
   const NAME_STOPS = [1.5, 8, 3, 9, 4.5, 10, 6, 11, 8, 12, 11, 13.5, 14, 15];
-  const PHONE = window.matchMedia('(max-width: 760px)'), PHONE_SCALE = 0.82;
+  const PHONE = window.LAYOUT ? window.LAYOUT.phone : window.matchMedia('(max-width: 760px)'), PHONE_SCALE = 0.82; // the mobile layout (layout.js)
   let nameScale = PHONE.matches ? PHONE_SCALE : 1;
   const nameSize = () => Z(...NAME_STOPS.map((v, i) => (i % 2 ? Math.round(v * nameScale * 10) / 10 : v)));
   const sizeAt = (z) => { const a = NAME_STOPS; let v = a[a.length - 1]; if (z <= a[0]) v = a[1]; else for (let i = 2; i < a.length; i += 2) if (z <= a[i]) { v = a[i - 1] + (a[i + 1] - a[i - 1]) * (z - a[i - 2]) / (a[i] - a[i - 2]); break; } return v * nameScale; };
@@ -283,7 +283,7 @@
     lcProtocol();
     const {$, esc, GEO, C, BY, BYC, S, MICRO, LABEL_AT, GLOBE_HOME, MICRO_AREA, REGION_PX, CARD_W, CLUES, sideOf, level, pick, select, hideTip, showTip, openCountryData, isMobile, reduceMotion, clamp, immersive, freeSpace} = X;
     host.innerHTML = `<div class="globewrap" id="gwrap"><div class="gmap" id="gmap" role="application" aria-label="Map. Drag to move, scroll or pinch to zoom, click a country to open its Key Card. The search line above the map gives keyboard access."></div>
-      <div class="gctl"><button class="ib" id="g-globe" aria-label="Back to the whole globe" title="The whole globe"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.6" fill="none" stroke="currentColor" stroke-width="1.5"/><ellipse cx="10" cy="10" rx="3.4" ry="7.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2.6 7.4h14.8M2.6 12.6h14.8" stroke="currentColor" stroke-width="1.3"/></svg></button><button class="ib" id="g-out" aria-label="Zoom out" title="Zoom out">−</button><label class="gzs" title="Zoom: drag, or use the arrow keys"><input type="range" id="g-zs" min="0" max="100" step="0.1" value="0" aria-label="Zoom level, in percent"><output id="g-zp" for="g-zs">0%</output></label><button class="ib" id="g-in" aria-label="Zoom in" title="Zoom in">+</button><button class="ib" id="g-eu" aria-label="Back: undo the last step" title="Back (undo the last step)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 5 3.5 9.5 8 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9.5h7.5a4.5 4.5 0 0 1 0 9H9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button><button class="ib" id="g-ter" aria-pressed="true" aria-label="Terrain: shade mountains and tint land by height" title="Terrain (mountains and heights): on"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 16 7.5 7l3 4.6L13 8l5 8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m6.3 9 1.2.9 1.1-1" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+      <div class="gctl"><button class="ib" id="g-globe" aria-label="Back to the whole globe" title="The whole globe"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.6" fill="none" stroke="currentColor" stroke-width="1.5"/><ellipse cx="10" cy="10" rx="3.4" ry="7.6" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2.6 7.4h14.8M2.6 12.6h14.8" stroke="currentColor" stroke-width="1.3"/></svg></button><button class="ib" id="g-out" aria-label="Zoom out" title="Zoom out">−</button><label class="gzs" title="Zoom: drag, or use the arrow keys"><input type="range" id="g-zs" min="0" max="100" step="0.1" value="0" aria-label="Zoom level, in percent"><output id="g-zp" for="g-zs">0%</output></label><button class="ib" id="g-in" aria-label="Zoom in" title="Zoom in">+</button><button class="ib" id="g-eu" aria-label="Back: undo the last step" title="Back (undo the last step)"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 5 3.5 9.5 8 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9.5h7.5a4.5 4.5 0 0 1 0 9H9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button><button class="ib" id="g-3d" aria-pressed="false" aria-label="3D view: tilt the map as you zoom in, raise mountains and buildings" title="3D view: off"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.8 16.4 6.4v7.2L10 17.2l-6.4-3.6V6.4z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M3.6 6.4 10 10l6.4-3.6M10 10v7.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button><button class="ib" id="g-ter" aria-pressed="true" aria-label="Terrain: shade mountains and tint land by height" title="Terrain (mountains and heights): on"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 16 7.5 7l3 4.6L13 8l5 8z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m6.3 9 1.2.9 1.1-1" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
       <div class="gmsg hide" id="gmsg" role="status" aria-live="polite"></div></div>`;
     const wrap = $('#gwrap'), msgEl = $('#gmsg');
     const Z_TOP = 16; // the zoom at 100% on the zoom slider
@@ -335,6 +335,8 @@
     map.scrollZoom.setWheelZoomRate(1 / 600); map.scrollZoom.setZoomRate(1 / 140); // smaller, smoother steps per wheel notch and trackpad swipe
     map.dragPan.enable(reduceMotion() ? {maxSpeed: 0} : {linearity: 0.25, easing: (t) => 1 - Math.pow(1 - t, 3), maxSpeed: 1400, deceleration: 2200}); // a drag glides to a stop
     map.addControl(new maplibregl.AttributionControl({compact: true}), 'bottom-right');
+    // phones and tablets: the credits open at first, then fold into their (i) button so they stop covering the zoom controls
+    if (document.documentElement.hasAttribute('data-touch')) setTimeout(() => { const a = wrap.querySelector('.maplibregl-ctrl-attrib.maplibregl-compact-show'); if (a && !dead) a.classList.remove('maplibregl-compact-show'); }, 6000);
     map.getCanvas().setAttribute('tabindex', '0');
     window.__map = map; // handy for debugging
 
@@ -365,7 +367,7 @@
       return {top: 0, bottom: 0, left: 0, right: Math.round(2 * Math.min(CARD_W / 2, Math.max(0, wrap.clientWidth / 2 - R0 * 0.7)))};
     };
     const syncPad = (ms) => {
-      const p = wantPad(); if (Math.abs(p.right - padNow.right) + Math.abs(p.bottom - padNow.bottom) < 1) return; padNow = p;
+      const p = wantPad(); if (Math.abs(p.right - padNow.right) + Math.abs(p.bottom - padNow.bottom) + Math.abs(p.left - padNow.left) < 1) return; padNow = p; // left: the side panel can fold (desktop/sidebar.js)
       if (ms <= 0 || reduceMotion()) map.setPadding(p); else map.easeTo({padding: p, duration: ms});
     };
     const kFor = (area) => (area < 0.0004 ? 4.8 : area < 0.002 ? 3.4 : area < 0.008 ? 2.3 : area < 0.03 ? 1.8 : area < 0.1 ? 1.4 : 1.1);
@@ -406,7 +408,7 @@
       zOwn = false;
     };
     map.on('movestart', () => { if (!zOwn && zTarget != null) { zTarget = null; cancelAnimationFrame(zRaf); zRaf = 0; } }); // a flight, a drag or the wheel takes over from the slider
-    const showPct = (p) => { ZS.value = p.toFixed(1); ZP.textContent = Math.round(p) + '%'; ZS.style.setProperty('--p', p.toFixed(1) + '%'); };
+    const showPct = (p) => { ZS.value = p.toFixed(1); ZP.textContent = Math.round(p) + '%'; ZS.style.setProperty('--p', p.toFixed(1) + '%'); document.getElementById('stage').classList.toggle('zoomed', p >= 6); }; // the title only shows at the whole-globe view, 0–5% (index.html)
     const zStep = () => {
       zRaf = 0; if (zTarget == null) return;
       const z = map.getZoom(), d = zTarget - z;
@@ -443,8 +445,8 @@
     $('#g-globe').onclick = () => { if (X.resetAll) X.resetAll(); home(); }; // the whole globe, nothing open
 
     /* ----- the 3D view: raised ground, standing buildings, sky and atmosphere, turning and tilting by hand. Switched by
-       "3D view" in the sidebar (app.js), which saves the choice and sends a 'geo-3d' event to the open map ----- */
-    const sync3dBtn = () => { const b = $('#t3d'); if (b) b.setAttribute('aria-pressed', String(on3d)); };
+       the 3D button above Terrain on the map (saved in localStorage geo.3d.v1); a 'geo-3d' event switches it too ----- */
+    const sync3dBtn = () => { const b = $('#g-3d'); if (b) { b.setAttribute('aria-pressed', String(on3d)); b.title = '3D view: ' + (on3d ? 'on' : 'off'); } };
     const handsFree = (on) => { // turning by hand only in 3D
       if (on) { map.dragRotate.enable(); map.touchZoomRotate.enableRotation(); map.keyboard.enableRotation(); }
       else { map.dragRotate.disable(); map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation(); }
@@ -485,6 +487,7 @@
       if (on && map.getZoom() < 3) msg('3D on: zoom in to tilt the map · right-drag or two fingers to turn and tilt', 6000);
     }
     sync3dBtn(); handsFree(on3d);
+    $('#g-3d').onclick = () => set3d(!on3d);
     const on3dEvt = (e) => { if (!!e.detail !== on3d) set3d(!!e.detail); };
     window.addEventListener('geo-3d', on3dEvt);
     map.on('pitchstart', (e) => { if (on3d && e.originalEvent) userTilt = true; }); // the user tilts by hand

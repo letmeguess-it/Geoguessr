@@ -195,7 +195,7 @@ const sideOf = (c) => (c.side === 'L' ? 'L' : 'R');
 const matches = (c) => !S.drive || sideOf(c) === S.drive;
 const level = (c) => (!matches(c) ? 0 : !S.hl ? 2 : S.hl.has(c.n) ? 2 : (S.hw && S.hw.has(c.n)) ? 1 : 0); // 2 full, 1 half, 0 dimmed
 const CARD_W = 388; // card width plus its margin
-const isMobile = () => window.matchMedia('(max-width:760px)').matches;
+const isMobile = () => (window.LAYOUT ? window.LAYOUT.mobile : window.matchMedia('(max-width:760px)').matches); // the layout picked by shared/engine/layout.js
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const strip = (c, t) => String(t || '').replace(new RegExp('^' + c.short.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ':\\s*'), '');
@@ -224,9 +224,12 @@ function buildChrome() {
     <p>The map's colours show the land at a glance: forests green, deserts sand, seas blue, ice pale, mountains brown with white peaks (Terrain button: on or off). Land colours far out come from climate zones, so they are approximate. Hover a country to see whether it is on the sheet; the Right / Left filter greys out the countries that drive on the other side. Click a country and, once it is big enough on screen, its regions appear: hover one to see its name and ISO code; pick a state to see its districts, each with its own calling code where known (≈ marks the code of a nearby town). Type something you read (a street word, letter, route, region, town, phone area code or .domain) in the search line and the countries it could be light up on the globe. A region gets its outline and a town gets a dot. Press / to jump to the search line.</p>
     <p><b>Compare</b> puts two countries side by side and marks the rows where they differ: press ⇄ on a Key Card, Compare on a look-alike pair or after a wrong Practice answer, or Shift-click a second country. Every view, country and comparison has its own link, so you can share it, and the browser's Back button steps back through them. The title brings you back to the start screen.</p>
     <p><b>Study</b> is a learning path in ten steps, from driving side and scripts to poles, bollards and look-alike pairs; each step opens the matching drill. <b>Look-alikes</b> lists the confusable pairs for every continent.</p>
-    <p><b>Practice</b> quizzes you on the clues: a pole, bollard, plate, road-line drawing or a language sample, and four countries to choose from (keys 1 to 4, Enter for the next one). Wrong options are look-alikes and neighbours. Questions you miss come back sooner; progress is saved in this browser only. <b>3D view</b> in the sidebar tilts the map as you zoom in and raises mountains and buildings.</p>
+    <p><b>Practice</b> quizzes you on the clues: a pole, bollard, plate, road-line drawing or a language sample, and four countries to choose from (keys 1 to 4, Enter for the next one). Wrong options are look-alikes and neighbours. Questions you miss come back sooner; progress is saved in this browser only. The <b>3D</b> button on the map (above Terrain) tilts the map as you zoom in and raises mountains and buildings.</p>
     <p>Data: your Geoguessr learning sheet (${C.length} countries, snapshot ${esc(D.snapshot)}) and the Beginner, Amateur and Pro cheatsheets. Script and plate groupings are derived from those sheets. Borders: Natural Earth (public domain). Regions and districts: Natural Earth (public domain) and geoBoundaries (Runfola et al. 2020), each country's outlines under their own source licence (CC BY, ODbL, CC BY-SA, national open licences; <a href="${REPO_URL}/blob/main/data/csv/Boundary%20Licences.csv" target="_blank" rel="noopener">list by country</a>), brought up to the current provinces and matched to the sheet's region list. District calling codes: libphonenumber (Apache 2.0). Terrain: Terrain Tiles by Mapzen on AWS Open Data: United States 3DEP and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey; global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration; and national data from Australia, Austria, Canada, the EU, Mexico, New Zealand, Norway and the UK (<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">full credits</a>). Towns: GeoNames (CC BY 4.0). Map: © OpenStreetMap contributors, tiles from OpenFreeMap (OpenMapTiles), drawn with MapLibre GL (BSD); place search beyond our town list by Photon (komoot) on OpenStreetMap data; land colours from the Köppen-Geiger climate map (Rubel et al. 2016, via kgcpy, BSD). Flags: country-flag-icons (MIT). Flags and clue drawings are simplified.</p>
-    <p><b>Unofficial fan project</b>, not affiliated with or endorsed by GeoGuessr. Much of the data was drafted with AI and then curated, so double-check anything important. Privacy: your progress stays in this browser; what you type in the search goes to Photon (komoot) to find places, and the map asks OpenFreeMap (streets) and AWS (terrain) for the area on screen.</p>`;
+    <p><b>Unofficial fan project</b>, not affiliated with or endorsed by GeoGuessr. Much of the data was drafted with AI and then curated, so double-check anything important. Privacy: your progress stays in this browser; what you type in the search goes to Photon (komoot) to find places, and the map asks OpenFreeMap (streets) and AWS (terrain) for the area on screen.</p>`
+    + (window.LAYOUT ? `<p><button type="button" class="lay-sw" id="lay-sw">Switch to ${LAYOUT.mobile ? 'desktop' : 'mobile'} view</button>${LAYOUT.chosen ? ` <small>(this device would normally get the ${LAYOUT.auto} view)</small>` : ''}</p>` : '');
+  const sw = $('#lay-sw'); // the layout is picked per device (shared/engine/layout.js); this overrides it, remembered in this browser
+  if (sw) sw.addEventListener('click', () => { LAYOUT.set(LAYOUT.mobile ? 'desktop' : 'mobile'); location.reload(); });
 }
 /* ---------- the zoom percentage: click or double-tap it to type a number from 0 to 100 ---------- */
 function wirePctEdit() {
@@ -295,7 +298,8 @@ const immersive = () => document.querySelector('.body').classList.contains('imme
 function syncImmersive() { document.querySelector('.body').classList.toggle('immersive', !!S.sel && S.view === 'globe' && !S.landing && !S.cmp && !isMobile()); }
 function freeSpace() { // the part of the map not under a panel, in map pixels: {l, r} insets from the left and right
   if (!S.sel) return {l: 0, r: 0};
-  if (immersive()) return {l: Math.round($('.side').getBoundingClientRect().right) + 12, r: $('#card').offsetWidth + 22};
+  if (immersive()) { const R = document.documentElement.classList, away = R.contains('side-closed') || getComputedStyle($('.side')).visibility === 'hidden' || R.contains('side-open'); // folded, or open over the map (desktop/sidebar.js)
+    return {l: away ? 12 : Math.max(0, Math.round($('.side').getBoundingClientRect().right)) + 12, r: $('#card').offsetWidth + 22}; }
   return {l: 0, r: isMobile() ? 0 : $('#card').offsetWidth + 16};
 }
 window.addEventListener('resize', () => { const was = immersive(); syncImmersive(); if (was !== immersive() && VIEW && VIEW.update) VIEW.update(); });
@@ -813,7 +817,7 @@ function mountCanvasGlobe(host) {
   const ZS = $('#g-zs'), ZP = $('#g-zp'), kLo = 0.85, toPct = (k) => clamp(100 * Math.log(k / kLo) / Math.log(KMAX / kLo), 0, 100), toK = (p) => kLo * Math.pow(KMAX / kLo, p / 100);
   let kTarget = null, kRaf = 0, kDrag = false, lastPct = -1, kAnchor = null;
   const kFocus = () => { const RG = window.REGIONS; if (S.hp && RG && S.hp.regions.length) { const r = RG[S.hp.regions[0]]; return [r.x, r.y]; } const d = S.sel && (byN.get(S.sel) || mkD.find((x) => x.n === S.sel)); return d ? d.ll : null; };
-  const showPct = (p) => { ZS.value = p.toFixed(1); ZP.textContent = Math.round(p) + '%'; ZS.style.setProperty('--p', p.toFixed(1) + '%'); lastPct = p; };
+  const showPct = (p) => { ZS.value = p.toFixed(1); ZP.textContent = Math.round(p) + '%'; ZS.style.setProperty('--p', p.toFixed(1) + '%'); lastPct = p; document.getElementById('stage').classList.toggle('zoomed', p >= 6); }; // the title only shows at the whole-globe view, 0–5% (index.html)
   const kStep = () => {
     kRaf = 0; if (kTarget == null) return; const d = kTarget - K;
     if (kAnchor) { const t0 = [-kAnchor[0], -kAnchor[1]], dl = ((((t0[0] - rot[0] + 540) % 360) + 360) % 360) - 180; rot = [rot[0] + dl * 0.38, rot[1] + (t0[1] - rot[1]) * 0.38, 0]; }
@@ -1890,7 +1894,7 @@ function paintLanding() {
       <button class="btn" data-l="random">Random country</button>
       <button class="btn" data-l="pair">Random look-alike pair ⇄</button>
     </div>
-    <p class="land-foot">Progress stays in this browser. The title “World Meta Explorer” always brings you back here.</p>
+    <p class="land-foot">Progress stays in this browser. The title “World Meta Explorer” (shown on the whole-globe view) brings you back here.</p>
   </div>`;
 }
 $('#land').addEventListener('click', (e) => {
@@ -1965,14 +1969,14 @@ function wirePhotos(el) { // sub-tabs inside the Photos tab
 }
 
 /* ---------- phones: one row of tabs that slides sideways (views, then Sign in, GeoGuessr and About), search and filter below ---------- */
-const PHONE = window.matchMedia('(max-width: 760px)');
+const PHONE = window.LAYOUT ? window.LAYOUT.phone : window.matchMedia('(max-width: 760px)'); // the mobile layout (shared/engine/layout.js)
 function placeChrome() {
-  const side = $('.side'), nav = $('#tabs'), extra = [$('.sgn'), $('.gg'), $('#info')];
+  const side = $('.side'), nav = $('#tabs'), extra = [$('.sgn'), $('#info')];
   let slide = $('#mslide');
   if (PHONE.matches) {
     if (!slide) { slide = document.createElement('div'); slide.className = 'mslide'; slide.id = 'mslide'; side.prepend(slide); }
     slide.append(nav, $('#t3d'), ...extra);
-  } else if (slide) { // back from the phone layout: Sign in, GeoGuessr and About first, so the views can go before Sign in
+  } else if (slide) { // back from the phone layout: Sign in and About first, so the views can go before Sign in
     extra.forEach((x) => side.insertBefore(x, $('#about')));
     side.insertBefore(nav, $('.sgn')); side.insertBefore($('#t3d'), $('.sgn'));
     slide.remove();
@@ -1987,7 +1991,12 @@ function showActiveTab() { // keep the current view's tab in sight in the slidin
 /* ---------- wiring ---------- */
 buildChrome();
 placeChrome();
-if (PHONE.addEventListener) PHONE.addEventListener('change', placeChrome);
+// the layout switched (a phone or tablet turned): move the tabs, redo the glass panels and re-frame the map, as a resize does
+if (PHONE.addEventListener) PHONE.addEventListener('change', () => { placeChrome(); syncImmersive(); if (VIEW && VIEW.update) VIEW.update(); showActiveTab(); });
+// mobile/keycard.js (mobile layout): the Key Card sheet changed height, or was swiped to the next / previous country
+document.addEventListener('geo-card-snap', () => { if (VIEW && VIEW.update) VIEW.update(); });
+document.addEventListener('geo-relayout', () => { syncImmersive(); if (VIEW && VIEW.update) VIEW.update(); }); // the side panel was folded or unfolded (desktop/sidebar.js)
+document.addEventListener('geo-card-step', (e) => { if (!S.sel || S.cmp) return; const i = C.indexOf(BY.get(S.sel)); select(C[(i + (e.detail > 0 ? 1 : -1) + C.length) % C.length].n); });
 mountSearch();
 setTimeout(() => { // the route schematics (Key Card, Routes tab) are not needed for the first picture
   const el = document.createElement('script'); el.src = 'shared/data/routes.js?v=2026-11-24a'; el.onload = () => { if (S.sel) renderCard(); }; document.head.appendChild(el);
