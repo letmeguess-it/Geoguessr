@@ -58,3 +58,12 @@ html[data-ui="mobile"] .kc-b.kc-swiped .rs{display:none} /* its drawings are in 
 html[data-ui="mobile"] .kc-dots{display:flex;justify-content:center;gap:6px;padding:6px 0 2px}
 html[data-ui="mobile"] .kc-dots span{width:6px;height:6px;border-radius:50%;background:var(--line-2);transition:width .2s,background .2s}
 html[data-ui="mobile"] .kc-dots span.on{width:16px;border-radius:3px;background:var(--s1)}
+
+/* open dropdowns (Language, Visible text clues) cover the card's content under the header, instead of hanging off the bottom
+   of the locked card (keycard.js adds the title row with Done); the panel is placed against the card, not the scrolling part */
+html[data-ui="mobile"] .card .kc-b{position:static}
+html[data-ui="mobile"] .card .dd-p{position:absolute;top:58px;left:6px;right:6px;bottom:6px;max-height:none!important;margin:0;z-index:8}
+html[data-ui="mobile"] .dd-top{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 6px 6px 12px;background:var(--surface);border-bottom:1px solid var(--line);font-weight:600;font-size:.85rem}
+html[data-ui="mobile"] .dd-done{border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font:inherit;font-weight:600;font-size:.8rem;padding:4px 12px;border-radius:999px;cursor:pointer}
+html[data-ui="mobile"] .dd-done:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.dd-top{display:none}

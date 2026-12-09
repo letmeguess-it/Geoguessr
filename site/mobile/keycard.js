@@ -53,6 +53,18 @@
     var mark = function () { var w = g.firstElementChild ? g.firstElementChild.offsetWidth + 8 : 1, i = Math.round(g.scrollLeft / w); Array.prototype.forEach.call(dots.children, function (d, k) { d.classList.toggle('on', k === i); }); };
     g.addEventListener('scroll', function () { requestAnimationFrame(mark); }, {passive: true}); mark();
   }
+  // Dropdowns in the card (the Language list, Visible text clues): in the locked card a list hanging under its button would be
+  // cut off, so mobile.css shows the open list over the card's content, under the header; this adds a title row with Done.
+  card.addEventListener('toggle', function (e) {
+    var d = e.target; if (!mobile() || !d.matches || !d.matches('details.dd') || !d.open) return;
+    var p = d.querySelector('.dd-p'); if (!p || p.querySelector('.dd-top')) return;
+    var lab = d.querySelector('.lg-n, .vt-t'), top = document.createElement('div');
+    top.className = 'dd-top';
+    top.innerHTML = '<span></span><button type="button" class="dd-done">Done</button>';
+    top.firstChild.textContent = d.classList.contains('lg') ? 'Languages' : (lab ? lab.textContent : '');
+    top.querySelector('button').addEventListener('click', function (ev) { ev.stopPropagation(); d.open = false; var sm = d.querySelector('summary'); if (sm) sm.focus({preventScroll: true}); });
+    p.insertBefore(top, p.firstChild);
+  }, true);
   // app.js replaces the card's content for each country: put the bar back; a card that closes opens at peek next time
   var wasOpen = card.classList.contains('open');
   new MutationObserver(function () {
