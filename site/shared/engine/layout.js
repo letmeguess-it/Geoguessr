@@ -1,7 +1,6 @@
 // Picks the layout before the page is drawn: sets <html data-ui="mobile"> or "desktop", which the styles and scripts follow.
 // - A mouse or trackpad (primary pointer fine): always desktop, even in a narrow window.
-// - A touch screen whose short side is under 600 px (a phone): mobile, either way round.
-// - A larger touch screen (a tablet): mobile in portrait, desktop in landscape; turning it switches.
+// - A touch screen (phone or tablet): mobile in portrait, desktop in landscape; turning it switches.
 // - "Switch to desktop / mobile view" (About) stores a choice in localStorage geo.layout.v1 that wins over all of this.
 // Loaded as a plain, blocking script in <head> so the first paint already has the right layout. Links (#globe/jp…) are the
 // same in both layouts. window.LAYOUT.phone looks like a MediaQueryList (matches, addEventListener('change', fn)).
@@ -12,7 +11,6 @@
   var stored = function () { try { var v = localStorage.getItem(KEY); return v === 'mobile' || v === 'desktop' ? v : null; } catch (e) { return null; } };
   function auto() {
     if (!mm('(pointer: coarse)')) return 'desktop';
-    if (Math.min(screen.width, screen.height) < 600) return 'mobile';
     return window.innerHeight > window.innerWidth ? 'mobile' : 'desktop';
   }
   var cur = stored() || auto();
