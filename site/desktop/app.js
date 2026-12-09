@@ -1971,12 +1971,12 @@ function wirePhotos(el) { // sub-tabs inside the Photos tab
 /* ---------- phones: one row of tabs that slides sideways (views, then Sign in, GeoGuessr and About), search and filter below ---------- */
 const PHONE = window.LAYOUT ? window.LAYOUT.phone : window.matchMedia('(max-width: 760px)'); // the mobile layout (shared/engine/layout.js)
 function placeChrome() {
-  const side = $('.side'), nav = $('#tabs'), extra = [$('.sgn'), $('.gg'), $('#info')];
+  const side = $('.side'), nav = $('#tabs'), extra = [$('.sgn'), $('#info')];
   let slide = $('#mslide');
   if (PHONE.matches) {
     if (!slide) { slide = document.createElement('div'); slide.className = 'mslide'; slide.id = 'mslide'; side.prepend(slide); }
     slide.append(nav, $('#t3d'), ...extra);
-  } else if (slide) { // back from the phone layout: Sign in, GeoGuessr and About first, so the views can go before Sign in
+  } else if (slide) { // back from the phone layout: Sign in and About first, so the views can go before Sign in
     extra.forEach((x) => side.insertBefore(x, $('#about')));
     side.insertBefore(nav, $('.sgn')); side.insertBefore($('#t3d'), $('.sgn'));
     slide.remove();
