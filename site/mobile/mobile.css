@@ -2,7 +2,7 @@
    The Key Card sheet snaps to three heights: peek (name, flag and the first row of clues; the map stays visible),
    half, and full. A grab bar on top cycles them; dragging the bar or the header moves the sheet; swiping the header
    sideways opens the next or previous country. See mobile/keycard.js. */
-html[data-ui="mobile"] .card{max-height:none;height:min(262px,42dvh);transition:transform .22s ease,opacity .18s ease,height .24s cubic-bezier(.2,.8,.2,1)}
+html[data-ui="mobile"] .card{max-height:none;height:min(286px,44dvh);transition:transform .22s ease,opacity .18s ease,height .24s cubic-bezier(.2,.8,.2,1)}
 html[data-ui="mobile"] .card.snap-half{height:58dvh}
 html[data-ui="mobile"] .card.snap-full{height:calc(100dvh - 100px)} /* the tab row and search line stay visible above it */
 html[data-ui="mobile"] .card.dragging{transition:none}
@@ -47,3 +47,17 @@ html[data-ui="mobile"] .mm-note{margin:0 8px 6px 46px;font-size:.8rem;color:var(
 /* the Key Card sheet stands on the tab bar */
 html[data-ui="mobile"] .card{bottom:var(--nav-h)}
 html[data-ui="mobile"] .card.snap-full{height:calc(100dvh - var(--nav-h) - 60px)} /* the search line stays visible above it */
+
+/* Key Card clue tiles in one row you swipe sideways (keycard.js): plate, language, poles, bollards, road lines, with dots */
+html:not([data-ui="mobile"]) .kc-sw-x,.kc-dots{display:none}
+html[data-ui="mobile"] .kc-b .g2.kc-swipe{display:flex;flex:none;gap:8px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;padding-bottom:2px}
+html[data-ui="mobile"] .kc-b .g2.kc-swipe::-webkit-scrollbar{display:none}
+html[data-ui="mobile"] .kc-b .g2.kc-swipe>*{flex:0 0 calc(100% - 44px);scroll-snap-align:start;min-height:128px}
+html[data-ui="mobile"] .card.snap-peek .kc-b .g2.kc-swipe{touch-action:pan-x} /* in peek, up and down move the sheet */
+html[data-ui="mobile"] .kc-sw-x{display:flex;flex-direction:column}
+html[data-ui="mobile"] .kc-sw-x .art{flex:1;display:flex;align-items:flex-end;justify-content:center}
+html[data-ui="mobile"] .kc-sw-x .fr{width:100%;max-width:170px;height:96px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;border-radius:6px;background:linear-gradient(#dfe8ef 93%,#b7c2a5 93%)}
+html[data-ui="mobile"] .kc-b.kc-swiped .rs{display:none} /* its drawings are in the row now */
+html[data-ui="mobile"] .kc-dots{display:flex;justify-content:center;gap:6px;padding:6px 0 2px}
+html[data-ui="mobile"] .kc-dots span{width:6px;height:6px;border-radius:50%;background:var(--line-2);transition:width .2s,background .2s}
+html[data-ui="mobile"] .kc-dots span.on{width:16px;border-radius:3px;background:var(--s1)}

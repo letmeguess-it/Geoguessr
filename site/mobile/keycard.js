@@ -33,20 +33,41 @@
     g.addEventListener('click', function () { if (mobile()) setSnap(SNAPS[(SNAPS.indexOf(snap) + 1) % 3]); });
     card.insertBefore(g, card.firstChild);
   }
+  // Clue tiles as one row you swipe sideways: plate and language, then a copy of each roadside drawing (poles, bollards,
+  // road lines) as a tile of its own, with dots below. The copies and dots are hidden outside the mobile layout (mobile.css),
+  // where the usual two-column grid and the Roadside clues panel show instead, so a turn to landscape needs no undoing.
+  function addSwipe() {
+    var g = card.querySelector('.kc-b .g2'); if (!g || g.classList.contains('kc-swipe')) return;
+    g.classList.add('kc-swipe'); g.closest('.kc-b').classList.add('kc-swiped');
+    card.querySelectorAll('.kc-b .rs .rs-th').forEach(function (th) {
+      var t = document.createElement('div'), k = th.querySelector('i'), art = th.querySelector('.fr');
+      t.className = 't kc-sw-x'; t.tabIndex = 0; if (th.dataset.ti != null) t.dataset.ti = th.dataset.ti;
+      t.innerHTML = '<div class="th"><span class="tk">' + (k ? k.textContent : '') + '</span></div><div class="art"></div>';
+      if (art) t.querySelector('.art').appendChild(art.cloneNode(true));
+      g.appendChild(t);
+    });
+    var n = g.children.length, dots = document.createElement('div');
+    dots.className = 'kc-dots'; dots.setAttribute('aria-hidden', 'true');
+    for (var i = 0; i < n; i++) dots.appendChild(document.createElement('span'));
+    g.after(dots);
+    var mark = function () { var w = g.firstElementChild ? g.firstElementChild.offsetWidth + 8 : 1, i = Math.round(g.scrollLeft / w); Array.prototype.forEach.call(dots.children, function (d, k) { d.classList.toggle('on', k === i); }); };
+    g.addEventListener('scroll', function () { requestAnimationFrame(mark); }, {passive: true}); mark();
+  }
   // app.js replaces the card's content for each country: put the bar back; a card that closes opens at peek next time
   var wasOpen = card.classList.contains('open');
   new MutationObserver(function () {
     if (card.firstChild && !card.querySelector('.kc-grab')) addGrab();
+    addSwipe();
     var open = card.classList.contains('open');
     if (open && !wasOpen) setSnap('peek', true);
     if (open !== wasOpen) lift();
     wasOpen = open;
   }).observe(card, {childList: true, attributes: true, attributeFilter: ['class']});
-  setSnap('peek', true); addGrab();
+  setSnap('peek', true); addGrab(); addSwipe();
 
   var d = null, eat = false;
   // the three heights, as in mobile/mobile.css (computed, not measured: toggling classes to measure would animate the sheet)
-  function heightOf(s) { var H = window.innerHeight, nav = document.querySelector('.mnav'), nh = nav ? nav.offsetHeight : 0; return s === 'peek' ? Math.min(262, H * 0.42) : s === 'half' ? H * 0.58 : nav && nh ? H - nh - 60 : H - 100; } // the bottom tab bar (nav.js) takes nh
+  function heightOf(s) { var H = window.innerHeight, nav = document.querySelector('.mnav'), nh = nav ? nav.offsetHeight : 0; return s === 'peek' ? Math.min(286, H * 0.44) : s === 'half' ? H * 0.58 : nav && nh ? H - nh - 60 : H - 100; } // the bottom tab bar (nav.js) takes nh
   card.addEventListener('pointerdown', function (e) {
     if (!mobile() || !card.classList.contains('open') || e.button > 0) return;
     var onBar = e.target.closest('.kc-grab, .kc-h'), inPeek = snap === 'peek';
