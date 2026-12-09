@@ -1990,7 +1990,8 @@ function showActiveTab() { // keep the current view's tab in sight in the slidin
 /* ---------- wiring ---------- */
 buildChrome();
 placeChrome();
-if (PHONE.addEventListener) PHONE.addEventListener('change', placeChrome);
+// the layout switched (a phone or tablet turned): move the tabs, redo the glass panels and re-frame the map, as a resize does
+if (PHONE.addEventListener) PHONE.addEventListener('change', () => { placeChrome(); syncImmersive(); if (VIEW && VIEW.update) VIEW.update(); showActiveTab(); });
 // mobile/keycard.js (mobile layout): the Key Card sheet changed height, or was swiped to the next / previous country
 document.addEventListener('geo-card-snap', () => { if (VIEW && VIEW.update) VIEW.update(); });
 document.addEventListener('geo-card-step', (e) => { if (!S.sel || S.cmp) return; const i = C.indexOf(BY.get(S.sel)); select(C[(i + (e.detail > 0 ? 1 : -1) + C.length) % C.length].n); });
