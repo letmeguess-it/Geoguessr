@@ -1,7 +1,5 @@
 name: Deploy site to GitHub Pages
-# Builds one site from two branches: main's site/ (the original explorer) at the root, and the new-version-dashboard
-# branch's site/ (the New Version Explorer) under /new/. Runs on changes to main, and when new-version-dashboard's
-# "Publish the New Version" workflow asks for it (workflow_dispatch) after a change there.
+# Publishes main's site/ folder to GitHub Pages. Runs on changes to site/ or this file on main, or by hand (workflow_dispatch).
 on:
   push:
     branches: [main]
@@ -20,20 +18,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check out the New Version (branch new-version-dashboard)
-        uses: actions/checkout@v4
-        with:
-          ref: new-version-dashboard
-          path: _new_version
       - uses: actions/configure-pages@v5
-      - name: Assemble both versions
-        run: |
-          mkdir -p _site/new
-          cp -r site/. _site/
-          cp -r _new_version/site/. _site/new/
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: _site
+          path: site
   deploy:
     needs: build
     runs-on: ubuntu-latest
