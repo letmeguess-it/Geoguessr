@@ -46,7 +46,7 @@
 
   var d = null, eat = false;
   // the three heights, as in mobile/mobile.css (computed, not measured: toggling classes to measure would animate the sheet)
-  function heightOf(s) { var H = window.innerHeight; return s === 'peek' ? Math.min(262, H * 0.42) : s === 'half' ? H * 0.58 : H - 100; }
+  function heightOf(s) { var H = window.innerHeight, nav = document.querySelector('.mnav'), nh = nav ? nav.offsetHeight : 0; return s === 'peek' ? Math.min(262, H * 0.42) : s === 'half' ? H * 0.58 : nav && nh ? H - nh - 60 : H - 100; } // the bottom tab bar (nav.js) takes nh
   card.addEventListener('pointerdown', function (e) {
     if (!mobile() || !card.classList.contains('open') || e.button > 0) return;
     var onBar = e.target.closest('.kc-grab, .kc-h'), inPeek = snap === 'peek';

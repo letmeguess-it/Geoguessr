@@ -22,3 +22,28 @@ html[data-ui="mobile"] .gmsg{bottom:max(88px, calc(var(--sheet-h, 0px) + 60px))}
 html[data-ui="mobile"].sheet-full .gctl,html[data-ui="mobile"].sheet-full .gmsg{visibility:hidden}
 /* the coloured icon tiles of the views (index.html), a little smaller in the mobile tab row */
 html[data-ui="mobile"] .tab svg{width:22px;height:22px;padding:3px;border-radius:7px}
+
+/* bottom tab bar (mobile/nav.js): Globe, Study, Practice, More; the top keeps only the search line and filter */
+.mnav,.mnav-more{display:none}
+html[data-ui="mobile"]{--nav-h:calc(58px + env(safe-area-inset-bottom, 0px))}
+html[data-ui="mobile"] .app{height:calc(100dvh - var(--nav-h))}
+html[data-ui="mobile"] #mslide{display:none}
+html[data-ui="mobile"] .side{padding-top:8px}
+html[data-ui="mobile"] .mnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;height:var(--nav-h);padding:0 4px env(safe-area-inset-bottom, 0px);background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -2px 12px rgb(0 0 0 / .06)}
+html[data-ui="mobile"] .mn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;border:0;background:none;padding:4px 0;color:var(--text-2);font:inherit;font-size:.72rem;font-weight:500;cursor:pointer;position:relative}
+html[data-ui="mobile"] .mn svg,html[data-ui="mobile"] .mm svg{width:28px;height:28px;padding:4px;box-sizing:border-box;border-radius:9px;color:var(--ic, var(--text-2));background:color-mix(in srgb,var(--ic, var(--text-2)) 14%,transparent)}
+html[data-ui="mobile"] .mn[aria-current="page"],html[data-ui="mobile"] .mn-more.on{color:var(--text);font-weight:600}
+html[data-ui="mobile"] .mn[aria-current="page"] svg,html[data-ui="mobile"] .mn-more.on svg{background:color-mix(in srgb,var(--ic, var(--text-2)) 28%,transparent)}
+html[data-ui="mobile"] .mn[aria-current="page"]::before,html[data-ui="mobile"] .mn-more.on::before{content:"";position:absolute;top:0;left:28%;right:28%;height:3px;border-radius:0 0 3px 3px;background:var(--ic, var(--s1))}
+html[data-ui="mobile"] .mn:focus-visible,html[data-ui="mobile"] .mm:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;border-radius:10px}
+html[data-ui="mobile"] .mnav-more:not([hidden]){display:flex;flex-direction:column;gap:2px;position:fixed;right:8px;bottom:calc(var(--nav-h) + 8px);z-index:61;min-width:220px;padding:6px;background:var(--pop);border:1px solid var(--line-2);border-radius:14px;box-shadow:var(--shadow)}
+html[data-ui="mobile"] .mm{display:flex;align-items:center;gap:10px;width:100%;padding:6px 8px;border:0;border-radius:10px;background:none;color:var(--text);font:inherit;font-size:.92rem;text-align:left;text-decoration:none;cursor:pointer}
+html[data-ui="mobile"] .mm[aria-current="page"]{background:var(--surface-2);font-weight:600}
+html[data-ui="mobile"] .mm small{margin-left:auto;color:var(--muted);font-size:.75rem}
+html[data-ui="mobile"] .mm-note{margin:0 8px 6px 46px;font-size:.8rem;color:var(--text-2)}
+/* view colours, as on the side panel's tabs (index.html) */
+.mn[data-v="globe"],.mm[data-v="globe"]{--ic:#2a78d6}.mn[data-v="study"]{--ic:#d4860b}.mm[data-v="look-alikes"]{--ic:#d4537e}.mm[data-v="table"]{--ic:#0f8f75}.mn[data-v="practice"]{--ic:#e0533d}
+@media (prefers-color-scheme: dark){.mn[data-v="globe"]{--ic:#5aa2ff}.mn[data-v="study"]{--ic:#f2b33d}.mm[data-v="look-alikes"]{--ic:#f07aa5}.mm[data-v="table"]{--ic:#3cc7a6}.mn[data-v="practice"]{--ic:#ff7a63}}
+/* the Key Card sheet stands on the tab bar */
+html[data-ui="mobile"] .card{bottom:var(--nav-h)}
+html[data-ui="mobile"] .card.snap-full{height:calc(100dvh - var(--nav-h) - 60px)} /* the search line stays visible above it */
