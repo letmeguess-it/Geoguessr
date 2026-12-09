@@ -29,7 +29,7 @@ Opened straight from disk (`site/index.html`), the page uses the simpler drawn g
 ## Folders
 - `site/index.html`: the page (layout, styles, script order).
 - `site/desktop/`: the screens and controls (`app.js`, `welcome.js`), used by both layouts.
-- `site/mobile/`: what only the mobile layout adds (the snapping Key Card sheet). `site/shared/engine/layout.js` picks the layout per device: mouse → desktop; phone → mobile; tablet → mobile in portrait, desktop in landscape; About → "Switch to … view" overrides it.
+- `site/mobile/`: what only the mobile layout adds (the snapping Key Card sheet). `site/shared/engine/layout.js` picks the layout per device: mouse → desktop; phone or tablet → mobile in portrait, desktop in landscape; About → "Switch to … view" overrides it.
 - `site/shared/data/`: country data, clues, photo links, routes, flags, land colours. Built from `data/csv/` and `scripts/`; do not edit by hand.
 - `site/shared/geo/`: borders, regions, towns and districts. One release set: rebuilt and published together (see `scripts/borders/README.md`).
 - `site/shared/engine/`: map, canvas globe, search and clue drawings, used by every layout.
