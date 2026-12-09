@@ -6,14 +6,12 @@ html[data-ui="mobile"] .card{max-height:none;height:min(286px,44dvh);transition:
 html[data-ui="mobile"] .card.snap-half{height:58dvh}
 html[data-ui="mobile"] .card.snap-full{height:calc(100dvh - 100px)} /* the tab row and search line stay visible above it */
 html[data-ui="mobile"] .card.dragging{transition:none}
-html[data-ui="mobile"] .card.snap-peek{touch-action:none}
-html[data-ui="mobile"] .card.snap-peek .kc-b,html[data-ui="mobile"] .card.snap-peek .kc-r,html[data-ui="mobile"] .card.snap-peek .kc-p{overflow:hidden}
+html[data-ui="mobile"] .card .kc-b,html[data-ui="mobile"] .card .kc-r,html[data-ui="mobile"] .card .kc-p{flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch} /* locked card: the part under the header scrolls */
 html[data-ui="mobile"] .card .kc-h{touch-action:none}
 .kc-grab{display:none}
-html[data-ui="mobile"] .kc-grab{display:flex;align-items:center;justify-content:center;flex:none;width:100%;height:20px;margin:0;padding:0;border:0;background:var(--surface);cursor:grab;touch-action:none;border-radius:16px 16px 0 0}
+html[data-ui="mobile"] .kc-grab{display:none;align-items:center;justify-content:center;flex:none;width:100%;height:20px;margin:0;padding:0;border:0;background:var(--surface);cursor:grab;touch-action:none;border-radius:16px 16px 0 0}
 html[data-ui="mobile"] .kc-grab::before{content:"";width:40px;height:5px;border-radius:3px;background:var(--line-2)}
 html[data-ui="mobile"] .kc-grab:focus-visible{outline:2px solid var(--focus);outline-offset:-3px}
-html[data-ui="mobile"] .card .kc-h{padding-top:2px}
 @media (prefers-reduced-motion: reduce){html[data-ui="mobile"] .card{transition:none}}
 
 /* the map's zoom buttons and hints ride just above the Key Card sheet (keycard.js sets --sheet-h); hidden at full height */
@@ -53,7 +51,6 @@ html:not([data-ui="mobile"]) .kc-sw-x,.kc-dots{display:none}
 html[data-ui="mobile"] .kc-b .g2.kc-swipe{display:flex;flex:none;gap:8px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;padding-bottom:2px}
 html[data-ui="mobile"] .kc-b .g2.kc-swipe::-webkit-scrollbar{display:none}
 html[data-ui="mobile"] .kc-b .g2.kc-swipe>*{flex:0 0 calc(100% - 44px);scroll-snap-align:start;min-height:128px}
-html[data-ui="mobile"] .card.snap-peek .kc-b .g2.kc-swipe{touch-action:pan-x} /* in peek, up and down move the sheet */
 html[data-ui="mobile"] .kc-sw-x{display:flex;flex-direction:column}
 html[data-ui="mobile"] .kc-sw-x .art{flex:1;display:flex;align-items:flex-end;justify-content:center}
 html[data-ui="mobile"] .kc-sw-x .fr{width:100%;max-width:170px;height:96px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;border-radius:6px;background:linear-gradient(#dfe8ef 93%,#b7c2a5 93%)}
