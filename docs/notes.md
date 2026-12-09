@@ -61,9 +61,9 @@ Detail moved out of the README to keep it short. The README has the overview.
 | `scripts/routes/` | Builds `site/shared/data/routes.js`, the route numbering maps |
 | `scripts/meta/` | Builds `site/shared/data/data.js` from the sheet tables (`build_data.py`). `americas_2026_11.py` and `africa_2026_11.py` hold the Americas and Africa clue text. The pole and bollard specs are in `geocoach_2026_11.py`, `top50_2026_11.py` and `all_gaps_2026_11.py`; run them in that order, then `build_data.py`. `meta_extra.json` holds the look-alike pairs and camera notes |
 | `scripts/landcover/` | Builds `site/shared/data/landcover.js`, the green and cream land colours of the zoomed-out globe, from the Köppen-Geiger climate map (`build_landcover.py`) |
-| `scripts/borders/` | Builds the country and region outlines (`site/shared/geo/geo.js`, `world.js`, `regions.js`); after any change to `geo.js`, run `node scripts/borders/make_geo_lite.cjs site` to rebuild `site/shared/geo/geo_lite.js` |
+| `scripts/borders/` | Builds the country and region outlines (`site/shared/geo/geo.js`, `world.js`, `regions.js`); after any change to `geo.js`, run `node scripts/borders/make_geo_lite.cjs site/shared/geo` to rebuild `site/shared/geo/geo_lite.js` |
 | `docs/cheatsheets/` | Beginner, Amateur and Pro cheatsheets (PDF) |
-| `.github/workflows/` | Publishes the site to GitHub Pages: `site/` from `main` at the root, the New Version from `new-version-dashboard` under `/new/` |
+| `.github/workflows/` | Publishes `site/` from `main` to GitHub Pages |
 
 
 ## Known gaps

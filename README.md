@@ -2,10 +2,7 @@
 
 An interactive globe for learning GeoGuessr metas across all 143 countries with official coverage.
 
-| Version | Site | Branch |
-|---|---|---|
-| Original | [letmeguess-it.github.io/Geoguessr](https://letmeguess-it.github.io/Geoguessr/) | `main` |
-| New Version | [letmeguess-it.github.io/Geoguessr/new](https://letmeguess-it.github.io/Geoguessr/new/) | [`new-version-dashboard`](https://github.com/letmeguess-it/Geoguessr/tree/new-version-dashboard) |
+Live site: [letmeguess-it.github.io/Geoguessr](https://letmeguess-it.github.io/Geoguessr/) (published from `main`).
 
 > Unofficial fan project, not affiliated with GeoGuessr. Much of the data was drafted with AI and then curated, so double-check anything important.
 
@@ -42,7 +39,7 @@ Opened straight from disk (`site/index.html`), the page uses the simpler drawn g
 - [Project notes](docs/notes.md): feature details, what's new, repository layout, known gaps and ideas.
 - Real-photo links: `site/shared/data/refs.js`; how they were gathered: [scripts/refs/README.md](scripts/refs/README.md).
 - Land colours of the zoomed-out globe: `site/shared/data/landcover.js`, built by [scripts/landcover/build_landcover.py](scripts/landcover/build_landcover.py).
-- Publishing: `.github/workflows/pages.yml` builds `main`'s `site/` at the root and `new-version-dashboard`'s `site/` under `/new/`.
+- Publishing: `.github/workflows/pages.yml` publishes `main`'s `site/` to GitHub Pages.
 
 ## Credits and licences
 Meta references: [Plonk It](https://www.plonkit.net), [Geometas](https://www.geometas.com), [GeoCoach](https://www.geocoach.me) and [geoguessr-statistics](https://github.com/Crrrrrrr/geoguessr-statistics). Clue text is our own and the drawings are original; the Key Card's Photos tab only links to the photos on those sites. Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, tiles by [OpenFreeMap](https://openfreemap.org), drawn with [MapLibre GL JS](https://maplibre.org/); place search by [Photon](https://photon.komoot.io); land colours from the Köppen-Geiger climate map (Rubel et al. 2016). Details in [CREDITS.md](CREDITS.md).
