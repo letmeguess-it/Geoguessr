@@ -298,7 +298,7 @@ const immersive = () => document.querySelector('.body').classList.contains('imme
 function syncImmersive() { document.querySelector('.body').classList.toggle('immersive', !!S.sel && S.view === 'globe' && !S.landing && !S.cmp && !isMobile()); }
 function freeSpace() { // the part of the map not under a panel, in map pixels: {l, r} insets from the left and right
   if (!S.sel) return {l: 0, r: 0};
-  if (immersive()) return {l: Math.round($('.side').getBoundingClientRect().right) + 12, r: $('#card').offsetWidth + 22};
+  if (immersive()) return {l: Math.max(0, Math.round($('.side').getBoundingClientRect().right)) + 12, r: $('#card').offsetWidth + 22}; // the side panel can be tucked away (mobile/sidebar.js)
   return {l: 0, r: isMobile() ? 0 : $('#card').offsetWidth + 16};
 }
 window.addEventListener('resize', () => { const was = immersive(); syncImmersive(); if (was !== immersive() && VIEW && VIEW.update) VIEW.update(); });

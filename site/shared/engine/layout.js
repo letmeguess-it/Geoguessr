@@ -3,7 +3,7 @@
 // - A touch screen (phone or tablet): mobile in portrait, desktop in landscape; turning it switches.
 // - "Switch to desktop / mobile view" (About) stores a choice in localStorage geo.layout.v1 that wins over all of this.
 // Loaded as a plain, blocking script in <head> so the first paint already has the right layout. Links (#globe/jp…) are the
-// same in both layouts. window.LAYOUT.phone looks like a MediaQueryList (matches, addEventListener('change', fn)).
+// same in both layouts. <html data-touch> marks a touch screen. window.LAYOUT.phone looks like a MediaQueryList (matches, addEventListener('change', fn)).
 (function () {
   'use strict';
   var KEY = 'geo.layout.v1', root = document.documentElement, subs = [];
@@ -15,7 +15,10 @@
   }
   var cur = stored() || auto();
   root.setAttribute('data-ui', cur);
+  var touch = function () { if (mm('(pointer: coarse)')) root.setAttribute('data-touch', ''); else root.removeAttribute('data-touch'); }; // phones and tablets (mobile/sidebar.js)
+  touch();
   function update() {
+    touch();
     var next = stored() || auto(); if (next === cur) return;
     cur = next; root.setAttribute('data-ui', cur);
     var ev = {matches: cur === 'mobile'};

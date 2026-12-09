@@ -15,3 +15,16 @@ html[data-ui="mobile"] .kc-grab::before{content:"";width:40px;height:5px;border-
 html[data-ui="mobile"] .kc-grab:focus-visible{outline:2px solid var(--focus);outline-offset:-3px}
 html[data-ui="mobile"] .card .kc-h{padding-top:2px}
 @media (prefers-reduced-motion: reduce){html[data-ui="mobile"] .card{transition:none}}
+
+/* Phones turned sideways get the desktop layout, but the screen is short: the side panel (search, filter, views) is tucked
+   away and opens from the ☰ button over the map, so the map and the Key Card get the width. See mobile/sidebar.js. */
+.side-tg{display:none}
+@media (max-height: 500px){
+  html[data-ui="desktop"][data-touch] .side{position:absolute;top:8px;left:8px;bottom:8px;border-radius:18px;transform:translateX(calc(-100% - 24px));visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s;overflow-y:auto;box-shadow:var(--shadow);animation:none}
+  html[data-ui="desktop"][data-touch].side-open .side{transform:none;visibility:visible;transition:transform .22s ease}
+  html[data-ui="desktop"][data-touch] .side-tg{display:flex;align-items:center;justify-content:center;position:absolute;top:10px;left:10px;z-index:45;width:42px;height:42px;padding:0;border:1px solid var(--line-2);border-radius:12px;background:var(--pop);color:inherit;box-shadow:var(--shadow);cursor:pointer}
+  html[data-ui="desktop"][data-touch] .side-tg svg{width:20px;height:20px}
+  html[data-ui="desktop"][data-touch] #view:not(.fill){padding-top:58px} /* Study, Table…: start below the ☰ button */
+  html[data-ui="desktop"][data-touch] .side-tg:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+}
+@media (max-height: 500px) and (prefers-reduced-motion: reduce){html[data-ui="desktop"][data-touch] .side{transition:none}}
