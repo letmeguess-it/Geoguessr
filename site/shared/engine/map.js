@@ -267,10 +267,17 @@
 
   const webgl = () => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } }; // MapLibre 6 needs WebGL2; without it the canvas globe loads
 
-  let lcReady = false;
+  // landcover.js (~0.44 MB) is not in index.html: it is fetched once the map starts, so the first picture does not wait for it;
+  // a land tile asked for before it arrives waits for it
+  let lcReady = false, lcP = null;
+  const lcLoad = () => lcP || (lcP = new Promise((ok) => {
+    if (window.LANDCOVER) { ok(); return; }
+    const el = document.createElement('script'); el.src = 'shared/data/landcover.js?v=2026-12-03a'; el.onload = ok; el.onerror = ok; document.head.appendChild(el);
+  }));
   const lcProtocol = () => {
     if (lcReady || !window.maplibregl || !maplibregl.addProtocol) return; lcReady = true;
     maplibregl.addProtocol('lc', async (params) => {
+      await lcLoad();
       const b64 = window.LANDCOVER && window.LANDCOVER[params.url.slice(5)];
       if (!b64) throw new Error('no land tile ' + params.url);
       const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
@@ -807,11 +814,11 @@
       if (styleReady && has) syncMinZoom(); syncPad(0);
     }); ro.observe(wrap); }
 
-    // arrival: spin in from the Americas on the first visit
+    // arrival: spin in from the Americas on the first visit (not on phones and tablets: they start at the home view at once)
     padNow = wantPad(); map.setPadding(padNow);
     map.jumpTo({zoom: zoomFor(1, -GLOBE_HOME[1])});
     if (S.sel) { lastSel = S.sel; arrive(); }
-    else if (!X.seen && !reduceMotion()) { map.jumpTo({center: [-95, 12], zoom: zoomFor(0.9, 12)}); map.once('style.load', () => setTimeout(() => { if (!dead && !S.sel && !lastSel) fly(-GLOBE_HOME[0], -GLOBE_HOME[1], 1, 2200); }, 50)); }
+    else if (!X.seen && !reduceMotion() && !document.documentElement.hasAttribute('data-touch')) { map.jumpTo({center: [-95, 12], zoom: zoomFor(0.9, 12)}); map.once('style.load', () => setTimeout(() => { if (!dead && !S.sel && !lastSel) fly(-GLOBE_HOME[0], -GLOBE_HOME[1], 1, 2200); }, 50)); }
     if (!X.seen) msg(window.matchMedia('(pointer: coarse)').matches ? 'Drag to move · pinch to zoom · tap a country' : 'Drag to move · scroll to zoom · click a country', 6500);
     X.seen = true;
 
