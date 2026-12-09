@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://tiles.openfreemap.org https://photon.komoot.io https://s3.amazonaws.com data: blob:; worker-src 'self' blob:; child-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="shared/engine/layout.js?v=2026-12-09a"></script><!-- picks desktop or mobile before the first paint -->
 <title>World Meta Explorer</title>
 <link rel="stylesheet" href="shared/vendor/maplibre-gl.css?v=6.21.0">
 <link rel="modulepreload" href="shared/vendor/maplibre-gl.mjs?v=6.21.0"><!-- MapLibre starts downloading at once, not after maplibre-boot.js -->
@@ -108,6 +109,7 @@ h1{font-family:var(--serif);font-weight:400;font-size:1.35rem;margin:0;letter-sp
 .about{position:absolute;left:calc(100% + 8px);bottom:10px;width:min(330px,92vw);background:var(--pop);border:1px solid var(--line-2);border-radius:12px;padding:10px 12px;box-shadow:var(--shadow);font-size:.8rem;color:var(--text-2);line-height:1.45;z-index:50}
 .about[hidden]{display:none}
 .about p{margin:0 0 6px}.about p:last-child{margin:0}
+.lay-sw{font:inherit;font-size:.85rem;color:inherit;background:none;border:1px solid var(--line-2);border-radius:999px;padding:4px 12px;cursor:pointer}.lay-sw:hover{background:var(--line)}
 
 /* stage: the view fills it, the Key Card floats on top */
 .stage{position:relative;flex:1;min-height:0;overflow:hidden}
@@ -373,7 +375,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .tw-pr b{color:var(--text);font-size:.85rem}
 .tw-pr .kind{font-size:.64rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line-2);border-radius:999px;padding:0 7px;margin-left:auto}
 .tw-tx{display:block;line-height:1.45}
-@media (max-width:760px){.tw-main{grid-template-columns:minmax(0,1fr)}.tw-graph{display:none}.tw-list{border-left:0;border-top:1px solid var(--line)}.tw-bar{padding:8px 10px 4px}}
+/* mobile layout (data-ui, set by shared/engine/layout.js) */:where(html[data-ui="mobile"]) .tw-main{grid-template-columns:minmax(0,1fr)}:where(html[data-ui="mobile"]) .tw-graph{display:none}:where(html[data-ui="mobile"]) .tw-list{border-left:0;border-top:1px solid var(--line)}:where(html[data-ui="mobile"]) .tw-bar{padding:8px 10px 4px}
 /* study path */
 .sd{max-width:980px;margin:0 auto;padding:16px 18px 48px}
 .sd-head{display:flex;gap:18px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}
@@ -417,7 +419,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .sd-m{display:inline-flex;flex-direction:column;gap:3px;font-size:.75rem;color:var(--text-2);min-width:130px;font-variant-numeric:tabular-nums}
 .sd-done{margin-left:auto;display:inline-flex;gap:6px;align-items:center;font-size:.85rem;color:var(--text-2);cursor:pointer;min-height:38px}
 .sd-done input{width:18px;height:18px;accent-color:#1f8a4c}
-@media (max-width:760px){.sd-stages{flex-direction:column;align-items:stretch}.sd-arr{transform:rotate(90deg);height:22px}.sd-stage{min-width:0}.sd{padding:10px 10px 36px}.sd-head h2{font-size:1.4rem}.sd-step{grid-template-columns:30px minmax(0,1fr);padding:12px}.sd-num{width:28px;height:28px;font-size:.85rem}}
+/* mobile layout (data-ui, set by shared/engine/layout.js) */:where(html[data-ui="mobile"]) .sd-stages{flex-direction:column;align-items:stretch}:where(html[data-ui="mobile"]) .sd-arr{transform:rotate(90deg);height:22px}:where(html[data-ui="mobile"]) .sd-stage{min-width:0}:where(html[data-ui="mobile"]) .sd{padding:10px 10px 36px}:where(html[data-ui="mobile"]) .sd-head h2{font-size:1.4rem}:where(html[data-ui="mobile"]) .sd-step{grid-template-columns:30px minmax(0,1fr);padding:12px}:where(html[data-ui="mobile"]) .sd-num{width:28px;height:28px;font-size:.85rem}
 /* practice quiz */
 .qz{max-width:1180px;margin:0 auto;padding:14px 18px 40px}
 .qz-bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-bottom:14px}
@@ -476,7 +478,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .qz-note{margin:14px 0 8px}
 #qz-reset-box{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .qz-empty{display:flex;flex-direction:column;gap:6px;padding:30px 10px;text-align:center;color:var(--text-2)}
-@media (max-width:760px){.qz{padding:10px 10px 30px}.qz-main{grid-template-columns:minmax(0,1fr)}.qz-ask{font-size:1.2rem}.qz-art{min-height:0}.qz-art .draw-pole,.qz-art .draw-bollard{height:180px}.qz-ans{grid-template-columns:minmax(0,1fr)}}
+/* mobile layout (data-ui, set by shared/engine/layout.js) */:where(html[data-ui="mobile"]) .qz{padding:10px 10px 30px}:where(html[data-ui="mobile"]) .qz-main{grid-template-columns:minmax(0,1fr)}:where(html[data-ui="mobile"]) .qz-ask{font-size:1.2rem}:where(html[data-ui="mobile"]) .qz-art{min-height:0}:where(html[data-ui="mobile"]) .qz-art .draw-pole,:where(html[data-ui="mobile"]) .qz-art .draw-bollard{height:180px}:where(html[data-ui="mobile"]) .qz-ans{grid-template-columns:minmax(0,1fr)}
 /* Key Card tabs and route numbering */
 .kc-tabs{display:flex;gap:2px;margin:6px 10px 0;background:var(--surface-2);padding:2px;border-radius:9px;border:1px solid var(--line);flex:none}
 .kc-tab{flex:1;border:0;background:transparent;padding:3px 8px;border-radius:7px;cursor:pointer;color:var(--text-2);font:inherit;font-size:.78rem;font-weight:500}
@@ -543,7 +545,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .door-m{display:flex;flex-direction:column;gap:4px;font-size:.78rem;color:var(--text-2);font-variant-numeric:tabular-nums}
 .land-more{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .land-foot{margin:14px 0 0;font-size:.75rem;color:var(--muted)}
-@media (max-width:760px){.land{padding:10px 8px 16px}.land-doors{grid-template-columns:minmax(0,1fr)}.land-in{border-radius:16px}}
+/* mobile layout (data-ui, set by shared/engine/layout.js) */:where(html[data-ui="mobile"]) .land{padding:10px 8px 16px}:where(html[data-ui="mobile"]) .land-doors{grid-template-columns:minmax(0,1fr)}:where(html[data-ui="mobile"]) .land-in{border-radius:16px}
 
 /* compare: two countries side by side */
 .cmpv{position:absolute;inset:0;z-index:45;overflow:auto;padding:12px;background:color-mix(in srgb,var(--surface) 55%,transparent);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
@@ -582,55 +584,55 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .tw-item .tw-row{padding-bottom:30px}
 .tw-cmp{position:absolute;right:9px;bottom:7px;border:1px solid var(--line-2);background:var(--surface);border-radius:999px;padding:1px 10px;font-size:.72rem;color:var(--text-2);cursor:pointer;min-height:24px}
 .tw-cmp:hover{border-color:var(--s1);color:var(--s1)}
-@media (max-width:760px){
-  .cmpv{position:fixed;top:auto;left:0;right:0;bottom:0;height:calc(100dvh - 90px);z-index:60;padding:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-  .cmp-in{border-radius:16px 16px 0 0;min-height:100%;padding:10px}
-  .cmp-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 8px}
-  .cmp-k{grid-column:1/-1;flex-direction:row;align-items:center;gap:8px}
-  .cmp-hd .cmp-k{display:none}
-  .cmp-hd{top:-10px}
-  .cmp-col{flex-wrap:wrap}.cmp-col .kc-flag{display:none}.cmp-open{display:none}
-  .cmp-art .draw-pole,.cmp-art .draw-bollard{height:90px}
-  .cmp-art .draw-road{width:120px}
-}
+/* mobile layout (data-ui, set by shared/engine/layout.js) */
+  :where(html[data-ui="mobile"]) .cmpv{position:fixed;top:auto;left:0;right:0;bottom:0;height:calc(100dvh - 90px);z-index:60;padding:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+  :where(html[data-ui="mobile"]) .cmp-in{border-radius:16px 16px 0 0;min-height:100%;padding:10px}
+  :where(html[data-ui="mobile"]) .cmp-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 8px}
+  :where(html[data-ui="mobile"]) .cmp-k{grid-column:1/-1;flex-direction:row;align-items:center;gap:8px}
+  :where(html[data-ui="mobile"]) .cmp-hd .cmp-k{display:none}
+  :where(html[data-ui="mobile"]) .cmp-hd{top:-10px}
+  :where(html[data-ui="mobile"]) .cmp-col{flex-wrap:wrap}:where(html[data-ui="mobile"]) .cmp-col .kc-flag{display:none}:where(html[data-ui="mobile"]) .cmp-open{display:none}
+  :where(html[data-ui="mobile"]) .cmp-art .draw-pole,:where(html[data-ui="mobile"]) .cmp-art .draw-bollard{height:90px}
+  :where(html[data-ui="mobile"]) .cmp-art .draw-road{width:120px}
+
 
 /* tablets: a narrower sidebar */
 @media (max-width: 1080px){ .side{width:232px} }
 /* phones: one tab at a time. A row of tabs that slides sideways (views, GitHub, Sign in, GeoGuessr, About), then one line with
    the search and the driving-side switch; the rest of the screen is the open view, with the Key Card as a sheet at the bottom */
-@media (max-width: 760px){
-  .body{flex-direction:column;overflow-x:hidden}
-  .side{width:auto;min-width:0;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;padding:0 10px 8px;border-right:0;border-bottom:1px solid var(--line)}
-  .mslide{order:0;flex:0 0 calc(100% + 20px);min-width:0;display:flex;align-items:center;gap:2px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;margin:0 -10px;padding:6px 10px 0;border-bottom:1px solid var(--line);-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
-  .mslide::-webkit-scrollbar{display:none}
-  .tabs{flex:none;flex-direction:row;gap:2px}
-  .tab,.mslide>.sgn,.mslide>.gg,.mslide>.abt{flex:none;scroll-snap-align:start}
-  .tab{padding:9px 12px 11px;font-size:.9rem;gap:7px;border-radius:9px 9px 0 0}
-  .tab svg{display:block;width:17px;height:17px}
-  .tab[aria-selected="true"]{background:transparent;box-shadow:none}
-  .tab[aria-selected="true"]::before{left:10px;right:10px;top:auto;bottom:0;width:auto;height:3px;border-radius:3px 3px 0 0}
-  .tab-link span{display:inline}.tab-link .ext{margin-left:2px}
-  .sbar{order:1;flex:1 1 160px;min-width:0}
-  .sug{position:static;width:100%;margin-top:6px;max-height:38dvh;box-shadow:none} /* phones: in the flow, so it pushes the view down instead of covering it */
-  .fgrp{order:2;flex:none;gap:6px;padding:0}
-  .fgrp>svg{display:none}
-  .dchips{flex:none}
-  .dchip{padding:4px 9px;gap:5px}
-  .dchip .n{display:none}
-  .sgn{margin:0 0 0 6px;position:static}
-  .sgn-b{width:auto;height:32px;padding:0 10px;border-radius:999px;font-size:.8rem;gap:6px}.sgn-b svg{width:16px;height:16px}
-  .sgn-pop{left:8px;right:8px;top:calc(100% + 6px);bottom:auto;width:auto}
-  .gg{margin-left:6px;padding:5px 10px;border-radius:999px;gap:6px}.gg small,.gg .ext{display:none}.gg svg{width:16px;height:16px}.gg b{font-size:.74rem}
-  .abt{margin:0 0 0 6px;padding:2px}
-  .abt-t{display:inline;font-size:.85rem}
-  .about{position:absolute;left:8px;right:8px;top:calc(100% + 6px);bottom:auto;width:auto;max-height:65dvh;overflow:auto;z-index:70}
-  .ph-tab{padding:6px 11px}
-  .ttl{display:none!important}.stage.on-globe #view{top:0}
+/* mobile layout (data-ui, set by shared/engine/layout.js) */
+  :where(html[data-ui="mobile"]) .body{flex-direction:column;overflow-x:hidden}
+  :where(html[data-ui="mobile"]) .side{width:auto;min-width:0;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;padding:0 10px 8px;border-right:0;border-bottom:1px solid var(--line)}
+  :where(html[data-ui="mobile"]) .mslide{order:0;flex:0 0 calc(100% + 20px);min-width:0;display:flex;align-items:center;gap:2px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;margin:0 -10px;padding:6px 10px 0;border-bottom:1px solid var(--line);-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+  :where(html[data-ui="mobile"]) .mslide::-webkit-scrollbar{display:none}
+  :where(html[data-ui="mobile"]) .tabs{flex:none;flex-direction:row;gap:2px}
+  :where(html[data-ui="mobile"]) .tab,:where(html[data-ui="mobile"]) .mslide>.sgn,:where(html[data-ui="mobile"]) .mslide>.gg,:where(html[data-ui="mobile"]) .mslide>.abt{flex:none;scroll-snap-align:start}
+  :where(html[data-ui="mobile"]) .tab{padding:9px 12px 11px;font-size:.9rem;gap:7px;border-radius:9px 9px 0 0}
+  :where(html[data-ui="mobile"]) .tab svg{display:block;width:17px;height:17px}
+  :where(html[data-ui="mobile"]) .tab[aria-selected="true"]{background:transparent;box-shadow:none}
+  :where(html[data-ui="mobile"]) .tab[aria-selected="true"]::before{left:10px;right:10px;top:auto;bottom:0;width:auto;height:3px;border-radius:3px 3px 0 0}
+  :where(html[data-ui="mobile"]) .tab-link span{display:inline}:where(html[data-ui="mobile"]) .tab-link .ext{margin-left:2px}
+  :where(html[data-ui="mobile"]) .sbar{order:1;flex:1 1 160px;min-width:0}
+  :where(html[data-ui="mobile"]) .sug{position:static;width:100%;margin-top:6px;max-height:38dvh;box-shadow:none} /* phones: in the flow, so it pushes the view down instead of covering it */
+  :where(html[data-ui="mobile"]) .fgrp{order:2;flex:none;gap:6px;padding:0}
+  :where(html[data-ui="mobile"]) .fgrp>svg{display:none}
+  :where(html[data-ui="mobile"]) .dchips{flex:none}
+  :where(html[data-ui="mobile"]) .dchip{padding:4px 9px;gap:5px}
+  :where(html[data-ui="mobile"]) .dchip .n{display:none}
+  :where(html[data-ui="mobile"]) .sgn{margin:0 0 0 6px;position:static}
+  :where(html[data-ui="mobile"]) .sgn-b{width:auto;height:32px;padding:0 10px;border-radius:999px;font-size:.8rem;gap:6px}:where(html[data-ui="mobile"]) .sgn-b svg{width:16px;height:16px}
+  :where(html[data-ui="mobile"]) .sgn-pop{left:8px;right:8px;top:calc(100% + 6px);bottom:auto;width:auto}
+  :where(html[data-ui="mobile"]) .gg{margin-left:6px;padding:5px 10px;border-radius:999px;gap:6px}:where(html[data-ui="mobile"]) .gg small,:where(html[data-ui="mobile"]) .gg .ext{display:none}:where(html[data-ui="mobile"]) .gg svg{width:16px;height:16px}:where(html[data-ui="mobile"]) .gg b{font-size:.74rem}
+  :where(html[data-ui="mobile"]) .abt{margin:0 0 0 6px;padding:2px}
+  :where(html[data-ui="mobile"]) .abt-t{display:inline;font-size:.85rem}
+  :where(html[data-ui="mobile"]) .about{position:absolute;left:8px;right:8px;top:calc(100% + 6px);bottom:auto;width:auto;max-height:65dvh;overflow:auto;z-index:70}
+  :where(html[data-ui="mobile"]) .ph-tab{padding:6px 11px}
+  :where(html[data-ui="mobile"]) .ttl{display:none!important}:where(html[data-ui="mobile"]) .stage.on-globe #view{top:0}
   /* the Key Card never takes more than about half the screen, so the selected country stays in view above it; longer cards scroll inside */
-  .card{position:fixed;left:0;right:0;top:auto;bottom:0;width:auto;height:auto;max-height:55vh;max-height:55dvh;border-radius:16px 16px 0 0;transform:translateY(105%);z-index:40}
-  .card.open{transform:none}
-  .stage.shrink #view{right:0}
-}
+  :where(html[data-ui="mobile"]) .card{position:fixed;left:0;right:0;top:auto;bottom:0;width:auto;height:auto;max-height:55vh;max-height:55dvh;border-radius:16px 16px 0 0;transform:translateY(105%);z-index:40}
+  :where(html[data-ui="mobile"]) .card.open{transform:none}
+  :where(html[data-ui="mobile"]) .stage.shrink #view{right:0}
+
 /* ---------- liquid glass: a country open on the globe (desktop) ----------
    The map fills the whole page; the sidebar, the Key Card and the title float over it as frosted glass,
    about 10% see-through over a heavy blur, so the map shows behind them without disturbing what they say. */
@@ -662,7 +664,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .gzs output{min-width:34px;text-align:right;font-size:.74rem;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text-2)}
 .gctl{transition:left .25s ease}
 .body.immersive .gctl{left:286px;bottom:12px} /* clear of the glass sidebar */
-@media (max-width:760px){.gzs input[type=range]{width:96px}.gctl{bottom:44px}.gmsg{bottom:88px}} /* above the map's credit line */
+/* mobile layout (data-ui, set by shared/engine/layout.js) */:where(html[data-ui="mobile"]) .gzs input[type=range]{width:96px}:where(html[data-ui="mobile"]) .gctl{bottom:44px}:where(html[data-ui="mobile"]) .gmsg{bottom:88px} /* above the map's credit line */
 /* sidebar: the 3D view switch, under the views */
 .t3d{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;padding:8px 10px;margin-top:2px;border-radius:9px;cursor:pointer;color:var(--text-2);font:inherit;font-weight:500;font-size:.92rem;text-align:left}
 .t3d svg{width:18px;height:18px;flex:none;opacity:.8}
@@ -673,10 +675,10 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 .t3d[aria-pressed="true"]{color:var(--text)}.t3d[aria-pressed="true"] svg{opacity:1;color:var(--s1)}
 .t3d[aria-pressed="true"] .sw{background:var(--s1)}.t3d[aria-pressed="true"] .sw::after{transform:translateX(12px)}
 @media (prefers-reduced-motion: reduce){.t3d .sw,.t3d .sw::after{transition:none}}
-@media (max-width:760px){.mslide>.t3d{flex:none;width:auto;margin:0 0 0 6px;padding:5px 10px;border-radius:999px;border:1px solid var(--line-2);font-size:.8rem;gap:6px}.mslide>.t3d svg{width:16px;height:16px}.mslide>.t3d .sw{width:24px;height:14px}.mslide>.t3d .sw::after{width:10px;height:10px}.mslide>.t3d[aria-pressed="true"] .sw::after{transform:translateX(10px)}}
+/* mobile layout (data-ui, set by shared/engine/layout.js) */:where(html[data-ui="mobile"]) .mslide>.t3d{flex:none;width:auto;margin:0 0 0 6px;padding:5px 10px;border-radius:999px;border:1px solid var(--line-2);font-size:.8rem;gap:6px}:where(html[data-ui="mobile"]) .mslide>.t3d svg{width:16px;height:16px}:where(html[data-ui="mobile"]) .mslide>.t3d .sw{width:24px;height:14px}:where(html[data-ui="mobile"]) .mslide>.t3d .sw::after{width:10px;height:10px}:where(html[data-ui="mobile"]) .mslide>.t3d[aria-pressed="true"] .sw::after{transform:translateX(10px)}
 /* map controls: Terrain sits just above the whole-globe button, so the row stays short */
 #g-ter{position:absolute;left:0;bottom:calc(100% + 6px)}
-@media (max-width:760px){.gctl{gap:4px}.gzs input[type=range]{width:56px}}
+/* mobile layout (data-ui, set by shared/engine/layout.js) */:where(html[data-ui="mobile"]) .gctl{gap:4px}:where(html[data-ui="mobile"]) .gzs input[type=range]{width:56px}
 /* Poles, Bollards, Road lines: one full-width row each; the drawing keeps its size, the name | description and detail sit beside it */
 .g3.rows{display:flex;flex-direction:column;gap:6px}
 .g3.rows .t{display:grid;grid-template-columns:112px minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:10px;row-gap:2px;align-items:start;padding:6px 8px}
@@ -753,7 +755,7 @@ table.tb{border-collapse:collapse;width:100%;font-size:.82rem}
 /* the typing box sits exactly where the number was, the same size: the slider never moves */
 .gzi{width:40px;min-width:40px;height:20px;box-sizing:border-box;flex:none;margin:0;border:1px solid var(--s1);border-radius:5px;background:var(--surface);color:var(--text);
   font-family:inherit;font-size:.74rem;font-weight:600;line-height:18px;text-align:right;padding:0 3px;font-variant-numeric:tabular-nums;outline:none;box-shadow:0 0 0 2px color-mix(in srgb,var(--s1) 25%,transparent)}
-@media (max-width: 430px){ .dchip{padding:4px 8px} .slab{display:none} }
+@media (max-width: 430px){ :where(html[data-ui="mobile"]) .dchip{padding:4px 8px} :where(html[data-ui="mobile"]) .slab{display:none} }
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
 </head>

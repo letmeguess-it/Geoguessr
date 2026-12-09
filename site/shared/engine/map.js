@@ -26,10 +26,10 @@
   const REG = ['Noto Sans Regular'], BOLD = ['Noto Sans Bold'], ITAL = ['Noto Sans Italic'];
   const Z = (...stops) => ['interpolate', ['linear'], ['zoom'], ...stops];
   // names of countries, states, provinces, districts, islands and capitals: the same size for all at a given zoom (8 at the globe
-  // view), growing as you zoom. On a phone (the app's 760 px breakpoint) every name is smaller, and each kind of name only shows
+  // view), growing as you zoom. In the mobile layout (shared/engine/layout.js) every name is smaller, and each kind of name only shows
   // from a closer zoom (NAME_MINZ), so the small screen never fills with names it cannot hold
   const NAME_STOPS = [1.5, 8, 3, 9, 4.5, 10, 6, 11, 8, 12, 11, 13.5, 14, 15];
-  const PHONE = window.matchMedia('(max-width: 760px)'), PHONE_SCALE = 0.82;
+  const PHONE = window.LAYOUT ? window.LAYOUT.phone : window.matchMedia('(max-width: 760px)'), PHONE_SCALE = 0.82; // the mobile layout (layout.js)
   let nameScale = PHONE.matches ? PHONE_SCALE : 1;
   const nameSize = () => Z(...NAME_STOPS.map((v, i) => (i % 2 ? Math.round(v * nameScale * 10) / 10 : v)));
   const sizeAt = (z) => { const a = NAME_STOPS; let v = a[a.length - 1]; if (z <= a[0]) v = a[1]; else for (let i = 2; i < a.length; i += 2) if (z <= a[i]) { v = a[i - 1] + (a[i + 1] - a[i - 1]) * (z - a[i - 2]) / (a[i] - a[i - 2]); break; } return v * nameScale; };

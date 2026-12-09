@@ -195,7 +195,7 @@ const sideOf = (c) => (c.side === 'L' ? 'L' : 'R');
 const matches = (c) => !S.drive || sideOf(c) === S.drive;
 const level = (c) => (!matches(c) ? 0 : !S.hl ? 2 : S.hl.has(c.n) ? 2 : (S.hw && S.hw.has(c.n)) ? 1 : 0); // 2 full, 1 half, 0 dimmed
 const CARD_W = 388; // card width plus its margin
-const isMobile = () => window.matchMedia('(max-width:760px)').matches;
+const isMobile = () => (window.LAYOUT ? window.LAYOUT.mobile : window.matchMedia('(max-width:760px)').matches); // the layout picked by shared/engine/layout.js
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const strip = (c, t) => String(t || '').replace(new RegExp('^' + c.short.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ':\\s*'), '');
@@ -226,7 +226,10 @@ function buildChrome() {
     <p><b>Study</b> is a learning path in ten steps, from driving side and scripts to poles, bollards and look-alike pairs; each step opens the matching drill. <b>Look-alikes</b> lists the confusable pairs for every continent.</p>
     <p><b>Practice</b> quizzes you on the clues: a pole, bollard, plate, road-line drawing or a language sample, and four countries to choose from (keys 1 to 4, Enter for the next one). Wrong options are look-alikes and neighbours. Questions you miss come back sooner; progress is saved in this browser only. <b>3D view</b> in the sidebar tilts the map as you zoom in and raises mountains and buildings.</p>
     <p>Data: your Geoguessr learning sheet (${C.length} countries, snapshot ${esc(D.snapshot)}) and the Beginner, Amateur and Pro cheatsheets. Script and plate groupings are derived from those sheets. Borders: Natural Earth (public domain). Regions and districts: Natural Earth (public domain) and geoBoundaries (Runfola et al. 2020), each country's outlines under their own source licence (CC BY, ODbL, CC BY-SA, national open licences; <a href="${REPO_URL}/blob/main/data/csv/Boundary%20Licences.csv" target="_blank" rel="noopener">list by country</a>), brought up to the current provinces and matched to the sheet's region list. District calling codes: libphonenumber (Apache 2.0). Terrain: Terrain Tiles by Mapzen on AWS Open Data: United States 3DEP and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey; global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration; and national data from Australia, Austria, Canada, the EU, Mexico, New Zealand, Norway and the UK (<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">full credits</a>). Towns: GeoNames (CC BY 4.0). Map: © OpenStreetMap contributors, tiles from OpenFreeMap (OpenMapTiles), drawn with MapLibre GL (BSD); place search beyond our town list by Photon (komoot) on OpenStreetMap data; land colours from the Köppen-Geiger climate map (Rubel et al. 2016, via kgcpy, BSD). Flags: country-flag-icons (MIT). Flags and clue drawings are simplified.</p>
-    <p><b>Unofficial fan project</b>, not affiliated with or endorsed by GeoGuessr. Much of the data was drafted with AI and then curated, so double-check anything important. Privacy: your progress stays in this browser; what you type in the search goes to Photon (komoot) to find places, and the map asks OpenFreeMap (streets) and AWS (terrain) for the area on screen.</p>`;
+    <p><b>Unofficial fan project</b>, not affiliated with or endorsed by GeoGuessr. Much of the data was drafted with AI and then curated, so double-check anything important. Privacy: your progress stays in this browser; what you type in the search goes to Photon (komoot) to find places, and the map asks OpenFreeMap (streets) and AWS (terrain) for the area on screen.</p>`
+    + (window.LAYOUT ? `<p><button type="button" class="lay-sw" id="lay-sw">Switch to ${LAYOUT.mobile ? 'desktop' : 'mobile'} view</button>${LAYOUT.chosen ? ` <small>(this device would normally get the ${LAYOUT.auto} view)</small>` : ''}</p>` : '');
+  const sw = $('#lay-sw'); // the layout is picked per device (shared/engine/layout.js); this overrides it, remembered in this browser
+  if (sw) sw.addEventListener('click', () => { LAYOUT.set(LAYOUT.mobile ? 'desktop' : 'mobile'); location.reload(); });
 }
 /* ---------- the zoom percentage: click or double-tap it to type a number from 0 to 100 ---------- */
 function wirePctEdit() {
@@ -1965,7 +1968,7 @@ function wirePhotos(el) { // sub-tabs inside the Photos tab
 }
 
 /* ---------- phones: one row of tabs that slides sideways (views, then Sign in, GeoGuessr and About), search and filter below ---------- */
-const PHONE = window.matchMedia('(max-width: 760px)');
+const PHONE = window.LAYOUT ? window.LAYOUT.phone : window.matchMedia('(max-width: 760px)'); // the mobile layout (shared/engine/layout.js)
 function placeChrome() {
   const side = $('.side'), nav = $('#tabs'), extra = [$('.sgn'), $('.gg'), $('#info')];
   let slide = $('#mslide');
