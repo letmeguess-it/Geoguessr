@@ -79,3 +79,18 @@
 :where(html[data-ui="mobile"]) .pk2 .pk-g.pk-scroll{max-height:370px}
 :where(html[data-ui="mobile"]) .kc-h .kc-cmp{padding:0 8px;font-size:0}
 :where(html[data-ui="mobile"]) .kc-h .kc-cmp span{font-size:.9rem}
+/* Offline use (shared/offline.js): the section at the top of About & help, and the note shown while offline */
+.offu{display:flex;flex-direction:column;gap:6px;padding-bottom:10px;margin-bottom:8px;border-bottom:1px solid var(--line)}
+.offu p{margin:0}
+.offu-h{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}
+.offu-st{font-size:.74rem;color:var(--muted)}
+.offu-b{display:flex;flex-wrap:wrap;gap:6px}
+.offu-b .btn,.offu-p .btn{font-size:.76rem;padding:4px 9px}
+.offu-x{color:var(--muted)}
+.offu-p{display:flex;align-items:center;gap:8px;font-size:.74rem}
+.offu-p[hidden]{display:none}
+.offu-p progress{flex:none;width:110px;height:6px;accent-color:var(--s1)}
+.offu-p span{flex:1;min-width:0}
+.offu-cr{font-size:.7rem;color:var(--muted)}
+.offl{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:90;max-width:calc(100vw - 24px);padding:6px 12px;border-radius:999px;background:var(--pop);border:1px solid var(--line-2);box-shadow:var(--shadow);font-size:.76rem;color:var(--text-2);pointer-events:none}
+.offl[hidden]{display:none}

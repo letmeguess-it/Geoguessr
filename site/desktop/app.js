@@ -221,7 +221,7 @@ function buildChrome() {
   $('#drive').innerHTML = `<button class="dchip" data-d="R" aria-pressed="false" title="Show only right-hand traffic">Right <span class="n">${nR}</span></button><button class="dchip" data-d="L" aria-pressed="false" title="Show only left-hand traffic">Left <span class="n">${nL}</span></button>`;
   $('#about').innerHTML = `<p><b>How to use</b>: drag the map, zoom with + / −, the scroll wheel or a pinch, click a country to open its Key Card. Hover or focus a photo in the card to see it large with its caption; click it to open the tip on Plonk It. Ctrl K jumps to the search.</p>
     <p><b>Photos</b>: the Key Card shows the real photos from the country's Plonk It guide, one chip per clue (key tips, plates, bollards, poles, road lines, signs, guardrails, language, car and camera, houses, landscape, regional), with Plonk It's own caption in the tooltip. Photos and captions © Plonk It contributors (plonkit.net), CC BY-NC-SA 4.0; they are shown from plonkit.net, not copied, and load only for the clue you open. Countries without a Plonk It guide show the text clues only.</p>
-    <p>The map's colours show the land at a glance: forests green, deserts sand, seas blue, ice pale, mountains brown with white peaks (Terrain, in the map's Layers menu: on or off). Land colours far out come from climate zones, so they are approximate. Hover a country to see whether it is on the sheet; the Right / Left filter greys out the countries that drive on the other side. Click a country and, once it is big enough on screen, its regions appear: hover one to see its name and ISO code; pick a state to see its districts, each with its own calling code where known (≈ marks the code of a nearby town). Type something you read (a street word, letter, route, region, town, phone area code or .domain) in the search line and the countries it could be light up on the globe. A region gets its outline and a town gets a dot. Press / to jump to the search line.</p>
+    <p>The map's colours show the land at a glance: forests green, deserts sand, seas blue, ice pale, mountains brown with white peaks (Terrain, in the map's Layers menu: on or off). Land colours far out come from climate zones, so they are approximate. Hover a country to see whether it is on the sheet; the Right / Left filter greys out the countries that drive on the other side. Click anywhere in a country: a pin marks the spot and its Key Card opens, with the Plonk It tips that name that state first; the map stays where it is. Its regions appear as thin lines: hover one to see its name and ISO code. Type something you read (a street word, letter, route, region, town, phone area code or .domain) in the search line and the countries it could be light up on the globe. A region gets its outline and a town gets a dot. Press / to jump to the search line.</p>
     <p><b>Compare</b> puts two countries side by side and marks the rows where they differ: press ⇄ on a Key Card, Compare on a look-alike pair or after a wrong Practice answer, or Shift-click a second country. Every view, country and comparison has its own link, so you can share it, and the browser's Back button steps back through them. The title brings you back to the start screen.</p>
     <p><b>Study</b> is a learning path in ten steps, from driving side and scripts to poles, bollards and look-alike pairs; each step opens the matching drill. <b>Look-alikes</b> lists the confusable pairs for every continent.</p>
     <p><b>Practice</b> quizzes you on the clues: a pole, bollard, plate, road-line drawing or a language sample, and four countries to choose from (keys 1 to 4, Enter for the next one). Wrong options are look-alikes and neighbours. Questions you miss come back sooner; progress is saved in this browser only. <b>3D view</b> in the map's Layers menu tilts the map as you zoom in and raises mountains and buildings.</p>
@@ -1618,12 +1618,13 @@ let CARD_TAB = 'clues'; // remembered while browsing countries
 const PK_CATS = [['key', 'Key tips'], ['plate', 'Plates'], ['bollard', 'Bollards'], ['pole', 'Poles'], ['road', 'Road lines'], ['sign', 'Signs'], ['rail', 'Guardrails'],
   ['lang', 'Language'], ['car', 'Car & camera'], ['house', 'Houses'], ['land', 'Landscape'], ['region', 'Regional'], ['other', 'More']];
 const PK_IMG = (path, w) => `https://www.plonkit.net/images/resize/${w}/80/${path.split('/').map(encodeURIComponent).join('/')}`;
+const PK_V = '2026-12-12a'; // version stamp of shared/data/plonkit/<CODE>.js (shared/offline.js saves the same URLs)
 let PK_CAT = 'key'; // the clue picked last, kept while browsing countries when the next one has it too
 function pkLoad(code, done) {
   const ix = (window.PLONKIT_INDEX || {})[code];
   if (!ix) { done(null); return; }
   if (window.PLONKIT && window.PLONKIT[code]) { done(window.PLONKIT[code]); return; }
-  const el = document.createElement('script'); el.src = `shared/data/plonkit/${code}.js?v=2026-12-12a`;
+  const el = document.createElement('script'); el.src = `shared/data/plonkit/${code}.js?v=${PK_V}`;
   el.onload = () => { el.remove(); done((window.PLONKIT || {})[code] || null); };
   el.onerror = () => { el.remove(); done(null); };
   document.head.appendChild(el);
@@ -2133,5 +2134,5 @@ document.addEventListener('keydown', (e) => {
   }
 });
 applyURL();
-window.__app = {S, C, select, setView, GEO, pickRegion: (id) => { if (searchRegion) searchRegion(id); }, refresh, get view() { return VIEW; }}; // handy for debugging (view.stat: recent globe frame times)
+window.__app = {S, C, select, setView, GEO, pkV: PK_V, warm: () => { openCountryData(); loadPlaces(); }, pickRegion: (id) => { if (searchRegion) searchRegion(id); }, refresh, get view() { return VIEW; }}; // handy for debugging (view.stat: recent globe frame times)
 })();

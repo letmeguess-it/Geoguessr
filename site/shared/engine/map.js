@@ -52,6 +52,9 @@
   // The open country's state names (o-rname) used to replace the map's own labels; now the map keeps its own names, which
   // appear naturally as you zoom in (user, 12 Dec). true brings our state names back.
   const OWN_STATE_NAMES = false;
+  // Our ringed capital dot and bold name for the open country (o-cap-dot, o-cap-lab) popped up on every selection; hidden
+  // (user, 12 Dec), the map's own city names stay. true brings them back.
+  const OWN_CAPITALS = false;
   const TKEY = 'geo.terrain.v1', TERRAIN_LAYERS = ['b-relief', 'b-hill'];
   const saveData = () => { try { return !!(navigator.connection && navigator.connection.saveData) || matchMedia('(prefers-reduced-data: reduce)').matches; } catch (e) { return false; } };
   let terrainOn = (() => { try { const v = localStorage.getItem(TKEY); return v == null ? !saveData() : v === '1'; } catch (e) { return !saveData(); } })();
@@ -196,10 +199,10 @@
         paint: {'text-color': '#202124', 'text-halo-color': 'rgba(255,255,255,.9)', 'text-halo-width': 1.6}},
       // the capital of the open country, and of a state or province picked (a language, a region clue, a search): a ringed
       // dot and the name larger, bolder and darker than every other name. Placed first, so the map's own label for it gives way
-      {id: 'o-cap-dot', type: 'circle', source: 'cap',
+      {id: 'o-cap-dot', type: 'circle', source: 'cap', layout: {visibility: OWN_CAPITALS ? 'visible' : 'none'},
         paint: {'circle-radius': ['case', ['get', 'nat'], 4.5, 3.8], 'circle-color': '#ffffff', 'circle-stroke-color': P.ink, 'circle-stroke-width': ['case', ['get', 'nat'], 2.2, 1.9]}},
       {id: 'o-cap-lab', type: 'symbol', source: 'cap',
-        layout: {'text-field': ['get', 'name'], 'text-font': BOLD, 'text-size': nameSize(), 'text-anchor': 'bottom', 'text-offset': [0, -0.7], 'text-max-width': 10,
+        layout: {visibility: OWN_CAPITALS ? 'visible' : 'none', 'text-field': ['get', 'name'], 'text-font': BOLD, 'text-size': nameSize(), 'text-anchor': 'bottom', 'text-offset': [0, -0.7], 'text-max-width': 10,
           'text-allow-overlap': true, 'text-pitch-alignment': 'viewport', 'text-rotation-alignment': 'viewport', 'symbol-z-order': 'source'},
         paint: {'text-color': '#000000', 'text-halo-color': 'rgba(255,255,255,.96)', 'text-halo-width': 2.6}},
       // our dots and names, on top: small countries, searched towns, names of searched places

@@ -7,7 +7,7 @@ This project combines our own work with open data and libraries. Each keeps its 
 |---|---|---|
 | Source code | `site/index.html`, `site/desktop/app.js`, `site/shared/engine/search.js`, `site/shared/engine/render.js`, `site/shared/engine/globe.js`, `site/shared/engine/map.js` (the MapLibre globe, its map style and colours), `site/shared/vendor/maplibre-boot.js` | MIT, see `LICENSE` |
 | Route numbering, border, land-colour and Plonk It build scripts | `scripts/routes/*`, `scripts/borders/*`, `scripts/landcover/*`, `scripts/refs/build_plonkit.py` | MIT, see `LICENSE` |
-| Layout and photo code | `site/desktop/cmdbar.js`, `site/desktop/cmdbar.css`, `site/shared/kc-photos.css` | MIT, see `LICENSE` |
+| Layout, photo and offline code | `site/desktop/cmdbar.js`, `site/desktop/cmdbar.css`, `site/shared/kc-photos.css`, `site/shared/offline.js`, `site/sw.js` | MIT, see `LICENSE` |
 | Land-colour tiles (derived data) | `site/shared/data/landcover.js` | Made from the Köppen-Geiger map listed below; credit it when reusing |
 | Clue content: country rows, sign and road-line specs, bollard and pole specs, language notes, hand-written search clues, route numbering rules and schematics | `site/shared/data/data.js`, `site/shared/data/clues.js`, `site/shared/geo/clues_world.js`, `site/shared/data/routes.js`, `data/csv/*.csv` | CC BY 4.0, see `LICENSE-DATA` |
 
@@ -59,6 +59,8 @@ The Key Card shows the photos and captions of each country's [Plonk It](https://
 | Photos (screenshots and graphics in the guides) | Plonk It contributors, [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), as stated on every Plonk It guide | Shown straight from plonkit.net (`https://www.plonkit.net/images/resize/…`); no image is stored in this repository |
 | Captions, guide sections, tip ids | Plonk It contributors, CC BY-NC-SA 4.0 | Stored in `site/shared/data/plonkit/<CODE>.js` (130 countries, 5,088 tips, read 12 Dec 2026), bold marks and link targets removed. These files are **not** under our CC BY 4.0 data licence: they keep CC BY-NC-SA 4.0 (non-commercial, share alike) and must keep this credit when reused |
 | Street View imagery inside the screenshots | © Google | Unchanged, as Plonk It shows it |
+
+**Offline use:** `site/sw.js` keeps the photos a visitor has looked at, or chose to save in About > Offline use, in that visitor's own browser (Cache Storage), fetched from plonkit.net as they are, for personal, non-commercial study. They are never uploaded, shared or added to this repository, and offline every card still shows the same credit and licence.
 
 Every Key Card names the guide it shows ("<country> on Plonk It"), the contributors and the licence, and each photo links back to its tip on plonkit.net. Countries without a Plonk It guide show no photos. If Plonk It asks for changes, rebuild without the affected guides (`scripts/refs/README.md`).
 
