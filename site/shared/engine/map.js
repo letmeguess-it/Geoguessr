@@ -342,8 +342,8 @@
       transformCameraUpdate: (st) => { if (userTilt) return {}; const p = tiltAt(st.zoom); return Math.abs(st.pitch - p) > 0.01 ? {pitch: p} : {}; }
     });
     map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation();
-    map.scrollZoom.setWheelZoomRate(1 / 600); map.scrollZoom.setZoomRate(1 / 140); // smaller, smoother steps per wheel notch and trackpad swipe
-    map.dragPan.enable(reduceMotion() ? {maxSpeed: 0} : {linearity: 0.25, easing: (t) => 1 - Math.pow(1 - t, 3), maxSpeed: 1400, deceleration: 2200}); // a drag glides to a stop
+    // wheel, trackpad and drag keep MapLibre's own feel (user, 12 Dec: the slowed-down steps felt laggy); reduced motion: no glide
+    if (reduceMotion()) map.dragPan.enable({maxSpeed: 0});
     map.addControl(new maplibregl.AttributionControl({compact: true}), 'bottom-right');
     // phones and tablets: the credits open at first, then fold into their (i) button so they stop covering the zoom controls
     if (document.documentElement.hasAttribute('data-touch')) setTimeout(() => { const a = wrap.querySelector('.maplibregl-ctrl-attrib.maplibregl-compact-show'); if (a && !dead) a.classList.remove('maplibregl-compact-show'); }, 6000);
@@ -656,7 +656,7 @@
       if (Math.abs(cv.width / pr - wrap.clientWidth) > 1.5 || Math.abs(cv.height / pr - wrap.clientHeight) > 1.5 || Math.abs(cv.clientWidth - wrap.clientWidth) > 1) { layout(); map.resize(); } // the drawing itself must match the container (else it stretches and clicks land wrong): resize before framing
       syncPad(450);
       paint();
-      if (S.sel !== lastSel) { lastSel = S.sel; regFor = null; if (S.sel && !selHasPlaces()) flyToCountry(S.sel); }
+      if (S.sel !== lastSel) { lastSel = S.sel; regFor = null; if (S.sel && !selHasPlaces() && !quietSel) flyToCountry(S.sel); }
       syncSelPin();
     }
 
@@ -714,31 +714,30 @@
       }
     });
     map.getCanvas().addEventListener('mouseleave', () => { setHover(null); setRegion(null); setDistrictHover(null); hideTip(); });
+    // A click is the whole selection (user, 12 Dec): the pin drops on the clicked spot, the Key Card shows the country under it
+    // (and the Plonk It tips that name the state there), and the camera stays where it is. No country -> state -> district
+    // steps and no flights: the map moves only when the user moves it. Shift-click with a country open still compares.
     map.on('click', (e) => {
       const h = hitAt(e.point);
-      if (!h) { if (S.sel) { hideTip(); select(null); } return; } // a click on the open sea or off the globe closes the Key Card
-      if (h.k !== 'pl' || BYC.get(h.d.code)) { clickAt = {ll: [e.lngLat.lng, e.lngLat.lat], t: performance.now()}; flyAt = {ll: clickAt.ll, t: clickAt.t}; setTimeout(syncSelPin, 0); } // the pin goes where the click landed
-      if (h.k === 'dist') { hideTip(); selectDistrict(h.d); return; } // a district of the selected state
-      if (h.k === 'set' && !e.originalEvent.shiftKey && window.REGIONS && h.d.nreg > 1 && (h.d.n === S.sel || map.getZoom() >= 5)) { // a state or province
-        const q = GEO.regionAt(h.d.n, [e.lngLat.lng, e.lngLat.lat]);
-        if (q && X.pickRegion) { hideTip(); X.pickRegion(q.r); if (h.d.n !== S.sel) select(h.d.n); return; } // the state first, so opening the country does not fly to the whole country
+      if (!h) { if (S.sel) { hideTip(); select(null); } return; } // the open sea or off the globe: closes the Key Card
+      const c = h.k === 'mk' || h.k === 'set' ? h.d.c : h.k === 'pl' || h.k === 'dist' ? (BYC.get(h.d.code) || (S.sel && BY.get(S.sel))) : null;
+      if (!c) { hideTip(); msg(`${h.d.n} isn't one of the ${C.length} countries on the sheet.`); return; }
+      if (e.originalEvent.shiftKey && S.sel && S.sel !== c.n) { pick(c.n, e.originalEvent); return; }
+      hideTip();
+      const ll = [e.lngLat.lng, e.lngLat.lat];
+      clickAt = {ll, t: performance.now()}; quietSel = true; setTimeout(syncSelPin, 0);
+      const regionHere = () => { const q = window.REGIONS && !GEO.isLite() ? GEO.regionAt(c.n, ll) : null; return q && window.REGIONS[q.r] ? window.REGIONS[q.r].n.replace(/ \(.*\)$/, '') : null; };
+      if (X.pickAt) X.pickAt(c.n, ll, regionHere()); else select(c.n);
+      quietSel = false;
+      if (!regionHere()) { // the state shapes are still loading: name the state as soon as they arrive
+        openCountryData(); clearInterval(pendPick); const t0 = performance.now();
+        pendPick = setInterval(() => {
+          if (dead || S.sel !== c.n || performance.now() - t0 > 8000) { clearInterval(pendPick); return; }
+          const r = regionHere(); if (r) { clearInterval(pendPick); if (X.pickAt) X.pickAt(c.n, ll, r); }
+        }, 150);
       }
-      if (h.k === 'set' && !e.originalEvent.shiftKey && h.d.n === S.sel && h.d.nreg > 1 && (!window.REGIONS || GEO.isLite())) { // its state shapes are still on their way
-        hideTip(); pickWhenReady(h.d.n, [e.lngLat.lng, e.lngLat.lat]); return;
-      }
-      if (h.k === 'mk' || h.k === 'set') pick(h.d.c.n, e.originalEvent);
-      else if (h.k === 'pl') { const c = BYC.get(h.d.code); if (c) pick(c.n, e.originalEvent); }
-      else { hideTip(); msg(`${h.d.n} isn't one of the ${C.length} countries on the sheet.`); }
     });
-    let pendPick = 0;
-    function pickWhenReady(n, ll) { // a click on a state of the open country before its shapes arrived: pick that state as soon as they do
-      openCountryData(); clearInterval(pendPick); const t0 = performance.now();
-      pendPick = setInterval(() => {
-        if (dead || S.sel !== n || performance.now() - t0 > 10000) { clearInterval(pendPick); return; }
-        if (!window.REGIONS || GEO.isLite()) return;
-        clearInterval(pendPick); const q = GEO.regionAt(n, ll); if (q && X.pickRegion) X.pickRegion(q.r);
-      }, 120);
-    }
+    let pendPick = 0, quietSel = false; // quietSel: the selection comes from a map click, so the camera does not fly
     map.on('zoom', () => { if (map.getZoom() > 5.5 && GEO.isLite()) GEO.loadFull(); }); // zoomed in far: fetch the finest borders now
     map.on('render', () => { STAT.last = performance.now(); });
 
@@ -838,8 +837,7 @@
     /* ----- the selection pin: a red pin exactly where the map was clicked or tapped to open a country, state or district.
        A place opened any other way (search, a link, Back, a list) gets it at the point its name is drawn (always inside it).
        The zoom slider, the typed zoom and the + button aim at it. A searched place's pin takes its place while it is shown. ----- */
-    var selPin = null, selPinKey = '', selPinLLNow = null, clickAt = null, flyAt = null; // flyAt: the last map click, for goTo (fly to the clicked spot)
-    // var: read by handlers set up above this line. clickAt: {ll, t} of the last map click that opens a place
+    var selPin = null, selPinKey = '', selPinLLNow = null, clickAt = null; // var: read by handlers set up above this line. clickAt: {ll, t} of the last map click that opens a place
     function selPinAt() { // [lon, lat, name] of the most specific place open, or null
       if (dSel && dSel.ll) return [dSel.ll[0], dSel.ll[1], dSel.n];
       const r = distState(), RG = window.REGIONS;
@@ -960,10 +958,6 @@
     }
     const easeIO = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
     function goTo(cam, ms) { // one smooth flight: eased, its length grown with the distance and the change of zoom
-      // a map click that opened a country, state or district: fly to the clicked spot itself (where the pin drops), at the zoom
-      // that place would be framed at, never further out than now, and quickly
-      const ck = flyAt && !flyAt.flown && performance.now() - flyAt.t < 2500 ? flyAt : null;
-      if (ck) { ck.flown = true; cam = {center: ck.ll, zoom: Math.min(16, Math.max(cam.zoom, map.getZoom() + 0.6))}; if (ms == null) ms = clamp(500 + Math.abs(cam.zoom - map.getZoom()) * 90, 550, 1100); }
       const o = {center: cam.center, zoom: cam.zoom, padding: padNow};
       if (ms === 0 || reduceMotion()) { map.jumpTo(o); return; }
       const c = map.getCenter(), d = d3.geoDistance([c.lng, c.lat], cam.center), dz = Math.abs(cam.zoom - map.getZoom());

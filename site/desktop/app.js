@@ -314,11 +314,20 @@ function syncChrome() {
 /* ---------- selection and views ---------- */
 function select(name, opts = {}) {
   if (opts.toggle && name && S.sel === name) name = null; // clicking the open country again closes its card
+  if (!opts.keepAt) S.at = null; // the pinned state belongs to a map click (pickAt)
   S.sel = name;
   if (name) { openCountryData(); S.landing = false; }
   syncURL(true);
   renderCard();
   refresh();
+}
+// a click on the map (map.js): the country under the pin opens (or stays open) and the Key Card shows the Plonk It tips that
+// name the state at the pin first; nothing is toggled closed and the camera does not move
+function pickAt(n, ll, rg) {
+  const fresh = !S.at || S.at.n !== n || S.at.rg !== rg;
+  S.at = {n, ll, rg: rg || null};
+  if (fresh && rg) PK_CAT = 'here';
+  if (S.sel === n) renderCard(); else select(n, {keepAt: true});
 }
 // a click opens a country; Shift-click with a country already open compares the two side by side
 const pick = (name, ev) => { if (ev && ev.shiftKey && S.sel && name && S.sel !== name) { openCompare(S.sel, name); return; } select(name, {toggle: true}); };
@@ -569,7 +578,7 @@ const GEO = (() => {
 // the globe: the real map (map.js, MapLibre) where WebGL works, else the canvas globe below
 function mountGlobe(host) {
   if (window.mountMapGlobe) {
-    const X = {$, esc, GEO, C, BY, BYC, S, MICRO, LABEL_AT, GLOBE_HOME, MICRO_AREA, REGION_PX, CARD_W, CLUES, sideOf, level, pick, select, hideTip, showTip, openCountryData, isMobile, reduceMotion, clamp, immersive, freeSpace, resetAll, goBack, onCam: (k) => { if (histCur && !restoring) histCur.cam = k; }, pickRegion: (id) => { if (searchRegion) searchRegion(id); },
+    const X = {$, esc, GEO, C, BY, BYC, S, MICRO, LABEL_AT, GLOBE_HOME, MICRO_AREA, REGION_PX, CARD_W, CLUES, sideOf, level, pick, select, hideTip, showTip, openCountryData, isMobile, reduceMotion, clamp, immersive, freeSpace, resetAll, goBack, onCam: (k) => { if (histCur && !restoring) histCur.cam = k; }, pickRegion: (id) => { if (searchRegion) searchRegion(id); }, pickAt: (n, ll, rg) => pickAt(n, ll, rg),
       get seen() { return GLOBE_SEEN; }, set seen(v) { GLOBE_SEEN = v; }};
     try { const v = window.mountMapGlobe(host, X); if (v) return v; } catch (e) { console.warn('Map failed, using the canvas globe', e); } }
   return mountCanvasGlobe(host);
@@ -1626,11 +1635,14 @@ function pkSummary(c, cat) { // our own one-line text for the clue, where the sh
 }
 function pkPane(c, P, ti, tp) { // chips (one per clue, with photo counts), our summary, then the photos of the open clue
   const by = {}; P.tips.forEach((r) => { (by[r[1]] = by[r[1]] || []).push(r); if (r[5]) (by.key = by.key || []).push(r); });
-  const cats = PK_CATS.filter(([k]) => by[k]);
+  const at = S.at && S.at.n === c.n && S.at.rg ? S.at.rg : null; // the state under the pin: its own tips first, as on Cartometa
+  if (at) { const re = new RegExp('(^|[^\\p{L}])' + at.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^\\p{L}])', 'iu'); const m = P.tips.filter((r) => re.test(r[3]) || re.test(r[4])); if (m.length) by.here = m; }
+  const cats = (by.here ? [['here', at]] : []).concat(PK_CATS.filter(([k]) => by[k]));
   if (!cats.length) return '';
-  const cur = by[PK_CAT] ? PK_CAT : cats[0][0], rows = by[cur], label = (PK_CATS.find((x) => x[0] === cur) || [, ''])[1];
+  const cur = by[PK_CAT] ? PK_CAT : cats[0][0], rows = by[cur], label = (cats.find((x) => x[0] === cur) || [, ''])[1];
   const sum = (k) => pkSummary(c, k);
-  const chips = cats.map(([k, l]) => `<button type="button" class="pk-c" role="tab" aria-selected="${k === cur}" data-pkc="${k}" data-ti="${ti(tp(`${l} · ${by[k].length} photo${by[k].length === 1 ? '' : 's'}`, sum(k) || (k === 'key' ? 'The tips Plonk It marks as the most useful for this country.' : 'Photos and notes from the Plonk It guide.')))}">${esc(l)}<span class="pk-n">${by[k].length}</span></button>`).join('');
+  const PINI = '<svg class="pk-pin" viewBox="0 0 12 16" aria-hidden="true"><path d="M6 0C2.7 0 0 2.6 0 5.9 0 10.3 6 16 6 16s6-5.7 6-10.1C12 2.6 9.3 0 6 0zm0 8.2A2.3 2.3 0 1 1 6 3.6a2.3 2.3 0 0 1 0 4.6z" fill="currentColor"/></svg>';
+  const chips = cats.map(([k, l]) => `<button type="button" class="pk-c${k === 'here' ? ' pk-here' : ''}" role="tab" aria-selected="${k === cur}" data-pkc="${k}" data-ti="${ti(tp(`${l} · ${by[k].length} photo${by[k].length === 1 ? '' : 's'}`, k === 'here' ? `The Plonk It tips of ${c.short} that name ${l}, where the pin is.` : sum(k) || (k === 'key' ? 'The tips Plonk It marks as the most useful for this country.' : 'Photos and notes from the Plonk It guide.')))}">${k === 'here' ? PINI : ''}${esc(l)}<span class="pk-n">${by[k].length}</span></button>`).join('');
   const first = (t) => { const s = t.split('\n')[0]; return s.length > 70 ? s.slice(0, 69).replace(/[\s,;:.]+\S*$/, '') + '…' : s; };
   const url = (r) => `https://www.plonkit.net/${encodeURIComponent(P.slug)}#${encodeURIComponent(r[0])}`;
   const tipHtml = (r, i) => {
@@ -1638,7 +1650,7 @@ function pkPane(c, P, ti, tp) { // chips (one per clue, with photo counts), our 
     return `<div class="tph"><img src="${esc(PK_IMG(imgs[0], 600))}" alt=""></div><div class="tt">${esc(r[4] || label)} · ${i + 1} of ${rows.length}</div>${paras}${imgs.length > 1 ? `<div class="tp tmore">+${imgs.length - 1} more photo${imgs.length > 2 ? 's' : ''} on Plonk It</div>` : ''}<div class="tcr">Photo and text: Plonk It contributors · CC BY-NC-SA 4.0 · click to open on Plonk It</div>`;
   };
   const grid = rows.map((r, i) => `<a class="pk-ph" href="${esc(url(r))}" target="_blank" rel="noopener noreferrer" data-tside="1" data-ti="${ti(tipHtml(r, i))}" aria-label="${esc(first(r[3]))} (Plonk It, opens in a new tab)"><span class="pk-im"><img src="${esc(PK_IMG(r[2].split('|')[0], 450))}" alt="" loading="lazy" decoding="async"></span><span class="pk-cap">${esc(first(r[3]))}</span></a>`).join('');
-  const s = cur === 'key' ? '' : sum(cur);
+  const s = cur === 'key' || cur === 'here' ? '' : sum(cur);
   return `<div class="pk-cs" role="tablist" aria-label="Clues with Plonk It photos">${chips}</div>
     <div class="pk-hd"><b>${esc(label)}</b><span>${rows.length} photo${rows.length === 1 ? '' : 's'}</span><a href="${esc(url(rows[0]))}" target="_blank" rel="noopener noreferrer">On Plonk It ↗</a></div>
     ${s ? `<p class="pk-sum">${esc(s)}</p>` : ''}<div class="pk-g" role="tabpanel">${grid}</div>`;
@@ -1708,7 +1720,6 @@ function renderCard() {
   const camLab = !cam ? '' : /^sky/i.test(cam) ? 'Sky rift' : /^low/i.test(cam) ? 'Low camera' : (cam.match(/^([^:]{3,20}):/) || [, 'Camera quirk'])[1]; // label = text before the colon (Google car, Follow car, No car, Coverage)
   const camChip = cam ? `<span class="chip" tabindex="0" data-ti="${ti(tp(camLab, cam.replace(/^[^:]+:\s*/, '')))}">${camLab === 'Sky rift' ? 'Sky rift glitch' : esc(camLab)}</span>` : '';
   const arch = c.arch ? strip(c, c.arch) : '';
-  const houses = arch ? `<div class="houses" tabindex="0" data-ti="${ti(tp('Houses', arch.charAt(0).toUpperCase() + arch.slice(1)))}"><b>Houses</b>${esc(arch)}</div>` : '';
   const tw = twinsOf(c);
   const twins = tw.length ? `<div class="twl">${tw.slice(0, 3).map((x) => `<button class="tw" data-go="${esc(x.o.n)}" data-ti="${ti(tp(`${x.o.short} · ${KIND_LABEL[x.k] || x.k}`, x.t))}"><span class="fl">${x.o.flag}</span><span class="nm">${esc(x.o.short)}</span><span class="tx">${esc(x.t)}</span></button>`).join('')}</div>` : '';
   const dl = c.side === 'L' ? 'Drives on the left' : 'Drives on the right';
@@ -1729,9 +1740,6 @@ function renderCard() {
   // the compass: the nearest country on the sheet to the north, east, south and west, one press away; Compare beside it
   const nb = compassFrom(c), DIRS = [['n', 'North', '↑'], ['e', 'East', '→'], ['s', 'South', '↓'], ['w', 'West', '←']];
   const cpBtn = ([k, name, ar]) => nb[k] ? `<button class="cp cp-${k}" data-go="${esc(nb[k].n)}" aria-label="${name}: ${esc(nb[k].short)}" data-ti="${ti(tp(`${name}: ${nb[k].short}`, 'Open its Key Card.'))}">${ar}</button>` : `<button class="cp cp-${k}" disabled aria-label="${name}: no country on the sheet">${ar}</button>`;
-  const foot = `<div class="kc-foot"><div class="cmpass" role="group" aria-label="Neighbouring countries by direction">${DIRS.map(cpBtn).join('')}<span class="cp-c" aria-hidden="true"></span></div>
-    <div class="kc-nb">${DIRS.map(([k, name]) => `<span><b>${name[0]}</b>${nb[k] ? `<span class="fl">${nb[k].flag}</span>${esc(nb[k].short)}` : '<i>none</i>'}</span>`).join('')}</div>
-    <button class="btn cmp-b" data-a="cmp" title="Compare side by side (or Shift-click another country)"><span aria-hidden="true">⇄</span> Compare</button></div>`;
   // Roadside clues: Poles, Bollards and Road lines in one sub-panel (no scrolling); closed, it shows the three drawings small
   const chevR = '<svg class="rv" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   // hovering a drawing shows its description (the same tooltip the full tile had); nothing opens on a click
@@ -1758,7 +1766,6 @@ function renderCard() {
   const pvL = K.letters.slice().sort((a, b) => isGv(b) - isGv(a)).slice(0, 8).map((ch) => `<i class="pv-l${isGv(ch) ? ' gv' : ''}">${esc(ch)}</i>`).join('');
   const pvW = (K.street.length ? K.street : K.route).slice(0, 5).map((w) => `<i class="pv-w">${esc(w.k)}</i>`).join('');
   const preview = pvL || pvW ? `<span class="vt-pv">${pvL}${pvL && pvW ? '<i class="pv-s" aria-hidden="true"></i>' : ''}${pvW}</span>` : '';
-  const reads = groups.length ? `<details class="dd vt"><summary class="vt-b"><span class="vt-r"><span class="vt-t">Visible text clues</span><span class="vt-c">${groups.map((g) => esc(g[0])).join(' · ')}</span><span class="rn">${nVT}</span>${chev}</span>${preview}</summary><div class="dd-p vt-p">${groups.map((g) => `<div class="vt-g"><div class="vt-h">${g[0]}<span class="rn">${g[2]}</span></div><div class="chs">${g[1]}</div></div>`).join('')}</div></details>` : '';
 
   // Plonk It photos: shown at once when the country's file is already loaded, else a placeholder until it arrives
   const PKX = (window.PLONKIT_INDEX || {})[c.code], PKD = (window.PLONKIT || {})[c.code];
@@ -1771,8 +1778,7 @@ function renderCard() {
     <div class="kc-tabs" role="tablist" aria-label="Key Card sections"><button class="kc-tab" role="tab" data-tab="clues" id="kct-c" aria-controls="kcp-c">Clues</button><button class="kc-tab" role="tab" data-tab="routes" id="kct-r" aria-controls="kcp-r">Routes</button></div>
     <div class="kc-r" id="kcp-r" role="tabpanel" aria-labelledby="kct-r" hidden>${routePane(c)}</div>
     <div class="kc-b" id="kcp-c" role="tabpanel" aria-labelledby="kct-c"><section class="pk" aria-label="Photos from the Plonk It guide">${pkBody}</section>
-      ${reads}
-      ${camChip ? `<div class="meta">${camChip}</div>` : ''}${houses}${twins}${foot}</div>`;
+      ${camChip ? `<div class="meta">${camChip}</div>` : ''}${twins}<div class="kc-foot kc-foot-s"><button class="btn cmp-b" data-a="cmp" title="Compare side by side (or Shift-click another country)"><span aria-hidden="true">⇄</span> Compare</button></div></div>`;
   el.scrollTop = 0;
   const kb = el.querySelector('.kc-b');
   el.querySelectorAll('details.dd').forEach((d) => d.addEventListener('toggle', () => { hideTip(); if (d.open) ddClose(d); ddFit(kb); }));
