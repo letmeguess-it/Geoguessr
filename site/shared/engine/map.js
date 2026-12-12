@@ -49,6 +49,9 @@
   // Selection is shown by the pin where the map was clicked and the Key Card, not by bold black borders (user, 12 Dec): the
   // outlines of the selected country, state and district are hidden, and the hover outlines are thin. true brings them back.
   const SEL_OUTLINES = false;
+  // The open country's state names (o-rname) used to replace the map's own labels; now the map keeps its own names, which
+  // appear naturally as you zoom in (user, 12 Dec). true brings our state names back.
+  const OWN_STATE_NAMES = false;
   const TKEY = 'geo.terrain.v1', TERRAIN_LAYERS = ['b-relief', 'b-hill'];
   const saveData = () => { try { return !!(navigator.connection && navigator.connection.saveData) || matchMedia('(prefers-reduced-data: reduce)').matches; } catch (e) { return false; } };
   let terrainOn = (() => { try { const v = localStorage.getItem(TKEY); return v == null ? !saveData() : v === '1'; } catch (e) { return !saveData(); } })();
@@ -939,7 +942,7 @@
     function syncCountryView() {
       if (!map.getLayer('o-rname')) return;
       const d = S.sel && byN.get(S.sel), RG = window.REGIONS;
-      const on = !!(d && d.nreg > 1 && RG && !(S.hp && (S.hp.regions.length || S.hp.towns.length)) && !pin && map.getZoom() < selZoom + 1.6);
+      const on = OWN_STATE_NAMES && !!(d && d.nreg > 1 && RG && !(S.hp && (S.hp.regions.length || S.hp.towns.length)) && !pin && map.getZoom() < selZoom + 1.6);
       if (on && rnFor !== S.sel) {
         rnFor = S.sel; const code = d.c.code, caps = new Set(capNames), f = [];
         const capTxt = capNames.join(' | ').toLowerCase();
