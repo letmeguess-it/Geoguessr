@@ -79,3 +79,7 @@ html.cmdbar .gmap .maplibregl-ctrl-bottom-right{right:auto;left:0}
 .gl-pop .gl-sw:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 @media (prefers-reduced-motion: reduce){.gctl .gl-pop .gl-sw::after{transition:none}}
 :where(html[data-ui="mobile"]) .gl-pop{right:auto;left:0;bottom:calc(100% + 8px);width:min(272px,calc(100vw - 24px))}
+/* narrow desktop windows: the search shrinks first, then the button labels go */
+.cbar{min-width:0;overflow:visible}
+.cb-search{min-width:140px}
+@media (max-width: 900px){.cbar{gap:8px;padding:0 8px}.cb-btn>span:not(.cb-n){display:none}.cb-btn{padding:0 9px}.cbar .tab{padding:6px 7px}}
