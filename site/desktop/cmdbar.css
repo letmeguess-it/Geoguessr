@@ -44,11 +44,12 @@ html.cmdbar .stage.on-globe #view,html.cmdbar .body.immersive .stage.on-globe #v
 @media (max-width: 900px){.cbar #home span{display:none}}
 
 /* the Key Card floats on the right under the bar */
-html.cmdbar .card,html.cmdbar .body.immersive .card{top:12px;right:12px;max-height:calc(100% - 24px);border-radius:16px}
+html.cmdbar .card,html.cmdbar .body.immersive .card{top:12px;right:12px;width:min(502px,calc(100vw - 24px));max-height:calc(100% - 24px);border-radius:16px} /* 35% wider than before (12 Dec) */
+html.cmdbar .stage.shrink #view{right:518px}
 
 /* the map's buttons: one stack at the bottom right, beside the Key Card when it is open */
 html.cmdbar .gctl,html.cmdbar .body.immersive .gctl,html.cmdbar.side-closed .immersive .gctl{left:auto;right:12px;bottom:16px;flex-direction:column;gap:0;padding:0;background:var(--pop);border:1px solid var(--line-2);border-radius:12px;box-shadow:var(--shadow);transition:right .25s ease}
-html.cmdbar .stage:has(#card.open) .gctl{right:calc(min(372px,100vw - 16px) + 24px)}
+html.cmdbar .stage:has(#card.open) .gctl{right:calc(min(502px,100vw - 24px) + 24px)}
 html.cmdbar .gctl>.ib,html.cmdbar .gctl>.gl-pw>.ib{width:40px;height:40px;border:0;border-radius:0;background:transparent;font-size:1.15rem}
 html.cmdbar .gctl>.ib+.ib,html.cmdbar .gctl>.gl-pw{border-top:1px solid var(--line)}
 html.cmdbar .gctl>.ib:first-child{border-radius:12px 12px 0 0}

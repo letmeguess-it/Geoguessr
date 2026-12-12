@@ -194,7 +194,7 @@ const VIEWS = [['globe', 'Globe'], ['study', 'Study'], ['look-alikes', 'Look-ali
 const sideOf = (c) => (c.side === 'L' ? 'L' : 'R');
 const matches = (c) => !S.drive || sideOf(c) === S.drive;
 const level = (c) => (!matches(c) ? 0 : !S.hl ? 2 : S.hl.has(c.n) ? 2 : (S.hw && S.hw.has(c.n)) ? 1 : 0); // 2 full, 1 half, 0 dimmed
-const CARD_W = 388; // card width plus its margin
+const CARD_W = 518; // card width plus its margin (502 px since 12 Dec)
 const isMobile = () => (window.LAYOUT ? window.LAYOUT.mobile : window.matchMedia('(max-width:760px)').matches); // the layout picked by shared/engine/layout.js
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1651,9 +1651,10 @@ function pkPane(c, P, ti, tp) { // chips (one per clue, with photo counts), our 
   };
   const grid = rows.map((r, i) => `<a class="pk-ph" href="${esc(url(r))}" target="_blank" rel="noopener noreferrer" data-tside="1" data-ti="${ti(tipHtml(r, i))}" aria-label="${esc(first(r[3]))} (Plonk It, opens in a new tab)"><span class="pk-im"><img src="${esc(PK_IMG(r[2].split('|')[0], 450))}" alt="" loading="lazy" decoding="async"></span><span class="pk-cap">${esc(first(r[3]))}</span></a>`).join('');
   const s = cur === 'key' || cur === 'here' ? '' : sum(cur);
-  return `<div class="pk-cs" role="tablist" aria-label="Clues with Plonk It photos">${chips}</div>
-    <div class="pk-hd"><b>${esc(label)}</b><span>${rows.length} photo${rows.length === 1 ? '' : 's'}</span><a href="${esc(url(rows[0]))}" target="_blank" rel="noopener noreferrer">On Plonk It ↗</a></div>
-    ${s ? `<p class="pk-sum">${esc(s)}</p>` : ''}<div class="pk-g" role="tabpanel">${grid}</div>`;
+  // two columns: the clues in one list on the left, the open clue's photos on the right (two in view, the rest scroll)
+  return `<div class="pk2"><div class="pk-cs" role="tablist" aria-orientation="vertical" aria-label="Clues with Plonk It photos">${chips}</div>
+    <div class="pk-col" role="tabpanel" aria-label="${esc(label)}: ${rows.length} photo${rows.length === 1 ? '' : 's'}"><div class="pk-hd"><b>${esc(label)}</b><span>${rows.length} photo${rows.length === 1 ? '' : 's'}</span><a href="${esc(url(rows[0]))}" target="_blank" rel="noopener noreferrer">On Plonk It ↗</a></div>
+    ${s ? `<p class="pk-sum">${esc(s)}</p>` : ''}<div class="pk-g${rows.length > 2 ? ' pk-scroll' : ''}" tabindex="${rows.length > 2 ? 0 : -1}" aria-label="Photos${rows.length > 2 ? ', scroll for more' : ''}">${grid}</div></div></div>`;
 }
 function routePane(c) {
   const R = (window.ROUTES || {})[c.code];
@@ -1680,7 +1681,7 @@ function wirePk(el, c, ti, tp, have) { // chip clicks redraw only the photo pane
     cs.forEach((b, i) => {
       b.tabIndex = b.getAttribute('aria-selected') === 'true' ? 0 : -1;
       b.onclick = () => { hideTip(); PK_CAT = b.dataset.pkc; draw(P); const nb = box.querySelector(`.pk-c[data-pkc="${PK_CAT}"]`); if (nb) nb.focus({preventScroll: true}); };
-      b.onkeydown = (ev) => { if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') { ev.preventDefault(); cs[(i + (ev.key === 'ArrowRight' ? 1 : cs.length - 1)) % cs.length].click(); } };
+      b.onkeydown = (ev) => { const nx = ev.key === 'ArrowDown' || ev.key === 'ArrowRight', pv = ev.key === 'ArrowUp' || ev.key === 'ArrowLeft'; if (nx || pv) { ev.preventDefault(); cs[(i + (nx ? 1 : cs.length - 1)) % cs.length].click(); } };
     });
   };
   if (have) { wire(have); return; }
@@ -1774,11 +1775,11 @@ function renderCard() {
   el.innerHTML = `<div class="kc-h"><div class="kc-flag" role="img" aria-label="Flag of ${esc(c.short)}">${c.flag}</div>
       <div class="kc-id"><div class="kc-l1"><span class="kc-name" title="${esc(c.short)}">${esc(c.short)}</span><span class="kc-dom">${esc(c.dom)}</span></div>
       <div class="kc-l2"><span class="pill" tabindex="0" data-ti="${ti(tp(dl))}">${carSvg(c.side === 'L')}${c.side === 'L' ? 'Left' : 'Right'}</span><span class="pill call" tabindex="0" data-ti="${ti(tp('Calling code', 'Phone numbers from abroad start with ' + c.call + '.'))}">☎ ${esc(c.call)}</span>${langHd}</div></div><span class="sp"></span>
-      <button class="ib" data-a="close" aria-label="Close Key Card" title="Close (Esc)">✕</button></div>
+      <button class="btn cmp-b kc-cmp" data-a="cmp" title="Compare side by side (or Shift-click another country)"><span aria-hidden="true">⇄</span> Compare</button><button class="ib" data-a="close" aria-label="Close Key Card" title="Close (Esc)">✕</button></div>
     <div class="kc-tabs" role="tablist" aria-label="Key Card sections"><button class="kc-tab" role="tab" data-tab="clues" id="kct-c" aria-controls="kcp-c">Clues</button><button class="kc-tab" role="tab" data-tab="routes" id="kct-r" aria-controls="kcp-r">Routes</button></div>
     <div class="kc-r" id="kcp-r" role="tabpanel" aria-labelledby="kct-r" hidden>${routePane(c)}</div>
     <div class="kc-b" id="kcp-c" role="tabpanel" aria-labelledby="kct-c"><section class="pk" aria-label="Photos from the Plonk It guide">${pkBody}</section>
-      ${camChip ? `<div class="meta">${camChip}</div>` : ''}${twins}<div class="kc-foot kc-foot-s"><button class="btn cmp-b" data-a="cmp" title="Compare side by side (or Shift-click another country)"><span aria-hidden="true">⇄</span> Compare</button></div></div>`;
+      ${camChip ? `<div class="meta">${camChip}</div>` : ''}${twins}</div>`;
   el.scrollTop = 0;
   const kb = el.querySelector('.kc-b');
   el.querySelectorAll('details.dd').forEach((d) => d.addEventListener('toggle', () => { hideTip(); if (d.open) ddClose(d); ddFit(kb); }));

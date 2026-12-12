@@ -56,3 +56,26 @@
 .pk-c.pk-here[aria-selected="true"] .pk-n{color:#c5221f}
 .pk-pin{width:10px;height:13px;color:#ea4335;flex:none}
 .kc-foot.kc-foot-s{display:flex;justify-content:flex-end;padding-top:8px;border-top:1px solid var(--line)}
+/* two columns (12 Dec): the clues as one list on the left, the open clue's photos on the right, two in view, the rest scroll */
+.pk2{display:grid;grid-template-columns:148px minmax(0,1fr);gap:12px;align-items:start}
+.pk2 .pk-cs{flex-direction:column;flex-wrap:nowrap;gap:3px}
+.pk2 .pk-c{width:100%;height:34px;justify-content:flex-start;border-radius:9px;padding:0 10px;border-color:transparent;background:var(--surface-2)}
+.pk2 .pk-c .pk-n{margin-left:auto}
+.pk2 .pk-c:hover{border-color:var(--line-2)}
+.pk2 .pk-c[aria-selected="true"]{border-color:var(--s1)}
+.pk2 .pk-c.pk-here{border-color:#ea4335}
+.pk-col{min-width:0;display:flex;flex-direction:column;gap:6px}
+.pk-col .pk-hd{margin-top:0}
+.pk2 .pk-g{grid-template-columns:minmax(0,1fr);gap:10px}
+.pk2 .pk-im{aspect-ratio:auto;height:190px}
+.pk2 .pk-cap{font-size:.74rem}
+.pk2 .pk-g.pk-scroll{max-height:450px;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y proximity;padding-right:4px;scrollbar-width:thin}
+.pk2 .pk-g.pk-scroll .pk-ph{scroll-snap-align:start}
+.pk2 .pk-g.pk-scroll:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.kc-h .kc-cmp{flex:none;height:30px;padding:0 10px;font-size:.78rem;white-space:nowrap}
+:where(html[data-ui="mobile"]) .pk2{grid-template-columns:112px minmax(0,1fr);gap:8px}
+:where(html[data-ui="mobile"]) .pk2 .pk-c{font-size:.74rem;padding:0 7px}
+:where(html[data-ui="mobile"]) .pk2 .pk-im{height:150px}
+:where(html[data-ui="mobile"]) .pk2 .pk-g.pk-scroll{max-height:370px}
+:where(html[data-ui="mobile"]) .kc-h .kc-cmp{padding:0 8px;font-size:0}
+:where(html[data-ui="mobile"]) .kc-h .kc-cmp span{font-size:.9rem}
