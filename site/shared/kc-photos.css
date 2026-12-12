@@ -37,3 +37,16 @@
 .tip.tip-ph .tcr{margin:8px 12px 10px;font-size:.68rem;color:var(--muted)}
 @media (prefers-reduced-motion: reduce){.pk-im img{transition:none}.pk-ph:hover .pk-im img{transform:none}}
 :where(html[data-ui="mobile"]) .pk-g{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* the language in the Key Card header, beside the calling code (a dropdown when there are several) */
+.kc-l2{flex-wrap:wrap;align-items:center;row-gap:4px}
+.kc-l2 .kc-lg{position:static}
+.kc-l2 .kc-lg>summary{display:inline-flex;align-items:center;list-style:none;cursor:pointer;width:auto;max-width:170px;gap:4px;padding:0 4px 0 8px;line-height:1.55;font-size:.7rem;border-color:var(--line-2);background:var(--surface-2);border-radius:999px}
+.kc-l2 .kc-lg>summary::-webkit-details-marker{display:none}
+.kc-l2 .kc-lg>summary .lg-n{flex:none;max-width:110px;font-size:.7rem;font-weight:500;color:var(--text)}
+.kc-l2 .kc-lg>summary .lg-c{font-size:.62rem;font-weight:700;color:var(--muted)}
+.kc-l2 .kc-lg>summary .rv{width:10px;height:10px}
+.kc-l2 .kc-lg[open]>summary,.kc-l2 .kc-lg>summary:hover{border-color:var(--s1)}
+.kc-l2 .kc-lg .lg-st{font-size:.62rem;color:var(--s1)}
+.kc-h .kc-lg .dd-p{left:10px;right:10px;top:calc(100% - 2px);max-height:min(17rem,55vh)}
+.kc-l2 .kc-lgp .lg-n{font-size:.7rem;font-weight:500;color:var(--text)}
+.tip .tlw{margin-top:5px;font-size:.86rem;color:var(--text)}

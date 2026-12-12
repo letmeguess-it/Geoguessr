@@ -46,6 +46,9 @@
   // terrain: mountains shaded and land tinted by height, both read from one elevation source (AWS Terrain Tiles) that loads only for
   // what is on screen, from zoom 2.5, a large country selected (MapLibre fetches nothing below a layer's minzoom; the opening globe is ~2). On by default; the Terrain
   // button switches it off and the choice is remembered. Off by default when the browser asks to save data.
+  // Selection is shown by the pin where the map was clicked and the Key Card, not by bold black borders (user, 12 Dec): the
+  // outlines of the selected country, state and district are hidden, and the hover outlines are thin. true brings them back.
+  const SEL_OUTLINES = false;
   const TKEY = 'geo.terrain.v1', TERRAIN_LAYERS = ['b-relief', 'b-hill'];
   const saveData = () => { try { return !!(navigator.connection && navigator.connection.saveData) || matchMedia('(prefers-reduced-data: reduce)').matches; } catch (e) { return false; } };
   let terrainOn = (() => { try { const v = localStorage.getItem(TKEY); return v == null ? !saveData() : v === '1'; } catch (e) { return !saveData(); } })();
@@ -130,18 +133,18 @@
       {id: 'o-cov-line', type: 'line', source: 'cov', maxzoom: 8, layout: {'line-join': 'round', visibility: 'none'}, paint: {'line-color': P.border, 'line-width': Z(1, 0.6, 5, 1)}},
       {id: 'o-reg', type: 'line', source: 'reg', layout: {'line-join': 'round', visibility: 'none'}, paint: {'line-color': '#4a4e53', 'line-width': Z(3, 0.9, 10, 1.6), 'line-opacity': 0.85, 'line-dasharray': [3, 2]}},
       {id: 'o-hreg-fill', type: 'fill', source: 'hreg', paint: {'fill-color': '#ffffff', 'fill-opacity': 0.32}},
-      {id: 'o-hreg-line', type: 'line', source: 'hreg', layout: {'line-join': 'round'}, paint: {'line-color': P.ink, 'line-width': 1.6}},
-      {id: 'o-hover-line', type: 'line', source: 'cov', filter: ['==', ['get', 'n'], ''], layout: {'line-join': 'round'}, paint: {'line-color': P.ink, 'line-width': 1.8, 'line-opacity': 0.85}},
-      {id: 'o-sel-halo', type: 'line', source: 'cov', filter: ['==', ['get', 'n'], ''], layout: {'line-join': 'round'}, paint: {'line-color': '#ffffff', 'line-width': Z(2, 5, 10, 6.5), 'line-opacity': 0.8}},
-      {id: 'o-sel-line', type: 'line', source: 'cov', filter: ['==', ['get', 'n'], ''], layout: {'line-join': 'round'}, paint: {'line-color': P.ink, 'line-width': Z(2, 2.6, 10, 3.4)}},
+      {id: 'o-hreg-line', type: 'line', source: 'hreg', layout: {'line-join': 'round'}, paint: {'line-color': P.ink, 'line-width': SEL_OUTLINES ? 1.6 : 1.1, 'line-opacity': SEL_OUTLINES ? 1 : 0.5}},
+      {id: 'o-hover-line', type: 'line', source: 'cov', filter: ['==', ['get', 'n'], ''], layout: {'line-join': 'round'}, paint: {'line-color': P.ink, 'line-width': SEL_OUTLINES ? 1.8 : 1.1, 'line-opacity': SEL_OUTLINES ? 0.85 : 0.45}},
+      {id: 'o-sel-halo', type: 'line', source: 'cov', filter: ['==', ['get', 'n'], ''], layout: {'line-join': 'round', visibility: SEL_OUTLINES ? 'visible' : 'none'}, paint: {'line-color': '#ffffff', 'line-width': Z(2, 5, 10, 6.5), 'line-opacity': 0.8}},
+      {id: 'o-sel-line', type: 'line', source: 'cov', filter: ['==', ['get', 'n'], ''], layout: {'line-join': 'round', visibility: SEL_OUTLINES ? 'visible' : 'none'}, paint: {'line-color': P.ink, 'line-width': Z(2, 2.6, 10, 3.4)}},
       {id: 'o-pl-fill', type: 'fill', source: 'pl', filter: ['==', ['geometry-type'], 'Polygon'], paint: {'fill-color': '#ffffff', 'fill-opacity': 0}}, // regions picked (a language, a clue, a search) are zoomed to, not coloured; the fill only answers the pointer
       // the selected state's districts: the borders between them (its own outline is o-pl-line, just above)
       {id: 'o-dist-fill', type: 'fill', source: 'dfill', paint: {'fill-color': '#ffffff', 'fill-opacity': 0}}, // hover and click target
       {id: 'o-dist-line', type: 'line', source: 'dist', layout: {'line-join': 'round'}, paint: {'line-color': '#5f6368', 'line-width': Z(4, 0.4, 8, 0.9, 12, 1.4), 'line-opacity': 0.8}},
       {id: 'o-dhov-line', type: 'line', source: 'dhov', layout: {'line-join': 'round'}, paint: {'line-color': P.ink, 'line-width': Z(4, 1, 10, 1.8), 'line-opacity': 0.75}},
-      {id: 'o-dsel-halo', type: 'line', source: 'dsel', layout: {'line-join': 'round'}, paint: {'line-color': '#ffffff', 'line-width': Z(4, 4, 10, 6), 'line-opacity': 0.85}},
-      {id: 'o-dsel-line', type: 'line', source: 'dsel', layout: {'line-join': 'round'}, paint: {'line-color': P.ink, 'line-width': Z(4, 2, 10, 3)}},
-      {id: 'o-pl-line', type: 'line', source: 'pl', filter: ['==', ['geometry-type'], 'Polygon'], layout: {'line-join': 'round'}, paint: {'line-color': P.ink, 'line-width': Z(3, 1.8, 8, 2.6)}}, // a state selected: its own border, no fill
+      {id: 'o-dsel-halo', type: 'line', source: 'dsel', layout: {'line-join': 'round', visibility: SEL_OUTLINES ? 'visible' : 'none'}, paint: {'line-color': '#ffffff', 'line-width': Z(4, 4, 10, 6), 'line-opacity': 0.85}},
+      {id: 'o-dsel-line', type: 'line', source: 'dsel', layout: {'line-join': 'round', visibility: SEL_OUTLINES ? 'visible' : 'none'}, paint: {'line-color': P.ink, 'line-width': Z(4, 2, 10, 3)}},
+      {id: 'o-pl-line', type: 'line', source: 'pl', filter: ['==', ['geometry-type'], 'Polygon'], layout: {'line-join': 'round', visibility: SEL_OUTLINES ? 'visible' : 'none'}, paint: {'line-color': P.ink, 'line-width': Z(3, 1.8, 8, 2.6)}}, // a state selected: its own border, no fill
       {id: 'o-micro', type: 'circle', source: 'micro', filter: ['any', ['==', ['get', 'g'], 0], ['<', ['zoom'], 4.6]],
         paint: {'circle-radius': 4, 'circle-color': '#ffffff', 'circle-stroke-color': '#5f6368', 'circle-stroke-width': 1.6,
           'circle-opacity': ['step', ['zoom'], 0, 4, LV], 'circle-stroke-opacity': ['step', ['zoom'], 0, 4, LV]}}, // hidden at globe zoom; still hover- and clickable
@@ -714,7 +717,7 @@
     map.on('click', (e) => {
       const h = hitAt(e.point);
       if (!h) { if (S.sel) { hideTip(); select(null); } return; } // a click on the open sea or off the globe closes the Key Card
-      if (h.k !== 'pl' || BYC.get(h.d.code)) { clickAt = {ll: [e.lngLat.lng, e.lngLat.lat], t: performance.now()}; setTimeout(syncSelPin, 0); } // the pin goes where the click landed
+      if (h.k !== 'pl' || BYC.get(h.d.code)) { clickAt = {ll: [e.lngLat.lng, e.lngLat.lat], t: performance.now()}; flyAt = {ll: clickAt.ll, t: clickAt.t}; setTimeout(syncSelPin, 0); } // the pin goes where the click landed
       if (h.k === 'dist') { hideTip(); selectDistrict(h.d); return; } // a district of the selected state
       if (h.k === 'set' && !e.originalEvent.shiftKey && window.REGIONS && h.d.nreg > 1 && (h.d.n === S.sel || map.getZoom() >= 5)) { // a state or province
         const q = GEO.regionAt(h.d.n, [e.lngLat.lng, e.lngLat.lat]);
@@ -835,7 +838,8 @@
     /* ----- the selection pin: a red pin exactly where the map was clicked or tapped to open a country, state or district.
        A place opened any other way (search, a link, Back, a list) gets it at the point its name is drawn (always inside it).
        The zoom slider, the typed zoom and the + button aim at it. A searched place's pin takes its place while it is shown. ----- */
-    var selPin = null, selPinKey = '', selPinLLNow = null, clickAt = null; // var: read by handlers set up above this line. clickAt: {ll, t} of the last map click that opens a place
+    var selPin = null, selPinKey = '', selPinLLNow = null, clickAt = null, flyAt = null; // flyAt: the last map click, for goTo (fly to the clicked spot)
+    // var: read by handlers set up above this line. clickAt: {ll, t} of the last map click that opens a place
     function selPinAt() { // [lon, lat, name] of the most specific place open, or null
       if (dSel && dSel.ll) return [dSel.ll[0], dSel.ll[1], dSel.n];
       const r = distState(), RG = window.REGIONS;
@@ -956,6 +960,10 @@
     }
     const easeIO = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
     function goTo(cam, ms) { // one smooth flight: eased, its length grown with the distance and the change of zoom
+      // a map click that opened a country, state or district: fly to the clicked spot itself (where the pin drops), at the zoom
+      // that place would be framed at, never further out than now, and quickly
+      const ck = flyAt && !flyAt.flown && performance.now() - flyAt.t < 2500 ? flyAt : null;
+      if (ck) { ck.flown = true; cam = {center: ck.ll, zoom: Math.min(16, Math.max(cam.zoom, map.getZoom() + 0.6))}; if (ms == null) ms = clamp(500 + Math.abs(cam.zoom - map.getZoom()) * 90, 550, 1100); }
       const o = {center: cam.center, zoom: cam.zoom, padding: padNow};
       if (ms === 0 || reduceMotion()) { map.jumpTo(o); return; }
       const c = map.getCenter(), d = d3.geoDistance([c.lng, c.lat], cam.center), dz = Math.abs(cam.zoom - map.getZoom());

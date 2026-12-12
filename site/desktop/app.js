@@ -1741,14 +1741,16 @@ function renderCard() {
   const L0 = WL[LANG_SEL.i] || WL[0];
   const letTip = K.letters.length ? `<div class="tlet"><div class="tlet-k">Letters to look for</div><div class="tlet-l">${K.letters.map((ch) => { const cs = CLUES.CH.get(ch) || []; return `<span class="${cs.length <= 3 ? 'gv' : ''}">${esc(ch)}</span>`; }).join('')}</div>${K.letters.some((ch) => (CLUES.CH.get(ch) || []).length <= 3) ? '<div class="tlet-n">Bold: a giveaway, only used here or in two or three countries.</div>' : ''}</div>` : '';
   const RO = window.WELCOME_ROMAN || {};
-  const langTipFor = (L) => `${tp(`${c.lang} · ${sc.label}`, strip(c, c.note) || 'Look for these letters and words on signs.')}${L && RO[L[1]] ? `<div class="tp"><b>Say it:</b> <i>${esc(RO[L[1]])}</i> (${esc(L[0])})</div>` : ''}${c.script ? `<div class="tp"><b>On signs:</b> ${esc(c.script)}</div>` : ''}${letTip}`;
+  const langTipFor = (L) => `${tp(`${c.lang} · ${sc.label}`, strip(c, c.note) || 'Look for these letters and words on signs.')}${L ? `<div class="tp tlw" dir="auto"><b>${esc(L[1])}</b></div>` : ''}${L && RO[L[1]] ? `<div class="tp"><b>Say it:</b> <i>${esc(RO[L[1]])}</i> (${esc(L[0])})</div>` : ''}${c.script ? `<div class="tp"><b>On signs:</b> ${esc(c.script)}</div>` : ''}${letTip}`;
   const LT = ti(langTipFor(L0));
   const chev = '<svg class="rv" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   // each language: the welcome line and how to say it | the language and where it is spoken (two lines, split by a rule)
   const lgOpt = (L, i) => { const area = L[3] || (L[2] ? '' : 'Nationwide'); return `<button type="button" class="lg-o" role="option" data-lgi="${i}" aria-selected="${L === L0}" title="${esc(L[0] + (area ? ' · ' + area : ''))}"><span class="lg-l"><b dir="auto">${esc(L[1])}</b>${RO[L[1]] ? `<em>${esc(RO[L[1]])}</em>` : ''}</span><span class="lg-r"><span class="lg-ln">${esc(L[0])}</span>${area ? `<span class="lg-a">${esc(area)}</span>` : ''}</span></button>`; };
-  const lang = !c.lang ? na('Language') : `<div class="t lgt" tabindex="0" data-ti="${LT}">${hd('Language', sc.label)}
-      <div class="lg-s" dir="auto">${esc(L0 ? L0[1] : c.script)}</div>
-      ${WL.length > 1 ? `<details class="dd lg"><summary class="lg-b" aria-label="Language: ${esc(L0[0])}. ${WL.length} languages, pick one to light up where it is spoken"><span class="lg-n">${esc(L0[0])}</span><span class="lg-c">${WL.length}</span>${chev}</summary><div class="dd-p lg-p" role="listbox" aria-label="Languages of ${esc(c.short)}">${WL.map(lgOpt).join('')}</div></details>` : `<div class="lg-n">${esc(L0 ? L0[0] : c.lang)}</div>`}</div>`;
+  // the language in the card's header, beside the calling code: a dropdown when the country has several (picking one lights up
+  // where it is spoken), else a plain pill; its tooltip has the welcome line, the script and the letters to look for
+  const langHd = !c.lang ? '' : WL.length > 1
+    ? `<details class="dd lg kc-lg"><summary class="pill lg-b" data-ti="${LT}" aria-label="Language: ${esc(L0[0])}. ${WL.length} languages, pick one to light up where it is spoken"><span class="lg-n">${esc(L0[0])}</span><span class="lg-c">${WL.length}</span>${chev}</summary><div class="dd-p lg-p" role="listbox" aria-label="Languages of ${esc(c.short)}">${WL.map(lgOpt).join('')}</div></details>`
+    : `<span class="pill kc-lgp" tabindex="0" data-ti="${LT}"><span class="lg-n">${esc(L0 ? L0[0] : c.lang)}</span></span>`;
   // Visible text clues: Streets, Roads, Regions and Signs behind one button; the list floats over the rest of the card
   const groups = [['Letters', letters, K.letters.length], ['Streets', streets, K.street.length], ['Roads', roads, K.route.length + K.prefix.length], ['Regions', regs, K.regions.length], ['Signs', signs, K.sign.length]].filter((g) => g[1]);
   const nVT = groups.reduce((a, g) => a + g[2], 0);
@@ -1764,11 +1766,11 @@ function renderCard() {
   const pkBody = !PKX ? `<p class="pk-none">No Plonk It guide for ${esc(c.short)} yet, so there are no photos. The text clues below still apply.</p>` : PKD ? pkPane(c, PKD, ti, tp) + pkFoot : `<div class="pk-load" role="status">Loading photos from the Plonk It guide…</div>${pkFoot}`;
   el.innerHTML = `<div class="kc-h"><div class="kc-flag" role="img" aria-label="Flag of ${esc(c.short)}">${c.flag}</div>
       <div class="kc-id"><div class="kc-l1"><span class="kc-name" title="${esc(c.short)}">${esc(c.short)}</span><span class="kc-dom">${esc(c.dom)}</span></div>
-      <div class="kc-l2"><span class="pill" tabindex="0" data-ti="${ti(tp(dl))}">${carSvg(c.side === 'L')}${c.side === 'L' ? 'Left' : 'Right'}</span><span class="pill call" tabindex="0" data-ti="${ti(tp('Calling code', 'Phone numbers from abroad start with ' + c.call + '.'))}">☎ ${esc(c.call)}</span></div></div><span class="sp"></span>
+      <div class="kc-l2"><span class="pill" tabindex="0" data-ti="${ti(tp(dl))}">${carSvg(c.side === 'L')}${c.side === 'L' ? 'Left' : 'Right'}</span><span class="pill call" tabindex="0" data-ti="${ti(tp('Calling code', 'Phone numbers from abroad start with ' + c.call + '.'))}">☎ ${esc(c.call)}</span>${langHd}</div></div><span class="sp"></span>
       <button class="ib" data-a="close" aria-label="Close Key Card" title="Close (Esc)">✕</button></div>
     <div class="kc-tabs" role="tablist" aria-label="Key Card sections"><button class="kc-tab" role="tab" data-tab="clues" id="kct-c" aria-controls="kcp-c">Clues</button><button class="kc-tab" role="tab" data-tab="routes" id="kct-r" aria-controls="kcp-r">Routes</button></div>
     <div class="kc-r" id="kcp-r" role="tabpanel" aria-labelledby="kct-r" hidden>${routePane(c)}</div>
-    <div class="kc-b" id="kcp-c" role="tabpanel" aria-labelledby="kct-c"><section class="pk" aria-label="Photos from the Plonk It guide">${pkBody}</section>${lang}
+    <div class="kc-b" id="kcp-c" role="tabpanel" aria-labelledby="kct-c"><section class="pk" aria-label="Photos from the Plonk It guide">${pkBody}</section>
       ${reads}
       ${camChip ? `<div class="meta">${camChip}</div>` : ''}${houses}${twins}${foot}</div>`;
   el.scrollTop = 0;
