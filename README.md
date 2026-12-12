@@ -8,11 +8,10 @@ Live site: [letmeguess-it.github.io/Geoguessr](https://letmeguess-it.github.io/G
 
 ## Features
 - **Globe:** a real map in the colours of Google Maps, the map GeoGuessr shows (MapLibre, OpenStreetMap data): a globe with green and cream land when zoomed out, a flat street map with roads, towns and buildings when zoomed in. Open a country for its region lines; the Right / Left filter greys out the other countries.
-- **Key Card:** plates, language, poles, bollards, road lines, street words, regions and route numbering for each country.
-- **Real photos:** open a country and the Key Card's Photos tab (next to Routes) has a sub-tab per clue (plates, bollards, poles, Google car, houses, road lines, chevrons, full guides) linking straight to the real photos on Plonk It, Geometas and GeoCoach (133 countries).
+- **Key Card:** the real photos of each country's Plonk It guide, one chip per clue (key tips, plates, bollards, poles, road lines, signs, guardrails, language, car and camera, houses, landscape, regional), with Plonk It's caption on hover (130 countries; CC BY-NC-SA 4.0, shown from plonkit.net). Plus language, street words, regions and route numbering.
 - **Decode search:** type what you read on a sign and the matching countries, regions and towns light up. Pick a town or any place name (even a bridge or a hamlet, from OpenStreetMap) and the map flies to that exact spot with a red pin.
 - **Study, Practice, Look-alikes:** a 10-step learning path, a clue quiz, and 99 confusable pairs.
-- **3D view:** the sidebar's 3D view switch tilts the map as you zoom in and raises mountains and buildings.
+- **Layout:** one bar on top (search, views, Filters, ⋯ menu), the map under it, the Key Card floating on the right. The map's Layers button holds Terrain and the 3D view, which tilts the map as you zoom in and raises mountains and buildings.
 - **Compare and share:** two countries side by side; every view has its own link.
 
 ## Known gaps
@@ -43,6 +42,6 @@ Opened straight from disk (`site/index.html`), the page uses the simpler drawn g
 - Publishing: `.github/workflows/pages.yml` publishes `main`'s `site/` to GitHub Pages.
 
 ## Credits and licences
-Meta references: [Plonk It](https://www.plonkit.net), [Geometas](https://www.geometas.com), [GeoCoach](https://www.geocoach.me) and [geoguessr-statistics](https://github.com/Crrrrrrr/geoguessr-statistics). Clue text is our own and the drawings are original; the Key Card's Photos tab only links to the photos on those sites. Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, tiles by [OpenFreeMap](https://openfreemap.org), drawn with [MapLibre GL JS](https://maplibre.org/); place search by [Photon](https://photon.komoot.io); land colours from the Köppen-Geiger climate map (Rubel et al. 2016). Details in [CREDITS.md](CREDITS.md).
+Meta references: [Plonk It](https://www.plonkit.net), [Geometas](https://www.geometas.com), [GeoCoach](https://www.geocoach.me) and [geoguessr-statistics](https://github.com/Crrrrrrr/geoguessr-statistics). Clue text is our own and the drawings are original. The Key Card's photos and their captions are from Plonk It (© Plonk It contributors, CC BY-NC-SA 4.0), shown from plonkit.net with credit; the caption files in `site/shared/data/plonkit/` keep that licence. Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, tiles by [OpenFreeMap](https://openfreemap.org), drawn with [MapLibre GL JS](https://maplibre.org/); place search by [Photon](https://photon.komoot.io); land colours from the Köppen-Geiger climate map (Rubel et al. 2016). Details in [CREDITS.md](CREDITS.md).
 
 Code: MIT ([LICENSE](LICENSE)) · Content: CC BY 4.0 ([LICENSE-DATA](LICENSE-DATA)) · Map data, towns and flags keep their own licences.

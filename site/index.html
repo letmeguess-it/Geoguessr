@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://tiles.openfreemap.org https://photon.komoot.io https://s3.amazonaws.com data: blob:; worker-src 'self' blob:; child-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://www.plonkit.net; font-src 'self' data:; connect-src 'self' https://tiles.openfreemap.org https://photon.komoot.io https://s3.amazonaws.com data: blob:; worker-src 'self' blob:; child-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="shared/engine/layout.js?v=2026-12-09c"></script><!-- picks desktop or mobile before the first paint -->
 <link rel="stylesheet" href="mobile/mobile.css?v=2026-12-10d"><!-- mobile layout only (rules scoped to data-ui="mobile") -->
@@ -787,6 +787,8 @@ html[data-ui="desktop"].side-closed #view:not(.fill){padding-top:58px} /* Study,
 }
 @media (max-height: 500px) and (prefers-reduced-motion: reduce){html[data-ui="desktop"][data-touch] .side{transition:none}}
 </style>
+<link rel="stylesheet" href="shared/kc-photos.css?v=2026-12-12a"><!-- Key Card: Plonk It photos -->
+<link rel="stylesheet" href="desktop/cmdbar.css?v=2026-12-12a"><!-- desktop: top command bar (html.cmdbar) -->
 </head>
 <body>
 <div class="app">
@@ -836,7 +838,9 @@ html[data-ui="desktop"].side-closed #view:not(.fill){padding-top:58px} /* Study,
 <script type="module" src="shared/vendor/maplibre-boot.js?v=6.21.0"></script>
 <script defer src="shared/engine/map.js?v=2026-12-10a"></script>
 <script defer src="shared/data/refs.js?v=2026-11-30a"></script>
-<script defer src="desktop/app.js?v=2026-12-09h"></script>
+<script defer src="shared/data/plonkit/index.js?v=2026-12-12a"></script>
+<script defer src="desktop/cmdbar.js?v=2026-12-12a"></script><!-- before app.js: the bar is in place before the map is framed -->
+<script defer src="desktop/app.js?v=2026-12-12a"></script>
 <script defer src="mobile/keycard.js?v=2026-12-10d"></script>
 <script defer src="mobile/nav.js?v=2026-12-10a"></script>
 <script defer src="desktop/sidebar.js?v=2026-12-09a"></script>

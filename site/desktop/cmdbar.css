@@ -1,0 +1,81 @@
+/* Desktop "command bar" layout (desktop/cmdbar.js adds html.cmdbar): one slim bar on top, the map under it full width,
+   the Key Card floating on the right, the map's buttons in one stack with a Layers popover. Colours follow the site's
+   light and dark themes (the variables in index.html). */
+html.cmdbar .side,html.cmdbar .side-tg{display:none!important}
+html.cmdbar .ttl{display:none!important}
+html.cmdbar .stage.on-globe #view,html.cmdbar .body.immersive .stage.on-globe #view{top:0}
+
+.cbar{flex:none;height:56px;display:flex;align-items:center;gap:14px;padding:0 14px;background:var(--surface);border-bottom:1px solid var(--line);position:relative;z-index:60}
+.cb-brand{flex:none;display:flex;align-items:center}
+.cbar #home{font-family:var(--sans);font-size:.98rem;font-weight:600;letter-spacing:.01em;gap:9px;padding:6px 8px;margin:0;white-space:nowrap}
+.cbar #home .hico{display:block;width:22px;height:22px}
+.cb-search{flex:0 1 420px;min-width:220px;position:relative}
+.cbar .sbar{gap:0}
+.cbar .sres{position:absolute;top:calc(100% + 6px);left:0;min-width:100%;z-index:31;background:var(--pop);border:1px solid var(--line-2);border-radius:10px;padding:6px 10px;box-shadow:var(--shadow)}
+.cbar .sres[hidden]{display:none}
+.cbar .sug{left:0;top:calc(100% + 6px);width:min(520px,calc(100vw - 28px))}
+.cb-nav{flex:none;min-width:0}
+.cbar .tabs{flex-direction:row;gap:2px;padding:3px;background:var(--surface-2);border-radius:11px}
+.cbar .tab{padding:6px 12px;border-radius:8px;gap:7px;font-size:.88rem;position:relative}
+.cbar .tab svg,.cbar .tab[aria-selected="true"] svg{width:18px;height:18px;padding:0;background:none}
+.cbar .tab[aria-selected="true"]{background:var(--surface);box-shadow:0 1px 2px rgb(0 0 0 / .12)}
+.cbar .tab[aria-selected="true"]::before{display:none}
+.cb-gap{flex:1}
+.cb-acts{flex:none;display:flex;align-items:center;gap:8px}
+.cb-pw{position:relative}
+.cb-btn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 12px;border:1px solid var(--line-2);border-radius:10px;background:transparent;color:var(--text);cursor:pointer;font-size:.88rem}
+.cb-btn:hover,.cb-btn[aria-expanded="true"]{background:var(--surface-2)}
+.cb-btn svg{width:17px;height:17px;flex:none}
+.cb-btn.on{border-color:var(--s1)}
+.cb-ico{width:36px;padding:0;justify-content:center;border-color:transparent}
+.cb-n{min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--s1);color:#fff;font-size:.7rem;font-weight:700;display:inline-grid;place-items:center}
+.cb-n[hidden]{display:none}
+.cb-pop{position:absolute;right:0;top:calc(100% + 8px);z-index:80;min-width:250px;padding:10px;background:var(--pop);border:1px solid var(--line-2);border-radius:12px;box-shadow:var(--shadow)}
+.cb-pop[hidden]{display:none}
+.cb-pop .fgrp{flex-wrap:wrap;padding:2px}
+.cb-menu{display:flex;flex-direction:column;gap:2px;padding:6px;min-width:210px}
+.cb-menu .tab-link,.cb-menu .abt{display:flex;align-items:center;gap:9px;width:100%;padding:8px 10px;border-radius:8px;font-size:.88rem;color:var(--text);background:transparent}
+.cb-menu .tab-link:hover,.cb-menu .abt:hover{background:var(--surface-2)}
+.cb-menu .tab-link svg{width:18px;height:18px;background:none;padding:0}
+.cb-menu .abt .ib{width:18px;height:18px;font-size:.7rem}
+.cb-menu .abt-t{display:inline}
+.cbar .about{left:auto;right:0;top:calc(100% + 8px);bottom:auto;width:min(400px,calc(100vw - 28px));max-height:calc(100dvh - 90px);overflow:auto;z-index:81}
+@media (max-width: 1180px){.cbar .tab span{display:none}.cbar .tab{padding:6px 9px}}
+@media (max-width: 900px){.cbar #home span{display:none}}
+
+/* the Key Card floats on the right under the bar */
+html.cmdbar .card,html.cmdbar .body.immersive .card{top:12px;right:12px;max-height:calc(100% - 24px);border-radius:16px}
+
+/* the map's buttons: one stack at the bottom right, beside the Key Card when it is open */
+html.cmdbar .gctl,html.cmdbar .body.immersive .gctl,html.cmdbar.side-closed .immersive .gctl{left:auto;right:12px;bottom:16px;flex-direction:column;gap:0;padding:0;background:var(--pop);border:1px solid var(--line-2);border-radius:12px;box-shadow:var(--shadow);transition:right .25s ease}
+html.cmdbar .stage:has(#card.open) .gctl{right:calc(min(372px,100vw - 16px) + 24px)}
+html.cmdbar .gctl>.ib,html.cmdbar .gctl>.gl-pw>.ib{width:40px;height:40px;border:0;border-radius:0;background:transparent;font-size:1.15rem}
+html.cmdbar .gctl>.ib+.ib,html.cmdbar .gctl>.gl-pw{border-top:1px solid var(--line)}
+html.cmdbar .gctl>.ib:first-child{border-radius:12px 12px 0 0}
+html.cmdbar .gctl>.ib:hover,html.cmdbar .gctl>.gl-pw>.ib:hover{background:var(--surface-2)}
+html.cmdbar .gctl>.gl-pw>.ib{border-radius:0 0 12px 12px}
+html.cmdbar .gzs{display:none}
+html.cmdbar #g-globe{order:1}html.cmdbar #g-in{order:2}html.cmdbar #g-out{order:3}html.cmdbar #g-eu{order:4}html.cmdbar .gctl>.gl-pw{order:5}
+html.cmdbar .gctl>#g-in{border-top:1px solid var(--line)}
+html.cmdbar .gmap .maplibregl-ctrl-bottom-right{right:auto;left:0}
+
+/* Layers popover (desktop and phone): Terrain and 3D as labelled switches */
+.gl-pw{position:relative}
+.gl-b[aria-expanded="true"]{color:var(--s1)}
+.gl-pop{position:absolute;right:calc(100% + 10px);bottom:0;width:272px;padding:12px;display:flex;flex-direction:column;gap:10px;background:var(--pop);border:1px solid var(--line-2);border-radius:12px;box-shadow:var(--shadow);z-index:20;text-align:left}
+.gl-pop[hidden]{display:none}
+.gl-hd{font-weight:700;font-size:.9rem;color:var(--text)}
+.gl-row{display:flex;align-items:center;gap:10px}
+.gl-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.gl-t b{font-size:.86rem;color:var(--text)}
+.gl-t span{font-size:.74rem;color:var(--muted);line-height:1.3}
+.gl-cr{font-size:.68rem;color:var(--muted);line-height:1.35;border-top:1px solid var(--line);padding-top:8px}
+.gl-pop #g-ter,.gl-pop #g-3d{position:relative;left:auto;bottom:auto}
+.gctl .gl-pop .gl-sw{width:44px;height:26px;border-radius:999px;border:0;background:var(--line-2);padding:0;position:relative;flex:none;display:block}
+.gctl .gl-pop .gl-sw svg{display:none!important}
+.gctl .gl-pop .gl-sw::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:var(--surface);box-shadow:0 1px 2px rgb(0 0 0 / .3);transition:transform .2s}
+.gctl .gl-pop .gl-sw[aria-pressed="true"]{background:var(--s1)}
+.gctl .gl-pop .gl-sw[aria-pressed="true"]::after{transform:translateX(18px)}
+.gl-pop .gl-sw:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){.gctl .gl-pop .gl-sw::after{transition:none}}
+:where(html[data-ui="mobile"]) .gl-pop{right:auto;left:0;bottom:calc(100% + 8px);width:min(272px,calc(100vw - 24px))}

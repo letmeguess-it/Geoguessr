@@ -1,0 +1,39 @@
+/* Key Card: Plonk It photos (app.js pkPane), every layout. Photos are shown from plonkit.net (CC BY-NC-SA 4.0). */
+.pk{display:flex;flex-direction:column;gap:8px;margin:2px 0 10px}
+.pk-cs{display:flex;flex-wrap:wrap;gap:5px}
+.pk-c{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 9px 0 11px;border:1px solid var(--line-2);border-radius:999px;background:transparent;color:var(--text-2);font-size:.8rem;cursor:pointer;white-space:nowrap}
+.pk-c:hover{background:var(--surface-2);color:var(--text)}
+.pk-c[aria-selected="true"]{border-color:var(--s1);background:color-mix(in srgb,var(--s1) 14%,transparent);color:var(--text);font-weight:600}
+.pk-c:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.pk-n{font-size:.68rem;font-weight:600;color:var(--muted)}
+.pk-c[aria-selected="true"] .pk-n{color:var(--s1)}
+.pk-hd{display:flex;align-items:baseline;gap:8px;margin-top:4px}
+.pk-hd b{font-size:.92rem;color:var(--text)}
+.pk-hd span{font-size:.76rem;color:var(--muted)}
+.pk-hd a{margin-left:auto;font-size:.76rem;color:var(--s1);text-decoration:none}
+.pk-hd a:hover{text-decoration:underline}
+.pk-sum{margin:0;font-size:.8rem;line-height:1.45;color:var(--text-2)}
+.pk-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.pk-ph{display:flex;flex-direction:column;gap:3px;text-decoration:none;color:var(--text-2);min-width:0;border-radius:8px}
+.pk-ph:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.pk-im{display:block;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:var(--surface-3)}
+.pk-im img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .2s ease}
+.pk-ph:hover .pk-im img{transform:scale(1.05)}
+.pk-ph:hover .pk-im,.pk-ph:focus-visible .pk-im{box-shadow:0 0 0 2px var(--s1)}
+.pk-cap{font-size:.7rem;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pk-ph.bad .pk-im{display:grid;place-items:center}
+.pk-ph.bad .pk-im img{display:none}
+.pk-ph.bad .pk-im::after{content:"Photo unavailable";font-size:.68rem;color:var(--muted)}
+.pk-load,.pk-none{margin:0;padding:10px 12px;border-radius:10px;background:var(--surface-2);font-size:.8rem;color:var(--text-2)}
+.pk-cr{font-size:.7rem;line-height:1.4;color:var(--muted)}
+.pk-cr a{color:inherit}
+/* the photo tooltip: a large photo with Plonk It's caption, beside the card */
+.tip.tip-ph{width:320px;max-width:min(320px,calc(100vw - 12px));padding:0;overflow:hidden}
+.tip.tip-ph .tph{background:var(--surface-3);aspect-ratio:3/2;display:flex;align-items:center;justify-content:center}
+.tip.tip-ph .tph img{width:100%;height:100%;object-fit:contain;display:block}
+.tip.tip-ph .tt{margin:9px 12px 2px;font-size:.72rem;letter-spacing:.04em;text-transform:uppercase;color:var(--s1)}
+.tip.tip-ph .tp{margin:4px 12px 0;font-size:.8rem;color:var(--text)}
+.tip.tip-ph .tmore{color:var(--muted);font-size:.74rem}
+.tip.tip-ph .tcr{margin:8px 12px 10px;font-size:.68rem;color:var(--muted)}
+@media (prefers-reduced-motion: reduce){.pk-im img{transition:none}.pk-ph:hover .pk-im img{transform:none}}
+:where(html[data-ui="mobile"]) .pk-g{grid-template-columns:repeat(3,minmax(0,1fr))}
